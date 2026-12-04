@@ -330,6 +330,7 @@ final class Recorder: NSObject {
 
     private func restartMic(reason: String) {
         guard running else { return }
+        NSLog("Ata: restarting the microphone (\(reason))")
         stopMic()
         do {
             try startMic()

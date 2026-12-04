@@ -58,7 +58,12 @@ enum Diagnostics {
 
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ata-diagnose-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        say("recording 5 s — play something on the Mac and say something…")
+        // Longer runs and kept tracks are for reproducing a capture bug by hand,
+        // e.g. another app switching voice processing on mid-recording.
+        let env = ProcessInfo.processInfo.environment
+        let seconds = env["ATA_DIAG_SECONDS"].flatMap(Double.init).map { min(max($0, 1), 600) } ?? 5
+        let keep = env["ATA_DIAG_KEEP"] == "1"
+        say("recording \(Int(seconds)) s — play something on the Mac and say something…")
 
         Task { @MainActor in
             let recorder = Recorder()
@@ -68,13 +73,17 @@ enum Diagnostics {
                 say("recording failed: \(error.localizedDescription)")
                 exit(1)
             }
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             _ = await recorder.stop()
             for track in ["mic", "system"] {
                 let url = dir.appendingPathComponent("\(track).wav")
                 say("\(track): \(String(format: "%.1f", WavWriter.duration(of: url))) s, peak \(peakDB(url))")
             }
-            try? FileManager.default.removeItem(at: dir)
+            if keep {
+                say("tracks kept in \(dir.path)")
+            } else {
+                try? FileManager.default.removeItem(at: dir)
+            }
             exit(0)
         }
     }

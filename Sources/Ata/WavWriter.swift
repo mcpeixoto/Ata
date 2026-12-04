@@ -127,13 +127,15 @@ final class WavWriter: @unchecked Sendable {
         // that holds half the frames the clock just advanced is audio at double
         // speed; padding the gap afterwards makes the file the right length and
         // hides it. Relabel those frames with the rate they actually came in.
-        let buffer = paced(buffer, hostSeconds: hostSeconds)
+        let paced = paced(buffer, hostSeconds: hostSeconds)
+        let channels = paced.format.channelCount
+        let buffer = Self.mixedToMono(paced) ?? paced
 
         if converterInput != buffer.format {
             converter = AVAudioConverter(from: buffer.format, to: Self.outFormat)
             converter?.downmix = true
             converterInput = buffer.format
-            let described = "\(Int(buffer.format.sampleRate)) Hz × \(buffer.format.channelCount)"
+            let described = "\(Int(buffer.format.sampleRate)) Hz × \(channels)"
             if _inputFormats.last != described { _inputFormats.append(described) }
         }
         guard let converter else { return }
@@ -277,6 +279,29 @@ final class WavWriter: @unchecked Sendable {
     }
 
     /// RMS of the first channel, mapped to a 0…1 scale (≈ -50 dB … 0 dB).
+    /// More than two channels, averaged into one; nil for one or two, which the
+    /// converter downmixes itself. While another app has Apple's voice processing
+    /// on, the MacBook's microphone arrives as its three capsules with a
+    /// DiscreteInOrder layout, and `AVAudioConverter` turns that into silence of
+    /// the right length — no error, nothing logged. Measured on macOS 26.
+    static func mixedToMono(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        let channels = Int(buffer.format.channelCount)
+        guard channels > 2, let input = buffer.floatChannelData,
+              let format = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1),
+              let mono = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength),
+              let out = mono.floatChannelData?[0] else { return nil }
+        let n = Int(buffer.frameLength), stride = buffer.stride
+        let scale = 1 / Float(channels)
+        let interleaved = buffer.format.isInterleaved
+        for i in 0..<n {
+            var sum: Float = 0
+            for c in 0..<channels { sum += interleaved ? input[0][i * stride + c] : input[c][i * stride] }
+            out[i] = sum * scale
+        }
+        mono.frameLength = buffer.frameLength
+        return mono
+    }
+
     private static func meterLevel(_ buffer: AVAudioPCMBuffer) -> Float {
         guard let ch = buffer.floatChannelData else { return 0 }
         let n = Int(buffer.frameLength)

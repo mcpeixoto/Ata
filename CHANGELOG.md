@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.1.1
+
+- **Your microphone no longer goes silent during calls.** When another app turned on Apple's voice processing (a WhatsApp or browser call, a dictation app), the MacBook's microphone reached Ata as three separate channels, and Ata saved them as silence for as long as the call lasted, so the transcript had only the other side. They are now mixed into one track and recorded.
+
 ## 4.1.0
 
 - **Transcribed while you talk.** During a meeting, Ata transcribes what has been said every few minutes, so when you stop only the last minutes are left. On the Mac and the iPhone; you can turn it off in Settings.
