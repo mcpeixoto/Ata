@@ -8,11 +8,13 @@ import { authenticate, purgeExpired, purgeTombstones } from "./accounts";
 import { senderFor } from "./email";
 import type { Deps, Env } from "./env";
 import { fail, HttpError, json } from "./http";
-import { sweepGrants } from "./oauth";
+import { authorizationServer, mcpResource, sweepGrants } from "./oauth";
 import { account, deleteAccount, exportAccount } from "./routes/account";
+import { connections, disconnect } from "./routes/connections";
 import { apple, emailStart, emailVerify, logout } from "./routes/auth";
 import { deleteMeeting, getMeeting, listChanges, putMeeting } from "./routes/meetings";
 import { putPeople } from "./routes/people";
+import { web } from "./routes/web";
 
 const appleKeys = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
 
@@ -27,16 +29,29 @@ async function limit(limiter: RateLimit | undefined, key: string): Promise<void>
   if (limiter && !(await limiter.limit({ key })).success) throw new HttpError("rate_limited", 429);
 }
 
+/** Only the limiter's key; it is never stored. */
+const clientIP = (request: Request) => request.headers.get("CF-Connecting-IP") ?? "unknown";
+
 async function route(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === "/health") return json({ ok: true, service: "ata-cloud" });
-  if (url.pathname.startsWith("/v1/")) return api(request, url, env, deps, ctx);
+  const path = url.pathname;
+  if (path === "/health") return json({ ok: true, service: "ata-cloud" });
+  if (path === "/mcp" || path.startsWith("/mcp/") || path.startsWith("/.well-known/oauth-protected-resource")) {
+    return mcpResource.fetch(request, env, ctx);
+  }
+  if (path === "/authorize" || path.startsWith("/auth/")) {
+    await limit(path === "/authorize" ? env.LIMITER_IP : env.LIMITER_AUTH, clientIP(request));
+    return web(request, url, env, deps, ctx);
+  }
+  if (path.startsWith("/v1/")) return api(request, url, env, deps, ctx);
+  // Its metadata, tokens, registration and revocation; a 404 for the rest. Not limited by
+  // IP: an AI company's servers make these calls for everyone who uses it.
+  if (path.startsWith("/oauth/") || path.startsWith("/.well-known/")) return authorizationServer.fetch(request, env, ctx);
   return fail("not_found", 404);
 }
 
 async function api(request: Request, url: URL, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
-  // Only the limiter's key; it is never stored.
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const ip = clientIP(request);
   const path = url.pathname;
   const call = `${request.method} ${path}`;
 
@@ -62,9 +77,12 @@ async function api(request: Request, url: URL, env: Env, deps: Deps, ctx: Execut
     case "GET /v1/account": return account(env, session);
     case "DELETE /v1/account": return deleteAccount(request, env, deps, session);
     case "GET /v1/account/export": return exportAccount(url, env, session);
+    case "GET /v1/connections": return connections(env, session);
     case "GET /v1/meetings": return listChanges(url, env, session);
     case "PUT /v1/people": return putPeople(request, env, session);
   }
+  const grant = /^\/v1\/connections\/([A-Za-z0-9_-]{1,100})$/.exec(path)?.[1];
+  if (grant && request.method === "DELETE") return disconnect(env, session, grant);
   // The id is one path segment, percent-encoded: ids are folder names, with spaces and accents.
   const id = /^\/v1\/meetings\/([^/]+)$/.exec(path)?.[1];
   if (id) {

@@ -1,9 +1,9 @@
 import { addDevice, removeDevice, saveAppleRefreshToken, userBody, userForApple, userForEmail, type Platform, type Session } from "../accounts";
-import { refreshToken, verifyIdentityToken } from "../auth/apple";
+import { appleAvailable, refreshToken, verifyIdentityToken } from "../auth/apple";
 import { checkEmailCode, normaliseEmail, startEmailCode } from "../auth/email-code";
 import { sha256Hex } from "../auth/tokens";
 import type { Deps, Env } from "../env";
-import { json, readJson } from "../http";
+import { HttpError, json, readJson } from "../http";
 import { bad, nullable, object, string } from "../schema/strict";
 
 const MAX_BODY = 16_384;
@@ -27,6 +27,7 @@ async function signedIn(env: Env, userId: string, d: { name: string; platform: P
 }
 
 export async function apple(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
+  if (!appleAvailable(env)) throw new HttpError("apple_unavailable", 503);
   const b = object(await readJson(request, MAX_BODY), ["identity_token", "nonce", "authorization_code", "device_name", "platform"]);
   const token = string(b.identity_token, "identity_token", { min: 1, max: 8192 });
   const nonce = string(b.nonce, "nonce", { min: 16, max: 256 });
