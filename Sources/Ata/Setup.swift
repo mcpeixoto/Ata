@@ -45,7 +45,14 @@ final class SetupModel: ObservableObject {
 
     /// Everything needed to record and transcribe with the selected engine.
     var ready: Bool {
-        guard mic && !systemAudioMissing else { return false }
+        guard !systemAudioMissing else { return false }
+        return readyForMicrophone
+    }
+
+    /// Enough to record the microphone alone and transcribe it: what a meeting
+    /// gets when Mac audio was refused.
+    var readyForMicrophone: Bool {
+        guard mic else { return false }
         return Engine.current.needsWhisper ? (whisper && model) : true
     }
 
@@ -175,8 +182,9 @@ final class SetupModel: ObservableObject {
     /// (measured: the tap delivered nothing until then).
     private let systemAudioAtLaunch = SystemAudioPermission.status
 
-    /// Granted, and the restart it takes is about to happen.
-    private var restartPending: Bool {
+    /// Granted, and the restart it takes is about to happen. Until then a tap
+    /// would deliver silence, so a meeting records the microphone alone.
+    var restartPending: Bool {
         systemAudioAtLaunch != .authorized && systemAudioStatus == .authorized
     }
 

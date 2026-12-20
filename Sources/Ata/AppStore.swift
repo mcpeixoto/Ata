@@ -310,7 +310,7 @@ final class AppStore: ObservableObject {
         }
         guard phase == .idle else { return }
         updateQuota()
-        if Pref.d.bool(forKey: Pref.autoStart) && setup.ready {
+        if Pref.d.bool(forKey: Pref.autoStart) && setup.readyForMicrophone {
             autoStarted = true
             startRecording(app: app)
         } else {
@@ -402,12 +402,10 @@ final class AppStore: ObservableObject {
             started?(false)
             return
         }
-        guard !setup.systemAudioMissing else {
-            lastError = L("Allow system audio first, or Ata can't hear the other side.")
-            WindowManager.shared.showOnboarding(at: .permissions)
-            started?(false)
-            return
-        }
+        // Without Mac audio the meeting still gets your side. Refusing to record
+        // at all, and opening the welcome window mid-call, lost the whole meeting.
+        let capturesMac = RecordingStart.capturesMac(missing: setup.systemAudioMissing,
+                                                     restartPending: setup.restartPending)
         if let free = DiskCheck.available(at: Paths.meetingsDir), free < DiskCheck.lowForRecording {
             lastError = L("The disk is almost full (%@ free). Ata may not be able to save a long recording.",
                           ByteCountFormatter.string(fromByteCount: free, countStyle: .file))
@@ -429,11 +427,12 @@ final class AppStore: ObservableObject {
                 Library.save(m)
                 bookmarkCount = 0
                 current = m
-                try await recorder.start(in: m.dir)
+                try await recorder.start(in: m.dir, systemAudio: capturesMac)
                 startLiveTranscription(of: m)
                 startedAt = Date()
                 lastSystemSoundAt = Date()
                 phase = .recording
+                if !capturesMac { warning = RecordingStart.micOnlyWarning }
                 startTicker()
                 reload()
                 if !autoStarted { Notifier.shared.clear("recording") } else { Notifier.shared.recordingStarted(app: app) }
@@ -1137,6 +1136,19 @@ enum AudioRetention {
         case 90: return L("90 days")
         default: return L("7 days")
         }
+    }
+}
+
+/// Whether a meeting records the Mac's audio as well as the microphone.
+enum RecordingStart {
+    /// Refused, never asked, or granted but waiting for the restart that makes it
+    /// count: a tap would only record silence, so the microphone goes alone.
+    static func capturesMac(missing: Bool, restartPending: Bool) -> Bool {
+        !missing && !restartPending
+    }
+
+    static var micOnlyWarning: String {
+        L("Recording your microphone only. Allow Mac audio in Settings to record the other side.")
     }
 }
 

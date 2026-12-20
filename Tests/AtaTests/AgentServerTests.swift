@@ -405,6 +405,23 @@ final class AgentServerTests: XCTestCase {
         XCTAssertFalse(early.contains("agent-mid"))
     }
 
+    func testADateOnlyFilterMeansThatDayWhereThePersonIs() throws {
+        // 01:00 on 10 March in Tokyo is still 9 March in UTC.
+        _ = try makeMeeting(id: "agent-tokyo", title: "agentzone", at: date("2026-03-09T16:00:00Z"))
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        func list(_ arguments: [String: Any]) throws -> String {
+            let raw = try XCTUnwrap(AgentMCP.respond(to: rpc(method: "tools/call", params: ["name": "list_meetings",
+                                                                                            "arguments": arguments]),
+                                                     timeZone: tokyo))
+            let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+            let content = try XCTUnwrap((obj["result"] as? [String: Any])?["content"] as? [[String: Any]])
+            return content.compactMap { $0["text"] as? String }.joined()
+        }
+        XCTAssertTrue(try list(["query": "agentzone", "after": "2026-03-10"]).contains("agent-tokyo"))
+        XCTAssertTrue(try list(["query": "agentzone", "before": "2026-03-10"]).contains("agent-tokyo"))
+        XCTAssertFalse(try list(["query": "agentzone", "before": "2026-03-09"]).contains("agent-tokyo"))
+    }
+
     func testListMeetingsClampsTheLimit() throws {
         let base = date("3100-01-01T00:00:00Z")
         for i in 0..<101 {

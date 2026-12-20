@@ -227,7 +227,9 @@ struct OnboardingView: View {
     private var currentActions: some View {
         VStack(spacing: Theme.Space.s) {
             if asksForRestart {
-                primary(L("Restart Ata"), enabled: previewRestart || setup.canRestartNow) { setup.restartNow() }
+                // Never disabled: while a transcript is being written, the press
+                // is kept and Ata restarts when it finishes, as the line below says.
+                primary(L("Restart Ata")) { setup.restartNow() }
                 if !previewRestart, !setup.canRestartNow {
                     Text("Ata restarts as soon as it finishes the transcript it is writing.")
                         .ataCaption().foregroundStyle(.secondary)

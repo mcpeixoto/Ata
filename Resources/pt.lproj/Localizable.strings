@@ -552,7 +552,7 @@
 "Ata is also in the Dock, and stays there when its windows close. Useful when the menu bar has no room: macOS hides the icons that don't fit." = "A Ata também está na Dock e fica lá quando as janelas fecham. Útil quando a barra de menus não tem espaço: o macOS esconde os ícones que não cabem.";
 "Closing a window or pressing ⌘Q leaves Ata in the menu bar, ready for the next meeting. Quit Ata, in its menu, is what stops it." = "Fechar uma janela ou carregar em ⌘Q deixa a Ata na barra de menus, pronta para a próxima reunião. Para a parar, use Sair da Ata no menu dela.";
 "Advanced" = "Avançado";
-"Allow system audio first, or Ata can't hear the other side." = "Permita primeiro o áudio do sistema, ou a Ata não ouve o outro lado.";
+"Recording your microphone only. Allow Mac audio in Settings to record the other side." = "A gravar só o teu microfone. Permite o áudio do Mac nas Definições para gravar o outro lado.";
 "The disk is almost full (%@ free). Ata may not be able to save a long recording." = "O disco está quase cheio (%@ livres). A Ata pode não conseguir guardar uma gravação longa.";
 "Ata's transcription program is missing. Install Ata again to fix it." = "Falta o programa de transcrição da Ata. Instale a Ata de novo para resolver.";
 "Waiting for Whisper Large to download (%d%%)." = "À espera que o Whisper Large acabe de descarregar (%d%%).";

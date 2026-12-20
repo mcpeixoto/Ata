@@ -87,6 +87,18 @@ final class AgentUsageTests: XCTestCase {
         XCTAssertNil(funnel())
     }
 
+    func testSettingsOwnTestIsNotAConnectedApp() {
+        let selfTest = [AgentUsage.selfTestFlag: "1"]
+        AgentUsage.observe(request: Data(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"ata-self-test"}}}"#.utf8),
+                           response: Data(#"{"jsonrpc":"2.0","id":1,"result":{}}"#.utf8),
+                           defaults: defaults, file: file, environment: selfTest)
+        AgentUsage.observe(request: Data(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_meetings","arguments":{}}}"#.utf8),
+                           response: Data(#"{"jsonrpc":"2.0","id":2,"result":{"isError":false,"content":[]}}"#.utf8),
+                           defaults: defaults, file: file, environment: selfTest)
+        XCTAssertNil(funnel())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     func testAccessOffCountsNothing() {
         defaults.set(false, forKey: Pref.agentAccess)
         connect("claude-code")

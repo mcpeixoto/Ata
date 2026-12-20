@@ -138,7 +138,8 @@ final class Recorder: NSObject {
     // MARK: - Start / stop
 
     /// `systemAudio: false` records the microphone alone and never touches the
-    /// tap. Only setup's try-out does that, when Mac audio was refused.
+    /// tap: setup's try-out, and any meeting while Mac audio is refused or still
+    /// waiting for its restart.
     func start(in dir: URL, systemAudio: Bool = true) async throws {
         guard await AVCaptureDevice.requestAccess(for: .audio) else { throw RecorderError.micDenied }
 

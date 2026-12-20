@@ -596,8 +596,10 @@ private struct AgentRead {
 
     func starts(_ meeting: Meeting, onOrBefore when: When) -> Bool {
         if when.dateOnly {
+            // The day the person means is the day in their zone, the same zone the
+            // meeting times are written in. UTC would drop a Tokyo morning.
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+            calendar.timeZone = stampFormatter.timeZone
             let end = calendar.date(byAdding: .day, value: 1, to: when.date) ?? when.date
             return meeting.startedAt < end
         }
@@ -932,7 +934,7 @@ private struct AgentRead {
     private func dayDate(_ text: String) -> Date? {
         let parser = ISO8601DateFormatter()
         parser.formatOptions = [.withFullDate]
-        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.timeZone = stampFormatter.timeZone
         return parser.date(from: text)
     }
 }

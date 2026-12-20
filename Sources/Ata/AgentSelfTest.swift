@@ -47,8 +47,13 @@ enum AgentSelfTest {
         do {
             return try await Blocking.run {
                 // Closing stdin ends the server, so this returns on its own.
-                parse(try ChildProcess.run(URL(fileURLWithPath: executable), ["--mcp"],
-                                           input: request, timeout: 10).output)
+                // The flag keeps Settings' own test out of the usage counts: it is
+                // not an AI app the person connected.
+                var environment = ProcessInfo.processInfo.environment
+                environment[AgentUsage.selfTestFlag] = "1"
+                return parse(try ChildProcess.run(URL(fileURLWithPath: executable), ["--mcp"],
+                                                  environment: environment,
+                                                  input: request, timeout: 10).output)
             }
         } catch {
             return .failed(error.localizedDescription)

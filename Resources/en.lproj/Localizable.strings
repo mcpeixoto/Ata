@@ -552,7 +552,7 @@
 "Ata is also in the Dock, and stays there when its windows close. Useful when the menu bar has no room: macOS hides the icons that don't fit." = "Ata is also in the Dock, and stays there when its windows close. Useful when the menu bar has no room: macOS hides the icons that don't fit.";
 "Closing a window or pressing ⌘Q leaves Ata in the menu bar, ready for the next meeting. Quit Ata, in its menu, is what stops it." = "Closing a window or pressing ⌘Q leaves Ata in the menu bar, ready for the next meeting. Quit Ata, in its menu, is what stops it.";
 "Advanced" = "Advanced";
-"Allow system audio first, or Ata can't hear the other side." = "Allow system audio first, or Ata can't hear the other side.";
+"Recording your microphone only. Allow Mac audio in Settings to record the other side." = "Recording your microphone only. Allow Mac audio in Settings to record the other side.";
 "The disk is almost full (%@ free). Ata may not be able to save a long recording." = "The disk is almost full (%@ free). Ata may not be able to save a long recording.";
 "Ata's transcription program is missing. Install Ata again to fix it." = "Ata's transcription program is missing. Install Ata again to fix it.";
 "Waiting for Whisper Large to download (%d%%)." = "Waiting for Whisper Large to download (%d%%).";
