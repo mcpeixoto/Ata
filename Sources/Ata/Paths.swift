@@ -96,6 +96,7 @@ enum Pref {
     static let autoDetect = "autoDetect"     // detect meetings
     static let autoStart = "autoStart"       // record on detection (otherwise ask)
     static let autoStop = "autoStop"         // stop when the meeting ends
+    static let ignoredMeetingApps = "ignoredMeetingApps" // [bundle identifier: name] the user said are never meetings
     static let keepAudio = "keepAudio"       // keep the audio after transcribing
     static let compressAudio = "compressAudio" // re-encode kept audio to m4a
     static let saveMP3 = "saveMP3"           // also keep both tracks mixed into meeting.mp3

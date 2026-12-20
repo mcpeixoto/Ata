@@ -851,3 +851,7 @@
 "The download arrived damaged. Try again." = "The download arrived damaged. Try again.";
 /* Capture hardening — system audio permission taken away while recording */
 "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.";
+/* WP-0.3 — apps that are never a meeting */
+"Never for this app" = "Never for this app";
+"Ata never offers to record these apps:" = "Ata never offers to record these apps:";
+"Remove %@" = "Remove %@";
