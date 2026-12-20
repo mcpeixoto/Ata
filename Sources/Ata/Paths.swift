@@ -122,7 +122,6 @@ enum Pref {
     static let onboarded = "onboarded"
     static let engine = "engine"             // "local" | "openai"
     static let openAIRetired = "openAIRetired"
-    static let loginItemOffered = "loginItemOffered"
     static let appleBannerDismissed = "appleBannerDismissed"
     static let localModel = "localModel"     // LocalModel.id
     static let summarize = "summarize"       // append an AI summary
@@ -166,6 +165,10 @@ enum Pref {
     static let usageChoiceMade = "usageChoiceMade"
     static let audioRestartPending = "audioRestartPending" // Ata is restarting because Mac audio was just allowed
     static let onboardingStep = "onboardingStep" // Int, furthest step reached; absent until the new flow
+    static let onboardingFlow = "onboardingFlow" // Int, which numbering `onboardingStep` uses (OnboardingMigration)
+    static let onboardingResume = "onboardingResume" // the welcome window was open when Ata restarted itself
+    static let calendarOfferDismissed = "calendarOfferDismissed" // no to recording what is on the calendar, in the library
+    static let menuBarTipDismissed = "menuBarTipDismissed" // the library has said where Ata lives
     static let proPromptLastShown = "proPromptLastShown" // TimeInterval since 1970 of the last modal Pro prompt
     static let proPromptCount = "proPromptCount" // how many modal Pro prompts have been shown
     static let firstTranscriptCelebrated = "firstTranscriptCelebrated" // the one-time first-transcript sheet has been shown

@@ -72,7 +72,6 @@
 "Detect meetings automatically" = "Detetar reuniões automaticamente";
 "When a meeting is detected" = "Quando é detetada uma reunião";
 "Start recording" = "Gravar automaticamente";
-"Open Ata at login" = "Abrir a Ata ao iniciar sessão";
 "Try again" = "Tentar de novo";
 "Save" = "Guardar";
 "Checking…" = "A verificar…";
@@ -534,7 +533,6 @@
 
 /* 3.2: menu bar home, Whisper Large, Apple Intelligence. */
 "Turn on Apple Intelligence" = "Ativar o Apple Intelligence";
-"Summaries" = "Resumos";
 "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once." = "As impressões de voz ficam neste Mac. Ativar isto descarrega 21 MB de modelos, uma vez.";
 "Quit Ata" = "Sair da Ata";
 "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there." = "Para a Ata, incluindo o ícone da barra de menus. Fechar uma janela deixa a Ata a correr lá.";
@@ -565,26 +563,14 @@
 "Apple Intelligence could not write notes for this meeting. Try again." = "O Apple Intelligence não conseguiu escrever notas desta reunião. Tente de novo.";
 "Ata records your microphone and the sound your Mac plays, never your screen." = "A Ata grava o microfone e o som que o Mac reproduz, nunca o ecrã.";
 "Turn on Ata under Microphone in the settings that open." = "Ative a Ata em Microfone, nas definições que se abrem.";
-"Apple Intelligence is still getting ready. Your summaries will be written once it is." = "O Apple Intelligence ainda se está a preparar. Os resumos são escritos quando estiver pronto.";
-"Turn it on in System Settings. Meetings you record before then get their summary afterwards." = "Ative-o nas Definições do Sistema. As reuniões que gravar até lá recebem o resumo depois.";
-"Later" = "Mais tarde";
 "Continue" = "Continuar";
 "You're set" = "Está tudo pronto";
-"Ata is the waveform at the top right of your screen. It stays there when you close this window, and asks when it notices a meeting." = "A Ata é a onda sonora no canto superior direito do ecrã. Fica lá quando fecha esta janela e pergunta quando deteta uma reunião.";
-"Record from anywhere with %@." = "Grave a partir de qualquer lado com %@.";
-"This Mac can't write summaries, because they need Apple Intelligence. Transcripts work the same." = "Este Mac não escreve resumos, porque precisam do Apple Intelligence. As transcrições funcionam na mesma.";
-"Try a 10-second test" = "Fazer um teste de 10 segundos";
 "This Mac" = "Este Mac";
-"Ata heard you and your Mac. The test was not saved." = "A Ata ouviu-o a si e ao Mac. O teste não foi guardado.";
-"Ata heard you. Nothing was playing on your Mac. The test was not saved." = "A Ata ouviu-o. O Mac não estava a reproduzir nada. O teste não foi guardado.";
 "Ata didn't hear your microphone. Check it isn't muted, and try again." = "A Ata não ouviu o microfone. Verifique se não está sem som e tente de novo.";
 "Ata needs to be in Applications to open at login and to update itself." = "A Ata tem de estar em Aplicações para abrir ao iniciar sessão e para se atualizar.";
 "Move to Applications" = "Mover para Aplicações";
 "There is already an Ata in Applications. Open that one, or replace it in the Finder." = "Já existe uma Ata em Aplicações. Abra essa ou substitua-a no Finder.";
 "Ata could not move itself. Drag it into Applications in the Finder, and open it from there." = "A Ata não conseguiu mover-se. Arraste-a para Aplicações no Finder e abra-a a partir daí.";
-"Whisper Large is ready" = "O Whisper Large está pronto";
-"Downloading Whisper Large, %d%%" = "A descarregar o Whisper Large, %d%%";
-"Whisper Large (%@) downloads after this step." = "O Whisper Large (%@) é descarregado depois deste passo.";
 "It writes your summaries, on this Mac." = "Escreve os resumos, neste Mac.";
 "Don't show this again" = "Não mostrar de novo";
 "Ata can't hear your microphone — check it isn't muted" = "A Ata não ouve o microfone — verifique se não está sem som";
@@ -611,7 +597,6 @@
 "Back" = "Voltar";
 "Add an AI summary with the key points" = "Juntar um resumo com os pontos principais";
 "No summary yet. Ata can write one, with the key points." = "Ainda sem resumo. A Ata pode escrever um, com os pontos principais.";
-"Apple Intelligence writes each meeting's key points, on this Mac. Nothing leaves it." = "O Apple Intelligence escreve os pontos principais de cada reunião, neste Mac. Nada sai dele.";
 "Key points" = "Pontos principais";
 "Part of this conversation could not be summarized." = "Não foi possível resumir parte desta conversa.";
 "Share anonymous usage stats" = "Partilhar estatísticas de uso anónimas";
@@ -654,22 +639,13 @@
 "%d of %d free minutes" = "%d de %d minutos gratuitos";
 
 /* Track 6 */
-"Meet Ata" = "Conhece a Ata";
-"Records your calls and writes them up, on this Mac." = "Grava as tuas chamadas e passa-as a escrito, neste Mac.";
-"Zoom, Meet, Teams or any other app" = "Zoom, Meet, Teams ou qualquer outra app";
-"Tells you and the others apart" = "Distingue a tua voz da dos outros";
-"Transcribed on this Mac, not on a server" = "Transcrito neste Mac, não num servidor";
 "Get started" = "Começar";
 "Let Ata record your meetings" = "Deixa a Ata gravar as tuas reuniões";
 "Your side of the call." = "O teu lado da chamada.";
 "Mac audio" = "Áudio do Mac";
 "The others, from whichever app the call is in." = "Os outros, seja qual for a app da chamada.";
 "Optional. Ata tells you when it notices a meeting." = "Opcional. A Ata avisa quando deteta uma reunião.";
-"Ata restarts once after you allow Mac audio. That is expected." = "A Ata reinicia uma vez depois de permitir o áudio do Mac. É normal.";
 "Continue without Mac audio" = "Continuar sem áudio do Mac";
-"A few choices" = "Algumas escolhas";
-"Allow calendar" = "Permitir calendário";
-"Say a few words and play something on your Mac. Nothing is saved." = "Diz algumas palavras e reproduz algo no Mac. Nada é guardado.";
 "Skip" = "Saltar";
 /* Track 4 */
 "What will you record most?" = "O que vais gravar mais?";
@@ -888,6 +864,48 @@
 "The test failed: %@" = "O teste falhou: %@";
 "Ata did not answer." = "A Ata não respondeu.";
 "Set up another app by hand" = "Configurar outra app à mão";
+
+/* Onboarding v2 (Mac) */
+"Every meeting, remembered." = "Todas as reuniões, lembradas.";
+"Ata records your calls in Zoom, Meet, Teams or any other app, and writes them up on this Mac." = "A Ata grava as tuas chamadas no Zoom, Meet, Teams ou noutra app qualquer, e passa-as a escrito neste Mac.";
+"What did we agree about the launch?" = "O que combinámos sobre o lançamento?";
+"Launch is on Friday. Rita finishes the onboarding copy by Wednesday, and QA gets two days." = "O lançamento é na sexta-feira. A Rita acaba o texto de boas-vindas até quarta-feira e os testes ficam com dois dias.";
+"Allow microphone" = "Permitir microfone";
+"Allow Mac audio" = "Permitir áudio do Mac";
+"Optional. Ata is ready when a meeting starts." = "Opcional. A Ata fica pronta para quando uma reunião começar.";
+"Turn on" = "Ativar";
+"Ata will restart now" = "A Ata vai reiniciar agora";
+"macOS only lets Ata hear your Mac after a restart. It takes a second, and this window comes back." = "O macOS só deixa a Ata ouvir o teu Mac depois de reiniciar. Demora um segundo e esta janela volta.";
+"Allowed. It works once Ata has restarted." = "Permitido. Funciona assim que a Ata reiniciar.";
+"Restart Ata" = "Reiniciar a Ata";
+"Ata restarts as soon as it finishes the transcript it is writing." = "A Ata reinicia assim que acabar a transcrição que está a escrever.";
+"Try it with your own voice" = "Experimenta com a tua voz";
+"Say a few words, or play something on your Mac. Nothing is saved." = "Diz algumas palavras, ou põe algo a tocar no Mac. Nada é guardado.";
+"Say a few words. Ata records only your microphone, because Mac audio is off. Nothing is saved." = "Diz algumas palavras. A Ata grava só o teu microfone, porque o áudio do Mac está desligado. Nada é guardado.";
+"Read this aloud, or say anything" = "Lê isto em voz alta, ou diz o que quiseres";
+"The launch is on Friday. I'll send the copy on Wednesday, and we look at the numbers on Thursday." = "O lançamento é na sexta-feira. Envio os textos na quarta e vemos os números na quinta.";
+"Record 10 seconds" = "Gravar 10 segundos";
+"Writing down what you said…" = "A escrever o que disseste…";
+"Ata heard you. Your words appear here when the download finishes (%d%%)." = "A Ata ouviu-te. As tuas palavras aparecem aqui quando a transferência acabar (%d%%).";
+"Ata heard you, but could not make out any words. Try again, closer to the microphone." = "A Ata ouviu-te, mas não percebeu nenhuma palavra. Tenta de novo, mais perto do microfone.";
+"Ata could not start recording. Try again." = "A Ata não conseguiu começar a gravar. Tenta de novo.";
+"Your words, written down" = "As tuas palavras, por escrito";
+"Your meetings are written down the same way, with everyone's name. This test was not saved." = "As tuas reuniões ficam escritas da mesma forma, com o nome de cada pessoa. Este teste não foi guardado.";
+"Connect your AI" = "Liga a tua IA";
+"Then ask it about any meeting, in your own words." = "Depois pergunta-lhe sobre qualquer reunião, por palavras tuas.";
+"Then ask" = "Depois pergunta";
+"Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "A tua IA lê o texto neste Mac. O que ler, pode enviar ao seu fornecedor. Não pode alterar nem apagar nada.";
+"None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI." = "Nenhuma delas está neste Mac. Quando instalares uma, liga-a nas Definições, em Ligar IA.";
+"Pick up where you left off." = "Continua de onde ficaste.";
+"You can record already. Ata writes it up once this has arrived." = "Já podes gravar. A Ata passa tudo a escrito quando a transferência acabar.";
+"Ata stays in your menu bar" = "A Ata fica na barra de menus";
+"Look for the waveform at the top right of your screen. Ata asks there when it notices a meeting." = "Procura a onda sonora no canto superior direito do ecrã. É lá que a Ata pergunta quando deteta uma reunião.";
+"Record the meetings on your calendar?" = "Gravar as reuniões do teu calendário?";
+"Ata offers to record a minute before each one starts." = "A Ata oferece-se para gravar um minuto antes de cada uma começar.";
+"Ask your AI about any of them." = "Pergunta à tua IA sobre qualquer uma.";
+"Your AI" = "A tua IA";
+"Downloading Ata's transcription model, %d%%" = "A descarregar o modelo de transcrição da Ata, %d%%";
+"Start without connecting" = "Começar sem ligar";
 
 /* Hand a meeting to Claude or ChatGPT */
 "Ask Claude about this meeting" = "Perguntar ao Claude sobre esta reunião";

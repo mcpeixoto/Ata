@@ -2,22 +2,6 @@
 import XCTest
 
 final class FirstRunTests: XCTestCase {
-    func testPermissionsComeFirst() {
-        XCTAssertEqual(SetupStep.current(mic: false, systemAudioMissing: false, apple: .ready, summariesPassed: true), .recording)
-        XCTAssertEqual(SetupStep.current(mic: true, systemAudioMissing: true, apple: .ready, summariesPassed: true), .recording)
-    }
-
-    func testAppleIntelligenceIsOnlyAskedAboutWhenItCanHelp() {
-        func step(_ apple: AppleIntelligenceState, passed: Bool = false) -> SetupStep {
-            SetupStep.current(mic: true, systemAudioMissing: false, apple: apple, summariesPassed: passed)
-        }
-        XCTAssertEqual(step(.off), .summaries)
-        XCTAssertEqual(step(.preparing), .summaries)
-        XCTAssertEqual(step(.ready), .done)
-        XCTAssertEqual(step(.unsupported), .done, "a Mac that can't run it has nothing to turn on")
-        XCTAssertEqual(step(.off, passed: true), .done, "it never blocks setup")
-    }
-
     func testTheDownloadNeedsRoomAndAMargin() {
         let gb: Int64 = 1_000_000_000
         XCTAssertTrue(DiskCheck.hasRoom(available: 5 * gb, needed: gb))

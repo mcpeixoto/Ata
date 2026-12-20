@@ -116,15 +116,21 @@ enum Snapshots {
                 write(frame(settings, appearance), to: out, name: "\(pane.snapshotName)-\(appearance.name)")
             }
 
-            // One per step. Plain `onboarding` stays the last step, for the README's links.
-            for (step, name) in [(OnboardingStep.welcome, "welcome"), (.permissions, "permissions"),
-                                 (.you, "you"), (.test, "test"), (.done, "done")] {
-                let shot = render(OnboardingView(height: 620, previewStep: step)
-                                    .environmentObject(store).environmentObject(store.setup),
-                                  width: OnboardingView.width, height: 620, appearance: appearance)
-                write(frame(shot, appearance), to: out, name: "onboarding-\(name)-\(appearance.name)")
-                if step == .done { write(frame(shot, appearance), to: out, name: "onboarding-\(appearance.name)") }
+            onboarding(store, appearance, to: out)
+
+            // Where setup ends: the library with the example in it, while the
+            // model is still on its way.
+            let scratch = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ata-snapshot-sample", isDirectory: true)
+            if let example = try? SampleMeeting.write(into: scratch) {
+                store.applySnapshotMeetings([example])
+                LibraryNavigation.shared.pane = .meetings
+                write(frame(library(LibraryWindow(previewNotice: .downloading(0.43))), appearance),
+                      to: out, name: "library-after-setup-\(appearance.name)")
+                store.applySnapshotFixture(recordingApp: nil, elapsed: 0, mic: 0, system: 0,
+                                           transcribingID: nil, progress: 0)
             }
+            try? FileManager.default.removeItem(at: scratch)
 
             let proLimit = render(MacPaywall(fixture: .limit).environmentObject(store),
                                   width: MacPaywall.width, height: MacPaywall.height, appearance: appearance)
@@ -195,6 +201,38 @@ enum Snapshots {
             }
         }
         exit(0)
+    }
+
+    /// The welcome window: one per step, and the states a step goes through.
+    /// Plain `onboarding` is the first step, for the README's links.
+    private static func onboarding(_ store: AppStore, _ look: Look, to out: URL) {
+        let shoot = { (view: OnboardingView, names: String...) in
+            let shot = render(view.environmentObject(store).environmentObject(store.setup),
+                              width: OnboardingView.size.width, height: OnboardingView.size.height, appearance: look)
+            for name in names { write(frame(shot, look), to: out, name: name + "-" + look.name) }
+        }
+        shoot(OnboardingView(previewStep: .welcome), "onboarding", "onboarding-welcome")
+
+        // Half way through the permissions, with the model on its way.
+        store.setup.applySnapshotFirstRun()
+        shoot(OnboardingView(previewStep: .permissions), "onboarding-permissions")
+        shoot(OnboardingView(previewStep: .permissions, previewRestart: true), "onboarding-restart")
+        store.setup.applySnapshotFixture()
+
+        shoot(OnboardingView(previewStep: .tryIt), "onboarding-test")
+        LiveValues.shared.micLevel = 0.62
+        LiveValues.shared.systemLevel = 0.18
+        shoot(OnboardingView(previewStep: .tryIt, previewTrial: .recording), "onboarding-test-recording")
+        LiveValues.shared.micLevel = 0
+        LiveValues.shared.systemLevel = 0
+        let said = TrialRecording.Line(
+            mine: true, text: L("The launch is on Friday. I'll send the copy on Wednesday, and we look at the numbers on Thursday."), id: 0)
+        shoot(OnboardingView(previewStep: .tryIt, previewTrial: .done(TrialResult(heardMic: true, heardMac: false), [said])),
+              "onboarding-test-done")
+        shoot(OnboardingView(previewStep: .connect, previewClients: [
+            .claudeDesktop: .notConnected, .claudeCode: .notConnected, .cursor: .notInstalled,
+        ]), "onboarding-connect")
+        shoot(OnboardingView(previewStep: .connect), "onboarding-connected")
     }
 
     // MARK: - Rendering

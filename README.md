@@ -115,7 +115,7 @@ installs it in `/Applications` and opens it. There's no Xcode project — it's a
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/onboarding-dark.png">
-  <img src="docs/images/onboarding-light.png" alt="The welcome window: permissions and setup" width="440">
+  <img src="docs/images/onboarding-light.png" alt="The welcome window: an example meeting with its summary, and a question about it answered" width="720">
 </picture>
 </p>
 

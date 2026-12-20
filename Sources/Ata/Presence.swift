@@ -56,6 +56,17 @@ enum LaunchWindow {
     /// Passed by Ata when it restarts itself, so that restart stays silent.
     static let quietArgument = "--quiet-launch"
 
+    /// Whether a launch opens the welcome window. `resumes`: it was open when Ata
+    /// restarted itself. Setup left unfinished opens it again when someone opens
+    /// Ata, but not at login or after a restart nobody was watching; there it
+    /// stays a banner in the menu.
+    static func showsSetup(onboarded: Bool, resumes: Bool, arguments: [String], loginItemEvent: Bool,
+                           loginItemOn: Bool, uptime: TimeInterval) -> Bool {
+        if resumes { return true }
+        return !onboarded && shows(arguments: arguments, loginItemEvent: loginItemEvent,
+                                   loginItemOn: loginItemOn, uptime: uptime)
+    }
+
     /// `loginItemEvent`: macOS said it launched Ata as a login item. It doesn't
     /// always say so for `SMAppService`, so a launch moments after startup with
     /// the login item on counts too.

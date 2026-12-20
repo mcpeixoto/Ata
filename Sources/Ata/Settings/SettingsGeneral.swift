@@ -54,7 +54,10 @@ struct SettingsGeneralPane: View {
                     if setup.ready {
                         Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     }
-                    Button(setup.ready ? L("Review setup") : L("Fix…")) { WindowManager.shared.showOnboarding() }
+                    Button(setup.ready ? L("Review setup") : L("Fix…")) {
+                        // Reviewing starts over; fixing goes to what is missing.
+                        WindowManager.shared.showOnboarding(at: setup.ready ? .welcome : nil)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: Theme.Space.xs) {

@@ -16,6 +16,38 @@ enum SampleMeeting {
     /// Where the one bookmark sits, on the line about sending the copy.
     static let bookmarkMS = 38_000
 
+    /// The example as the welcome window shows it: the words, names and summary
+    /// of the meeting that is then waiting in the library.
+    struct Preview {
+        struct Line: Identifiable {
+            var start: Int
+            var mine: Bool
+            var name: String
+            var text: String
+            var id: Int { start }
+        }
+        var title: String
+        var people: [String]
+        var summary: String
+        var lines: [Line]
+        /// Where the launch day is settled, for the citation under the answer.
+        var answeredAt: Int
+    }
+
+    static var preview: Preview {
+        let stored = transcript()
+        let lines: [Preview.Line] = stored.segments.map { line in
+            let mine = line.speaker == Speakers.me
+            return Preview.Line(start: line.start, mine: mine,
+                                name: mine ? Pref.myNameOrDefault : other, text: line.text)
+        }
+        return Preview(title: L("Example: weekly sync"), people: [Pref.myNameOrDefault, other],
+                       summary: stored.summary ?? "", lines: lines, answeredAt: 24_000)
+    }
+
+    /// The other person in the example.
+    private static let other = "Rita"
+
     /// Nothing recorded yet, and the example has not been removed by hand.
     static func shouldInstall(meetingCount: Int, dismissed: Bool) -> Bool {
         meetingCount == 0 && !dismissed
@@ -87,7 +119,7 @@ enum SampleMeeting {
         try Coordinated.write(encoder.encode(speakers(in: stored)), to: dir.appendingPathComponent("speakers.json"))
 
         let names: (String) -> String = { label in
-            label == Speakers.me ? Pref.myNameOrDefault : "Rita"
+            label == Speakers.me ? Pref.myNameOrDefault : other
         }
         try Coordinated.write(Transcriber.render(stored, meeting: meeting, names: names),
                               to: dir.appendingPathComponent("transcript.md"))
@@ -122,7 +154,7 @@ enum SampleMeeting {
                 MeetingSpeaker(label: Speakers.me, embedding: [], seconds: speech(lines.filter { $0.speaker == Speakers.me }),
                                voiceID: nil, name: nil),
                 MeetingSpeaker(label: "S1", embedding: [], seconds: speech(lines.filter { $0.speaker == "S1" }),
-                               voiceID: nil, name: "Rita"),
+                               voiceID: nil, name: other),
             ],
             turns: lines.map { SpeakerTurn(start: $0.start, end: $0.end, label: $0.speaker) })
     }

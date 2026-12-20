@@ -19,7 +19,8 @@ an install that never got that far is missing here, not counted as a zero.
 
 Ata 4.0 may also send two optional fields. `funnel` is a handful of named
 counters (0–10000), for example `{"onboardingStep": 4, "paywallShown.limit": 1}`.
-`onboardingStep` is the furthest step reached, so a second ping the same day
+`onboardingStep` is the furthest step reached (0–5; on the Mac 0–3 since setup
+went from six steps to four, so split it by `version`), so a second ping the same day
 keeps the higher one; every other counter adds. `campaign` is the Apple Search
 Ads campaign id or `organic` from an iPhone, and from a Mac the slug of the
 `ata://campaign?c=` link it was opened with. A key that is not one of those, or

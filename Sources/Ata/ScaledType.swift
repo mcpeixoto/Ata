@@ -25,6 +25,8 @@ extension View {
         #endif
     }
 
+    /// The one sentence a welcome step is about, 26 pt bold rounded.
+    func ataDisplay() -> some View { ataFont(26, weight: .bold, design: .rounded) }
     /// Screen title, 20 pt bold rounded.
     func ataLargeTitle() -> some View { ataFont(20, weight: .bold, design: .rounded) }
     /// Section title, 15 pt bold rounded.

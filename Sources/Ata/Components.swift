@@ -59,13 +59,16 @@ struct RecordButton: View {
 }
 
 /// One card: large radius, a faint fill, a hairline stroke. `padding` is
-/// `Theme.Space.m` unless a row needs to sit tighter inside it.
+/// `Theme.Space.m` unless a row needs to sit tighter inside it. `raised` is for
+/// a coloured surface: a solid fill and a soft shadow instead of the tint.
 struct Card<Content: View>: View {
     var padding: CGFloat
+    var raised: Bool
     private var content: Content
 
-    init(padding: CGFloat = Theme.Space.m, @ViewBuilder content: () -> Content) {
+    init(padding: CGFloat = Theme.Space.m, raised: Bool = false, @ViewBuilder content: () -> Content) {
         self.padding = padding
+        self.raised = raised
         self.content = content()
     }
 
@@ -75,7 +78,8 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                    .fill(Color.primary.opacity(0.045))
+                    .fill(raised ? Theme.raised : Color.primary.opacity(0.045))
+                    .shadow(color: .black.opacity(raised ? 0.10 : 0), radius: raised ? 10 : 0, y: raised ? 3 : 0)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
@@ -112,23 +116,28 @@ struct GhostButton: View {
     }
 }
 
-/// Checklist row used in the welcome window and in Settings.
+/// Checklist row of the welcome window.
 struct CheckRow<Trailing: View>: View {
     let ok: Bool
     let title: String
     let detail: String
-    var optional = false
+    /// Drawn while it is missing. Not a warning: on a first run nothing is wrong yet.
+    let symbol: String
+    /// The one being asked for now, in the accent colour.
+    var next = false
     @ViewBuilder var trailing: Trailing
+
+    private var pendingTint: Color { next ? Theme.accent : Color.secondary }
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(ok ? Color.green.opacity(0.15) : (optional ? Color.secondary.opacity(0.12) : Theme.warning.opacity(0.15)))
+                    .fill((ok ? Color.green : pendingTint).opacity(0.15))
                     .frame(width: 30, height: 30)
-                Image(systemName: ok ? "checkmark" : (optional ? "bell" : "exclamationmark"))
+                Image(systemName: ok ? "checkmark" : symbol)
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(ok ? Color.green : (optional ? Color.secondary : Theme.warning))
+                    .foregroundStyle(ok ? Color.green : pendingTint)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).ataFont(13, weight: .semibold)
@@ -805,7 +814,9 @@ struct HeroRecordButton: View {
     /// would sink into this button.
     @ViewBuilder private var glyph: some View {
         if state == .recording {
-            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+            // `Radius.medium` on the iPhone's 120 pt button. Scaled with the rest, or
+            // the small one turns into a dot that reads as "record".
+            RoundedRectangle(cornerRadius: Theme.Radius.medium * size / 120, style: .continuous)
                 .fill(.white)
                 .frame(width: size * 40 / 120, height: size * 40 / 120)
         } else if phoneSized {

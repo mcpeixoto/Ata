@@ -19,6 +19,77 @@ struct TrialResult: Equatable {
     }
 }
 
+/// Setup was renumbered when it went from six steps to four on the Mac. What an
+/// older build stored is translated once, so someone half way through carries on
+/// from the same place.
+enum OnboardingMigration {
+    /// What `Pref.onboardingFlow` holds once the new numbers are in use.
+    static let flow = 2
+    /// welcome, permissions, summaries, you, test, done → the Mac's four steps.
+    static let mac = [0, 1, 2, 2, 2, 3]
+
+    /// Run after `Metrics.settleEarlierChoice`, which still reads the old numbers.
+    static func migrate(_ defaults: UserDefaults = Pref.d, steps: [Int]) {
+        guard defaults.integer(forKey: Pref.onboardingFlow) < flow else { return }
+        if let old = defaults.object(forKey: Pref.onboardingStep) as? Int {
+            defaults.set(steps[min(max(old, 0), steps.count - 1)], forKey: Pref.onboardingStep)
+        }
+        // The furthest step so far, in the old numbers. The next one counts again.
+        defaults.removeObject(forKey: "funnel.onboardingStep")
+        defaults.set(flow, forKey: Pref.onboardingFlow)
+    }
+}
+
+/// Turning the few seconds recorded during setup into words.
+enum TrialTranscript {
+    enum Engine: Equatable { case whisper, appleSpeech, waitForModel }
+
+    /// Whisper Large is what meetings get, so it goes first. It is still
+    /// downloading for most people here; Apple's recognizer fills in when it is
+    /// on this Mac already.
+    static func engine(whisperReady: Bool, appleReady: Bool) -> Engine {
+        if whisperReady { return .whisper }
+        return appleReady ? .appleSpeech : .waitForModel
+    }
+
+    /// The languages Apple's recognizer can write down now, the user's first.
+    /// Asking for one that is not here would start a download during the try-out.
+    static func readyLanguages(_ language: String) async -> [String] {
+        guard AppleSpeechEngine.isAvailable else { return [] }
+        let codes = language == "auto" ? LanguageChoice.plausible : [language]
+        var ready: [String] = []
+        for code in codes {
+            guard let id = await AppleSpeechEngine.localeID(for: code) else { continue }
+            if await AppleSpeechEngine.isInstalled(id) { ready.append(code) }
+        }
+        return ready
+    }
+}
+
+/// Where the try-out is recorded: a folder of its own in the temporary
+/// directory, never the staging folder, so a crash can't turn it into a meeting.
+enum TrialClip {
+    static let prefix = "ata-trial-"
+
+    static func makeFolder(in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let dir = parent.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func remove(_ dir: URL) {
+        // Only ever a folder this made.
+        guard dir.lastPathComponent.hasPrefix(prefix) else { return }
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// Anything a crash or a forced quit left behind.
+    static func sweep(in parent: URL = FileManager.default.temporaryDirectory) {
+        let kids = (try? FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil)) ?? []
+        for kid in kids { remove(kid) }
+    }
+}
+
 #if os(macOS)
 
 extension Funnel.TestOutcome {
@@ -32,32 +103,13 @@ extension Funnel.TestOutcome {
     }
 }
 
-/// Which step of the welcome window to show, decided from what is true now, so
-/// the restart that system audio needs lands on the right one by itself.
-enum SetupStep: Int {
-    case recording = 1, summaries, done
-
-    static func current(mic: Bool, systemAudioMissing: Bool, apple: AppleIntelligenceState,
-                        summariesPassed: Bool) -> SetupStep {
-        if !mic || systemAudioMissing { return .recording }
-        // Nothing to ask of a Mac that can't run it, or that already does.
-        let asks = apple == .off || apple == .preparing
-        return asks && !summariesPassed ? .summaries : .done
-    }
-}
-
 /// The steps of the welcome window, in order. The raw value is what
-/// `Pref.onboardingStep` stores and what `Funnel` counts, so never renumber.
+/// `Pref.onboardingStep` stores and what `Funnel` counts, so never renumber
+/// without a new pass in `OnboardingMigration`.
 enum OnboardingStep: Int, CaseIterable, Comparable {
-    case welcome = 0, permissions, summaries, you, test, done
+    case welcome = 0, permissions, tryIt, connect
 
     static func < (a: OnboardingStep, b: OnboardingStep) -> Bool { a.rawValue < b.rawValue }
-
-    /// Summaries only for a Mac where Apple Intelligence can still be turned on.
-    static func sequence(apple: AppleIntelligenceState) -> [OnboardingStep] {
-        let asks = apple == .off || apple == .preparing
-        return allCases.filter { $0 != .summaries || asks }
-    }
 
     /// The first step that is still owed: the welcome until it has been passed,
     /// then permissions while the microphone or Mac audio is missing.
@@ -68,31 +120,30 @@ enum OnboardingStep: Int, CaseIterable, Comparable {
 
     /// Where the window opens. A first run resumes at the furthest step reached,
     /// so the restart after the Mac audio grant comes back to `permissions`
-    /// with its ticks. Reopened after setup was closed ("Finish setting up"), it
-    /// goes to what is missing, or straight to the end.
-    static func shown(persisted: Int?, onboarded: Bool, mic: Bool, systemAudioMissing: Bool,
-                      apple: AppleIntelligenceState) -> OnboardingStep {
+    /// with its ticks. Reopened after setup was finished ("Fix…"), it goes to
+    /// what is missing, or straight to the end.
+    static func shown(persisted: Int?, onboarded: Bool, mic: Bool, systemAudioMissing: Bool) -> OnboardingStep {
         // Someone who finished setup has seen the welcome, whatever was stored.
-        if onboarded { return !mic || systemAudioMissing ? .permissions : .done }
+        if onboarded { return !mic || systemAudioMissing ? .permissions : .connect }
         let unmet = firstUnmet(persisted: persisted, mic: mic, systemAudioMissing: systemAudioMissing)
-        let saved = resolve(persisted ?? 0, apple: apple)
+        let saved = resolve(persisted ?? 0)
+        // There is nothing to try without a microphone.
+        if saved == .tryIt, !mic { return .permissions }
         return max(saved, unmet ?? saved)
     }
 
-    /// A stored step that this Mac does not show (summaries, once Apple
-    /// Intelligence is on) becomes the next one it does.
-    static func resolve(_ raw: Int, apple: AppleIntelligenceState) -> OnboardingStep {
-        let steps = sequence(apple: apple)
-        return steps.first { $0.rawValue >= raw } ?? .done
+    /// A step stored by a newer build becomes the last one this build has.
+    static func resolve(_ raw: Int) -> OnboardingStep {
+        OnboardingStep(rawValue: max(raw, 0)) ?? .connect
     }
 
-    func next(apple: AppleIntelligenceState) -> OnboardingStep {
-        let steps = Self.sequence(apple: apple)
-        return steps.first { $0 > self } ?? .done
+    /// Trying it out is skipped without a microphone, in both directions.
+    func next(mic: Bool) -> OnboardingStep? {
+        Self.allCases.first { $0 > self && (mic || $0 != .tryIt) }
     }
 
-    func previous(apple: AppleIntelligenceState) -> OnboardingStep? {
-        Self.sequence(apple: apple).last { $0 < self }
+    func previous(mic: Bool) -> OnboardingStep? {
+        Self.allCases.last { $0 < self && (mic || $0 != .tryIt) }
     }
 }
 

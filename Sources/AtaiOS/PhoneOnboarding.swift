@@ -683,23 +683,13 @@ final class OnboardingTrial: ObservableObject {
     /// Asking for one that is not would start a download during the try-out.
     private func writeDown(language: String) async {
         defer { deleteClip() }
-        guard let clip, let code = await ready(language), !Task.isCancelled else { return }
+        guard let clip, let code = await TrialTranscript.readyLanguages(language).first, !Task.isCancelled else { return }
         let segments = try? await AppleSpeechEngine.transcribe(
             audio: clip, speaker: Pref.myNameOrDefault, language: code,
             plausible: [code], progress: { _ in })
         let text = (segments ?? []).map(\.text).joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty, !Task.isCancelled { transcript = text }
-    }
-
-    private func ready(_ language: String) async -> String? {
-        guard AppleSpeechEngine.isAvailable else { return nil }
-        let codes = language == "auto" ? LanguageChoice.plausible : [language]
-        for code in codes {
-            guard let id = await AppleSpeechEngine.localeID(for: code) else { continue }
-            if await AppleSpeechEngine.isInstalled(id) { return code }
-        }
-        return nil
     }
 
     private func deleteClip() {

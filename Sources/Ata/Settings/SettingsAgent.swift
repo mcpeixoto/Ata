@@ -6,18 +6,9 @@ import SwiftUI
 struct SettingsAgentPane: View {
     @AppStorage(Pref.agentAccess) private var agentAccess = false
     @State private var agentCopied = false
-    @State private var states: [AgentClient: ConnectionState] = Snapshots.requested ? Self.snapshotStates : [:]
-    @State private var busy: AgentClient?
-    /// Connected just now, so the app has to be opened again to notice.
-    @State private var reopen: Set<AgentClient> = []
-    @State private var failures: [AgentClient: String] = [:]
+    @StateObject private var connections = AgentConnections()
     @State private var testing = false
     @State private var outcome: AgentSelfTest.Outcome?
-
-    /// The screenshots must not depend on the apps of the Mac that draws them.
-    private static let snapshotStates: [AgentClient: ConnectionState] = [
-        .claudeDesktop: .connected, .claudeCode: .notConnected, .cursor: .notInstalled,
-    ]
 
     private var agentExecutable: String {
         Bundle.main.executablePath ?? "Ata"
@@ -36,11 +27,9 @@ struct SettingsAgentPane: View {
             }
         }
         .settingsForm()
-        .task { await refresh() }
-        // Back from installing an app, or from mending its file.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await refresh() }
-        }
+        .modifier(AgentConnectionsRefresh(connections: connections))
+        // What the last test said is about the connections as they were.
+        .onChange(of: connections.busy) { _, _ in outcome = nil }
     }
 
     // MARK: Apps
@@ -52,94 +41,8 @@ struct SettingsAgentPane: View {
                              tone: .warning)
             }
             ForEach(AgentClient.shipped) { client in
-                LabeledContent {
-                    control(client)
-                } label: {
-                    Text(verbatim: client.title)
-                }
-                if let problem = failures[client] ?? unreadable(client) {
-                    failureRow(problem)
-                } else if case .stale = states[client] {
-                    SettingsNote(L("Points to an old copy of Ata"))
-                } else if reopen.contains(client) {
-                    SettingsNote(L("Quit %@ and open it again to finish.", client.title))
-                }
+                AgentClientRow(client: client, connections: connections)
             }
-        }
-    }
-
-    @ViewBuilder
-    private func control(_ client: AgentClient) -> some View {
-        if busy == client {
-            ProgressView().controlSize(.small)
-        } else {
-            HStack(spacing: Theme.Space.s) {
-                switch states[client] {
-                case .connected:
-                    Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    Button("Disconnect") { change(client, connect: false) }
-                        .accessibilityLabel(Text(verbatim: L("Disconnect") + " " + client.title))
-                case .notConnected:
-                    Button("Connect") { change(client, connect: true) }
-                        .accessibilityLabel(Text(verbatim: L("Connect") + " " + client.title))
-                case .stale:
-                    Button("Repair") { change(client, connect: true) }
-                        .accessibilityLabel(Text(verbatim: L("Repair") + " " + client.title))
-                case .notInstalled:
-                    Text("Not installed").foregroundStyle(.secondary)
-                case .unreadable:
-                    Button("Try again") { Task { await refresh() } }
-                case nil:
-                    EmptyView()
-                }
-            }
-            .disabled(busy != nil)
-        }
-    }
-
-    private func unreadable(_ client: AgentClient) -> String? {
-        if case .unreadable(let message) = states[client] { return message }
-        return nil
-    }
-
-    private func failureRow(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.xs) {
-            Image(systemName: "exclamationmark.triangle.fill")
-            Text(verbatim: message).ataCaption().textSelection(.enabled)
-        }
-        .foregroundStyle(Theme.danger)
-    }
-
-    private func refresh() async {
-        guard !Snapshots.requested else { return }
-        let env = AgentEnvironment.live
-        let found = try? await Blocking.run {
-            Dictionary(uniqueKeysWithValues: AgentClient.shipped.map { ($0, AgentInstall.state(of: $0, in: env)) })
-        }
-        if let found { states = found }
-    }
-
-    private func change(_ client: AgentClient, connect: Bool) {
-        busy = client
-        failures[client] = nil
-        reopen.remove(client)
-        outcome = nil
-        Task {
-            let env = AgentEnvironment.live
-            do {
-                try await Blocking.run {
-                    if connect { try AgentInstall.connect(client, in: env) } else { try AgentInstall.disconnect(client, in: env) }
-                }
-                if connect {
-                    agentAccess = true
-                    // Claude Code reads its file on every start.
-                    if client != .claudeCode { reopen.insert(client) }
-                }
-            } catch {
-                failures[client] = error.localizedDescription
-            }
-            await refresh()
-            busy = nil
         }
     }
 
@@ -157,7 +60,7 @@ struct SettingsAgentPane: View {
             }
             switch outcome {
             case .failed(let message):
-                failureRow(L("The test failed: %@", message))
+                AgentFailureRow(message: L("The test failed: %@", message))
             case .empty:
                 passed(L("It works. No meetings recorded yet."))
             case .meetings(let count):

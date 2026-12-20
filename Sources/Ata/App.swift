@@ -75,6 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Before anything reads a setting: the shortcut below has a default.
         Pref.registerDefaults()
         Metrics.settleEarlierChoice()
+        // After the line above, which reads the step in the old numbers.
+        OnboardingMigration.migrate(steps: OnboardingMigration.mac)
         Funnel.finishRestart(authorized: SystemAudioPermission.status == .authorized)
         Notifier.shared.setUp()
         ProAccess.shared.start()
@@ -101,11 +103,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CloudUpload.shared.start()
         watchQuitKey()
         forgetQuitKeyInMenu()
-        // Once only: after that, an unfinished setup is a banner in the menu, not
-        // a window at every login.
-        if !Pref.d.bool(forKey: Pref.onboarded) {
+        // Read once: it belongs to the restart that wrote it.
+        let resumes = Pref.d.bool(forKey: Pref.onboardingResume)
+        Pref.d.removeObject(forKey: Pref.onboardingResume)
+        if LaunchWindow.showsSetup(onboarded: Pref.d.bool(forKey: Pref.onboarded), resumes: resumes,
+                                   arguments: CommandLine.arguments, loginItemEvent: launchedAsLoginItem,
+                                   loginItemOn: store.setup.launchAtLogin,
+                                   uptime: ProcessInfo.processInfo.systemUptime) {
             WindowManager.shared.showOnboarding()
-        } else if LaunchWindow.shows(arguments: CommandLine.arguments, loginItemEvent: launchedAsLoginItem,
+        } else if Pref.d.bool(forKey: Pref.onboarded),
+                  LaunchWindow.shows(arguments: CommandLine.arguments, loginItemEvent: launchedAsLoginItem,
                                      loginItemOn: store.setup.launchAtLogin,
                                      uptime: ProcessInfo.processInfo.systemUptime) {
             WindowManager.shared.showMain()
@@ -251,20 +258,25 @@ final class WindowManager {
     private var pro: NSWindow?
     private var meetings: [String: (window: NSWindow, model: MeetingModel, closing: NSObjectProtocol)] = [:]
 
-    func showOnboarding() {
+    var isOnboardingOpen: Bool { onboarding != nil }
+
+    /// `step` opens it somewhere in particular: the welcome for a review from
+    /// Settings, the permissions when a recording was refused for one. Without
+    /// it the window picks up where setup was left.
+    func showOnboarding(at step: OnboardingStep? = nil) {
         if let onboarding {
             comeForward(onboarding)
             return
         }
-        let window = present(nil, title: L("Welcome to Ata"), size: NSSize(width: OnboardingView.width, height: 620)) {
-            OnboardingView(showPro: { WindowManager.shared.showPro(trigger: .onboarding) })
+        let window = present(nil, title: L("Welcome to Ata"), size: OnboardingView.size) {
+            OnboardingView(startStep: step)
                 .environmentObject(AppStore.shared)
                 .environmentObject(AppStore.shared.setup)
         }
         onboarding = window
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
                                                queue: .main) { _ in
-            Pref.d.set(true, forKey: Pref.onboarded)
+            // Closing it is not finishing it: only the last step's button is.
             // Drop the view, the way a meeting window does. The welcome screen's
             // poll otherwise keeps firing after the window is gone.
             MainActor.assumeIsolated {

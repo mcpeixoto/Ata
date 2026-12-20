@@ -126,6 +126,9 @@ final class Recorder: NSObject {
     private var micObserver: NSObjectProtocol?
     /// Access to system audio was taken away mid-recording. The microphone carries on.
     private var systemGaveUp = false
+    /// This recording is the microphone alone, so nothing may start the tap:
+    /// starting one without permission is what makes macOS ask.
+    private var capturesSystem = true
 
     /// Status messages for the UI (nil = all good).
     var onWarning: ((String?) -> Void)?
@@ -134,7 +137,9 @@ final class Recorder: NSObject {
 
     // MARK: - Start / stop
 
-    func start(in dir: URL) async throws {
+    /// `systemAudio: false` records the microphone alone and never touches the
+    /// tap. Only setup's try-out does that, when Mac audio was refused.
+    func start(in dir: URL, systemAudio: Bool = true) async throws {
         guard await AVCaptureDevice.requestAccess(for: .audio) else { throw RecorderError.micDenied }
 
         let t0 = Self.hostNow()
@@ -142,8 +147,11 @@ final class Recorder: NSObject {
         silentSystemWarned = false
         silentMicWarned = false
         systemGaveUp = false
+        capturesSystem = systemAudio
         mic = try WavWriter(url: dir.appendingPathComponent("mic.wav"), startHostSeconds: t0)
-        sysBox.writer = try WavWriter(url: dir.appendingPathComponent("system.wav"), startHostSeconds: t0)
+        if systemAudio {
+            sysBox.writer = try WavWriter(url: dir.appendingPathComponent("system.wav"), startHostSeconds: t0)
+        }
         running = true
 
         do {
@@ -154,7 +162,7 @@ final class Recorder: NSObject {
                 // picks up a microphone plugged in later.
                 restartMic(reason: "no microphone at start")
             }
-            try await startSystem()
+            if systemAudio { try await startSystem() }
         } catch {
             await teardown()
             throw error
@@ -429,7 +437,7 @@ final class Recorder: NSObject {
 
     /// After giving up, only a wake or a new output device gets here, and each is one more try.
     private func restartSystem() {
-        guard running, !sysRestarting else { return }
+        guard running, capturesSystem, !sysRestarting else { return }
         sysRestarting = true
         sysRetryToken += 1
         let token = sysRetryToken
