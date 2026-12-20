@@ -89,12 +89,12 @@ SMTP_USER = "noreply@peixotolabs.com"
 [[env.test.d1_databases]]
 binding = "DB"
 database_name = "ata-cloud-test"
-database_id = "<D1_TEST_DATABASE_ID>"
+database_id = "d2f5c964-d79e-4b2d-9260-c39cf7b346d6"
 migrations_dir = "migrations"
 
 [[env.test.kv_namespaces]]
 binding = "OAUTH_KV"
-id = "<KV_TEST_NAMESPACE_ID>"
+id = "042b250382ed45cfa656a86a5cc6846b"
 
 [[env.test.ratelimits]]
 name = "LIMITER_IP"
