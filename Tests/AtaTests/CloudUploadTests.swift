@@ -23,7 +23,7 @@ final class CloudUploadTests: XCTestCase {
         api = FakeCloud()
         tokens = MemoryTokens()
         account = AtaAccount(api: api, tokens: tokens, fileURL: root.appendingPathComponent("account.json"),
-                             device: CloudDevice(name: "Test", platform: "mac"))
+                             device: CloudDevice(name: "Test", platform: "mac"), metrics: defaults)
         await signIn()
         defaults.set(true, forKey: Pref.cloudSync)
     }

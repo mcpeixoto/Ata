@@ -64,22 +64,28 @@ final class AtaAccountTests: XCTestCase {
     private var tokens: MemoryTokens!
     private var account: AtaAccount!
     private var changes: [AtaAccount.Change] = []
+    private var metrics: UserDefaults!
+    private let suite = "ata-account-\(UUID().uuidString)"
 
     override func setUp() async throws {
         FilesTests.setUp()
         file = FileManager.default.temporaryDirectory.appendingPathComponent("ata-account-\(UUID().uuidString)/account.json")
         api = FakeCloud()
         tokens = MemoryTokens()
+        metrics = UserDefaults(suiteName: suite)
+        metrics.set(true, forKey: Pref.shareUsage)
         account = make()
         changes = []
     }
 
     override func tearDown() async throws {
         try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+        metrics.removePersistentDomain(forName: suite)
     }
 
     private func make() -> AtaAccount {
-        let a = AtaAccount(api: api, tokens: tokens, fileURL: file, device: CloudDevice(name: "Test", platform: "mac"))
+        let a = AtaAccount(api: api, tokens: tokens, fileURL: file, device: CloudDevice(name: "Test", platform: "mac"),
+                           metrics: metrics)
         a.onChange = { [weak self] in self?.changes.append($0) }
         return a
     }
@@ -103,6 +109,18 @@ final class AtaAccountTests: XCTestCase {
         next.applySaved()
         XCTAssertEqual(next.user?.id, "u1")
         XCTAssertEqual(tokens.reads, 0, "reading the keychain at launch can raise a prompt")
+    }
+
+    func testAnAccountIsCountedOnceWhenItIsMadeNotWhenItIsRestored() async {
+        let key = Funnel.accountCreated.storageKey
+        account.applySaved()
+        XCTAssertEqual(metrics.integer(forKey: key), 0)
+        await signIn()
+        XCTAssertEqual(metrics.integer(forKey: key), 1)
+        make().applySaved()
+        await account.signOut()
+        await signIn()
+        XCTAssertEqual(metrics.integer(forKey: key), 1)
     }
 
     func testSavedWithoutATokenIsNobody() async {
