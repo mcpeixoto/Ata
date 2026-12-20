@@ -85,7 +85,8 @@ enum AgentConfiguration {
 
     /// The command half of the Settings hint. Not translated; the sentence around it is.
     static func claudeCode(executable path: String) -> String {
-        "claude mcp add ata -- \"\(path)\" --mcp"
+        // Without a scope the server is only added to the project in the current folder.
+        "claude mcp add --scope user ata -- \"\(path)\" --mcp"
     }
 
     private static func escaped(_ path: String) -> String {
@@ -138,6 +139,10 @@ enum AgentMCP {
             return toolsList(id: id, params: obj["params"])
         case "tools/call":
             return toolsCall(id: id, params: obj["params"], cloudNote: cloudNote ?? AgentCloudNote.appliesNow())
+        case "prompts/list":
+            return promptsList(id: id, params: obj["params"])
+        case "prompts/get":
+            return promptsGet(id: id, params: obj["params"])
         default:
             return failure(id: id, code: -32601, message: "Method not found")
         }
@@ -158,7 +163,7 @@ enum AgentMCP {
         let protocolVersion = protocols.contains(requested) ? requested : fallbackProtocol
         let result: [String: Any] = [
             "protocolVersion": protocolVersion,
-            "capabilities": ["tools": [String: Any]()],
+            "capabilities": ["tools": [String: Any](), "prompts": [String: Any]()],
             "serverInfo": ["name": "ata", "version": version],
             "instructions": "Read-only access to the meetings recorded with Ata on this Mac.",
         ]
@@ -226,7 +231,7 @@ enum AgentMCP {
         // Off by default. Listing the tools still works, so the agent can say why
         // a call did nothing instead of looking like a broken server.
         guard UserDefaults.standard.bool(forKey: Pref.agentAccess) else {
-            return toolResult(id: id, text: "Agent access is off. Turn it on in Ata's Settings, under Connect your agent.",
+            return toolResult(id: id, text: "Agent access is off. Turn it on in Ata's Settings, under Connect AI.",
                               isError: true)
         }
         let read = AgentRead(cloudNote: cloudNote)
@@ -244,6 +249,38 @@ enum AgentMCP {
         default:
             return toolResult(id: id, text: "Ata has no tool by that name.", isError: true)
         }
+    }
+
+    // Neither of these checks `Pref.agentAccess`: a prompt reads no meeting, it
+    // asks the model to use the tools, and those say when access is off.
+
+    private static func promptsList(id: Any, params: Any?) -> Data? {
+        if case .invalid = arguments(params) {
+            return failure(id: id, code: -32602, message: "Invalid params")
+        }
+        return success(id: id, result: ["prompts": AgentPrompts.all.map(\.listing)])
+    }
+
+    private static func promptsGet(id: Any, params: Any?) -> Data? {
+        guard case .object(let fields) = arguments(params),
+              let name = fields["name"] as? String,
+              let prompt = AgentPrompts.all.first(where: { $0.name == name }) else {
+            return failure(id: id, code: -32602, message: "Invalid params")
+        }
+        let given: [String: Any]
+        switch arguments(fields["arguments"]) {
+        case .invalid: return failure(id: id, code: -32602, message: "Invalid params")
+        case .missing: given = [:]
+        case .object(let obj): given = obj
+        }
+        // MCP sends every prompt argument as a string.
+        guard let values = given as? [String: String], let text = prompt.text(values) else {
+            return failure(id: id, code: -32602, message: "Invalid params")
+        }
+        return success(id: id, result: [
+            "description": prompt.description,
+            "messages": [["role": "user", "content": ["type": "text", "text": text]]],
+        ])
     }
 
     private static func listMeetings(id: Any, args: [String: Any], read: AgentRead) -> Data? {
@@ -394,6 +431,70 @@ enum AgentMCP {
     /// One object, no raw newline. `JSONSerialization` escapes newlines inside strings.
     private static func encode(_ obj: [String: Any]) -> Data? {
         try? JSONSerialization.data(withJSONObject: obj)
+    }
+}
+
+/// Ready-made requests an agent app offers in its own menu. Written for the model,
+/// so in English like the tools, whatever language Ata is in.
+enum AgentPrompts {
+    struct Argument {
+        var name: String
+        var description: String
+        var required: Bool
+    }
+
+    struct Prompt {
+        var name: String
+        var title: String
+        var description: String
+        var arguments: [Argument] = []
+        /// Nil when an argument is missing or malformed.
+        var text: ([String: String]) -> String?
+
+        var listing: [String: Any] {
+            [
+                "name": name,
+                "title": title,
+                "description": description,
+                "arguments": arguments.map {
+                    ["name": $0.name, "description": $0.description, "required": $0.required] as [String: Any]
+                },
+            ]
+        }
+    }
+
+    static let all = [dailyBrief, prepareForMeeting, openActionItems]
+
+    private static let dailyBrief = Prompt(
+        name: "daily_brief",
+        title: "Daily brief",
+        description: "What happened in yesterday's and today's meetings, and what is open."
+    ) { _ in
+        "Use the Ata tools. Call list_meetings with `after` set to yesterday's date. For each meeting, call get_meeting with transcript false and read the summary and notes. Then write: 1) one line per meeting with its time and people, 2) decisions made, 3) action items with who owns each, 4) anything I should follow up on today. If a meeting has no summary, read its transcript instead. Say so if there were no meetings."
+    }
+
+    private static let prepareForMeeting = Prompt(
+        name: "prepare_for_meeting",
+        title: "Prepare for a meeting",
+        description: "Everything past meetings say about a person or a topic.",
+        arguments: [Argument(name: "topic", description: "A person's name or a topic", required: true)]
+    ) { values in
+        let topic = values["topic"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !topic.isEmpty else { return nil }
+        return "I have a meeting about: \(topic). Use the Ata tools. Call search_meetings with that query, and list_people to check the name. Read the three most recent matching meetings with get_meeting. Then tell me: what we last discussed, what was decided, what each side promised and whether it was done, and three questions I should ask. Quote the meeting title and date for each point."
+    }
+
+    private static let openActionItems = Prompt(
+        name: "open_action_items",
+        title: "Open action items",
+        description: "Action items from recent meetings that nobody closed.",
+        arguments: [Argument(name: "days", description: "How many days back, 1 to 90. Default 7.", required: false)]
+    ) { values in
+        // An app may send an optional field the person left empty as "".
+        let typed = values["days"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let number = Int(typed.isEmpty ? "7" : typed) else { return nil }
+        let days = min(90, max(1, number))
+        return "Use the Ata tools. Call list_meetings with `after` set to \(days) days ago, then get_meeting (transcript false) for each. Collect every action item from the summaries and notes. Group them by owner, oldest first, with the meeting title and date. Mark an item as done only if a later meeting says so."
     }
 }
 
