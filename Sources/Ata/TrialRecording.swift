@@ -48,7 +48,12 @@ final class TrialRecording: ObservableObject {
         task?.cancel()
         stopAsked = false
         store.startTrial(micOnly: store.setup.systemAudioMissing) { [weak self] started in
-            guard let self else { return }
+            guard let self else {
+                // The window closed while capture was starting. Nobody is left to
+                // stop it, and the microphone would stay on until Ata quits.
+                if started { Task { if let clip = await store.endTrial() { TrialClip.remove(clip) } } }
+                return
+            }
             guard started else {
                 self.phase = .failed(store.lastError ?? L("Ata could not start recording. Try again."))
                 store.lastError = nil
@@ -81,8 +86,9 @@ final class TrialRecording: ObservableObject {
         let recorded = await store.endTrial()
         defer { if let recorded { TrialClip.remove(recorded) } }
         let heard = TrialResult(peakMic: peakMic, peakMac: peakMac)
-        Funnel.count(.testRecording(Funnel.TestOutcome(heard)))
         guard let recorded, !Task.isCancelled else { phase = .idle; return }
+        // Only a try-out that ran to the end says anything about the microphone.
+        Funnel.count(.testRecording(Funnel.TestOutcome(heard)))
         guard heard.heardMic || heard.heardMac else {
             phase = .done(heard, [])
             return

@@ -549,7 +549,7 @@
 "Ata is also in the Dock, and stays there when its windows close. Useful when the menu bar has no room: macOS hides the icons that don't fit." = "Ata is also in the Dock, and stays there when its windows close. Useful when the menu bar has no room: macOS hides the icons that don't fit.";
 "Closing a window or pressing ⌘Q leaves Ata in the menu bar, ready for the next meeting. Quit Ata, in its menu, is what stops it." = "Closing a window or pressing ⌘Q leaves Ata in the menu bar, ready for the next meeting. Quit Ata, in its menu, is what stops it.";
 "Advanced" = "Advanced";
-"Allow system audio first, or Ata can't hear the other side." = "Allow system audio first, or Ata can't hear the other side.";
+"Recording your microphone only. Allow Mac audio in Settings to record the other side." = "Recording your microphone only. Allow Mac audio in Settings to record the other side.";
 "The disk is almost full (%@ free). Ata may not be able to save a long recording." = "The disk is almost full (%@ free). Ata may not be able to save a long recording.";
 "Ata's transcription program is missing. Install Ata again to fix it." = "Ata's transcription program is missing. Install Ata again to fix it.";
 "Waiting for Whisper Large to download (%d%%)." = "Waiting for Whisper Large to download (%d%%).";
@@ -616,7 +616,7 @@
 "The microphone is still in use." = "The microphone is still in use.";
 "The microphone went quiet. Ata is starting it again." = "The microphone went quiet. Ata is starting it again.";
 "Show transcript in Files" = "Show transcript in Files";
-/* Connect your agent */
+/* Connect AI */
 "Let AI agents on this Mac read your meetings" = "Let AI agents on this Mac read your meetings";
 "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move Ata to the Applications folder first. This path stops working if the app moves.";

@@ -30,6 +30,7 @@ struct OnboardingView: View {
 
     static let size = NSSize(width: 840, height: 560)
     private static let sideWidth: CGFloat = 320
+    /// The right half, where a step shows its picture or its panel.
     static let panelWidth: CGFloat = size.width - sideWidth
 
     private let poll = Timer.publish(every: 1.5, on: .main, in: .common)
@@ -233,7 +234,9 @@ struct OnboardingView: View {
     private var currentActions: some View {
         VStack(spacing: Theme.Space.s) {
             if asksForRestart {
-                primary(L("Restart Ata"), enabled: previewRestart || setup.canRestartNow) { setup.restartNow() }
+                // Never disabled: while a transcript is being written, the press
+                // is kept and Ata restarts when it finishes, as the line below says.
+                primary(L("Restart Ata")) { setup.restartNow() }
                 if !previewRestart, !setup.canRestartNow {
                     Text("Ata restarts as soon as it finishes the transcript it is writing.")
                         .ataCaption().foregroundStyle(.secondary)

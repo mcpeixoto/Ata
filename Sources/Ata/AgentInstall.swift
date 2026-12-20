@@ -102,6 +102,12 @@ enum ChildProcess {
             guard process.isRunning else { return }
             expired.set()
             process.terminate()
+            // A child that ignores SIGTERM would keep the pipe open and the
+            // spinner turning forever.
+            let pid = process.processIdentifier
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                if process.isRunning { kill(pid, SIGKILL) }
+            }
         }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
         defer { killer.cancel() }
@@ -268,10 +274,20 @@ enum AgentInstall {
         }
         let claude = try claudeCommand(in: env)
         try backUpBeforeClaude(config)
+        let previous = try? JSONServerConfig.command(in: contents(of: config))
         // `add` refuses a name that exists. Nothing to remove is fine too.
         _ = try env.run(claude, ["mcp", "remove", "--scope", "user", JSONServerConfig.name])
-        try check(client, env.run(claude, ["mcp", "add", "--scope", "user", JSONServerConfig.name,
-                                           "--", env.executable, "--mcp"]))
+        do {
+            try check(client, env.run(claude, ["mcp", "add", "--scope", "user", JSONServerConfig.name,
+                                               "--", env.executable, "--mcp"]))
+        } catch {
+            // A failed add must not leave the person with less than they had.
+            if let previous {
+                _ = try? env.run(claude, ["mcp", "add", "--scope", "user", JSONServerConfig.name,
+                                          "--", previous, "--mcp"])
+            }
+            throw error
+        }
     }
 
     static func disconnect(_ client: AgentClient, in env: AgentEnvironment) throws {

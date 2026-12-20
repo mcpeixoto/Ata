@@ -265,6 +265,20 @@ final class AgentInstallTests: XCTestCase {
         }
     }
 
+    func testAFailedRepairPutsTheOldClaudeCodeEntryBack() throws {
+        try installFakeClaude()
+        _ = try write(#"{"mcpServers":{"ata":{"command":"/Old/Ata.app/Contents/MacOS/Ata","args":["--mcp"]}}}"#,
+                      to: ".claude.json")
+        let calls = Calls()
+        // Adding the new path fails; putting the old one back works.
+        let newPath = executable
+        XCTAssertThrowsError(try AgentInstall.connect(.claudeCode, in: environment(calls: calls) { arguments in
+            arguments.contains("add") && arguments.contains(newPath) ? 1 : 0
+        }))
+        XCTAssertEqual(calls.list.map(\.arguments).last,
+                       ["mcp", "add", "--scope", "user", "ata", "--", "/Old/Ata.app/Contents/MacOS/Ata", "--mcp"])
+    }
+
     func testClaudeCodeIsNotRunOnAConfigThatDoesNotParse() throws {
         try installFakeClaude()
         let url = try write("{ broken", to: ".claude.json")

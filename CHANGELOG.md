@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.1
+
+- **Recording works without Mac audio.** If you said no to Mac audio, Ata refused to record at all and opened the setup window in the middle of your call. Now it records your microphone and says how to add the other side.
+- **"Yesterday" means yesterday where you are.** The ready-made prompts asked for meetings by date in UTC, so in Tokyo a morning meeting went missing and in New York the evening before crept in.
+- **Repairing Claude Code can't leave you with less.** If the new connection fails, the old one is put back.
+- **Lost Mac audio stays reported.** After you allow it again in System Settings, Ata no longer reconnects in a loop for the rest of the meeting; it keeps asking you to restart.
+- **Microphones with several capsules** no longer trigger a false "can't hear your microphone" warning.
+- **"Never for this app"** can no longer hide almost every app when an app's name starts with "helper".
+- **A download resumed the next day** starts again cleanly instead of failing.
+- **Setup:** closing the window during the sound test turns the microphone off, and the Restart button is never greyed out.
+
 ## 4.2.0
 
 - **Connect your AI in one click.** Settings has a Connect AI page: press Connect next to Claude, Claude Code or Cursor and Ata adds itself to that app, keeping a copy of its old settings. Test the connection says how many meetings the app can see.
