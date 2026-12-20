@@ -874,3 +874,9 @@
 "1 meeting could not be synced. Ata will try again when it changes." = "1 meeting could not be synced. Ata will try again when it changes.";
 "%d meetings could not be synced. Ata will try again when they change." = "%d meetings could not be synced. Ata will try again when they change.";
 "Your Ata account is full. New meetings are not synced." = "Your Ata account is full. New meetings are not synced.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "Ata could not read %@. The file is not valid JSON, so nothing was changed.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "Ata could not find the claude command. Install Claude Code, then try again.";
+"%@ did not accept the connection: %@" = "%@ did not accept the connection: %@";
+"Not installed" = "Not installed";
