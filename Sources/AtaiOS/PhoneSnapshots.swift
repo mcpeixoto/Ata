@@ -36,6 +36,8 @@ extension Snapshots {
         case meetingsEmptyXXL = "meetings-empty-xxl"
         case insightsEmptyXXL = "insights-empty-xxl"
         case peopleOffXXL = "people-off-xxl"
+        /// Every state of Connect AI in one launch; see `ConnectAIGallery`.
+        case connectAI = "connect-ai"
     }
 
     static let screen: Screen = Snapshots.argument(after: "-AtaSnapshots").flatMap(Screen.init(rawValue:)) ?? .recordIdle
@@ -161,7 +163,7 @@ extension Snapshots {
             navigation.tab = .people
         case .insights, .insightsEmptyXXL:
             navigation.tab = .insights
-        case .settings, .iCloudHelp:
+        case .settings, .iCloudHelp, .connectAI:
             navigation.tab = .settings
         }
     }
@@ -172,5 +174,26 @@ extension Snapshots {
     static func position(_ player: MeetingPlayer, meeting id: String) {
         guard rendering, id == meetingID else { return }
         player.applySnapshotPosition(10.4, duration: 58)
+    }
+}
+
+/// Connect AI's states, one after the other: the button in the bar names the one showing
+/// and goes to the next. ios/UITests/ConnectAISnapshotTests.swift walks through them.
+struct ConnectAIGallery: View {
+    @State private var index = 0
+
+    private var fixture: ConnectAIState.Fixture { ConnectAIState.Fixture.allCases[index] }
+
+    var body: some View {
+        NavigationStack {
+            ConnectAIScreen(fixture: fixture)
+                .id(index)
+                .toolbar {
+                    Button { index = (index + 1) % ConnectAIState.Fixture.allCases.count } label: {
+                        Text(verbatim: fixture.rawValue)
+                    }
+                    .accessibilityIdentifier("connect-ai-" + fixture.rawValue)
+                }
+        }
     }
 }

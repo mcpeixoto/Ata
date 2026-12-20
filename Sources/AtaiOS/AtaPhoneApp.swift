@@ -24,7 +24,9 @@ struct AtaPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                if Snapshots.rendering, Snapshots.screen == .connectAI { ConnectAIGallery() } else { RootView() }
+            }
                 .environmentObject(store)
                 .environmentObject(navigation)
                 .tint(Theme.accent)
