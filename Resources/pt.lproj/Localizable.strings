@@ -866,3 +866,9 @@
 "Waiting for another meeting to finish." = "À espera que outra reunião termine.";
 /* iPhone: a transcription waiting for Ata to be opened */
 "Open Ata to transcribe this meeting." = "Abre a Ata para transcrever esta reunião.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "A Ata não conseguiu ler %@. O ficheiro não é JSON válido, por isso nada foi alterado.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "A Ata não encontrou o comando claude. Instala o Claude Code e tenta de novo.";
+"%@ did not accept the connection: %@" = "%@ não aceitou a ligação: %@";
+"Not installed" = "Não instalado";
