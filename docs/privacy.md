@@ -25,16 +25,25 @@ versions. Each device sends:
 - counts of what happened in the app since the last count: the furthest
   onboarding step reached, how often the Pro screen was shown and what opened
   it, a trial, a purchase, hitting the free limit, and the same kind of count
-  when a locked feature was tapped. These are numbers. They do not include a
-  recording, a transcript, a title or a name;
+  when a locked feature was tapped, and whether setup finished. On the Mac
+  also: what its ten-second sound test heard (both sides, one, or none), the
+  restart that allowing Mac audio takes, a failed model download, which kind of
+  AI app you connected (Claude, Cursor or another) and how many times it asked,
+  never what it asked. These are numbers. They do not include a recording, a
+  transcript, a title or a name;
 - on iPhone, the Apple Search Ads campaign id for this install, or the word
   "organic" when the install did not come from one of those ads. The id names
   the campaign, not you. Ata asks Apple once, after setup, and only if this
-  count is turned on.
+  count is turned on;
+- on the Mac, the short name of one of our ads, only when you open Ata from the
+  link on the page that ad led to. It names the ad, not you.
+
+Nothing is sent until you have answered this question in setup. What Ata
+counted on your device before then is deleted if you say no.
 
 Our server reads the country from the connection and keeps that, not your IP
 address. Turn it off in Settings with "Share anonymous usage stats"; the app
-then sends nothing more and forgets the id.
+then sends nothing more and forgets the id, the campaign and the counts.
 
 In the App Store privacy label this is Usage Data, not linked to you and not
 used to track you. The privacy manifest lists it as product interaction (the
@@ -65,7 +74,7 @@ until you delete that folder.
 
 Agent access is off by default. When you turn it on, an agent app on the same
 Mac can read your meetings through Ata. Ata opens no network port and sends
-nothing. The agent app may send what it reads to its own AI provider, under
+no meeting anywhere. The agent app may send what it reads to its own AI provider, under
 that provider's policy. You can turn it off in Settings at any time.
 
 ## What leaves your device

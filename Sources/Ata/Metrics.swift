@@ -20,6 +20,19 @@ enum Funnel {
         case recordHome
     }
 
+    /// Which kind of AI app connected. Camel case, because the server refuses hyphens.
+    enum AIClient: String, CaseIterable {
+        case localClaudeDesktop, localClaudeCode, localCursor
+        /// Not counted yet: `countOnce` goes where a remote connection is confirmed.
+        case remoteClaude, remoteChatGPT
+        case other
+    }
+
+    /// What the ten-second test in the Mac's setup heard.
+    enum TestOutcome: String, CaseIterable {
+        case ok, noMic, noMac, silent
+    }
+
     case onboardingStep(Int)
     case paywallShown(Trigger)
     case trialStarted
@@ -27,6 +40,19 @@ enum Funnel {
     case limitHit
     case featureLocked(ProFeature)
     case firstTranscript
+    /// Setup finished with its last button, not by closing the window.
+    case onboardingDone
+    /// The restart that allowing Mac audio takes, and coming back from it.
+    case restartStarted
+    case restartCompleted
+    case modelDownloadFailed
+    case testRecording(TestOutcome)
+    /// Not counted yet: `countOnce` goes where the app stores a new Ata account's
+    /// session. docs/privacy.md has to list it in the same change.
+    case accountCreated
+    case aiConnected(AIClient)
+    case agentFirstCall
+    case agentCalls
 
     /// The part after `funnel.` in UserDefaults, and the key in the ping.
     var name: String {
@@ -38,15 +64,31 @@ enum Funnel {
         case .limitHit: return "limitHit"
         case .featureLocked(let feature): return "featureLocked.\(feature.rawValue)"
         case .firstTranscript: return "firstTranscript"
+        case .onboardingDone: return "onboardingDone"
+        case .restartStarted: return "restartStarted"
+        case .restartCompleted: return "restartCompleted"
+        case .modelDownloadFailed: return "modelDownloadFailed"
+        case .testRecording(let outcome): return "testRecording.\(outcome.rawValue)"
+        case .accountCreated: return "accountCreated"
+        case .aiConnected(let client): return "aiConnected.\(client.rawValue)"
+        case .agentFirstCall: return "agentFirstCall"
+        case .agentCalls: return "agentCalls"
         }
     }
 
     var storageKey: String { "funnel.\(name)" }
+    /// Outside `funnel.`, so neither a sent ping nor `Metrics.forget` clears it.
+    var onceKey: String { "funnelOnce.\(name)" }
 
     /// Everything this build will put in a ping. A `funnel.*` value written by
     /// a newer or older build that is not in here is left on disk and not sent.
+    /// The server takes at most 48, and refuses the whole ping over that.
     static let knownNames: Set<String> = {
-        var names: Set<String> = ["onboardingStep", "trialStarted", "limitHit", "firstTranscript"]
+        var names: Set<String> = ["onboardingStep", "trialStarted", "limitHit", "firstTranscript",
+                                  "onboardingDone", "restartStarted", "restartCompleted", "modelDownloadFailed",
+                                  "accountCreated", "agentFirstCall", "agentCalls"]
+        for outcome in TestOutcome.allCases { names.insert("testRecording.\(outcome.rawValue)") }
+        for client in AIClient.allCases { names.insert("aiConnected.\(client.rawValue)") }
         for trigger in Trigger.allCases { names.insert("paywallShown.\(trigger.rawValue)") }
         for plan in Plan.allCases { names.insert("purchased.\(plan.rawValue)") }
         for feature in ProFeature.allCases { names.insert("featureLocked.\(feature.rawValue)") }
@@ -54,16 +96,32 @@ enum Funnel {
     }()
 
     /// Counts only while sharing is on. The onboarding step keeps the highest
-    /// value seen; every other case adds one.
-    static func count(_ event: Funnel, defaults: UserDefaults = Pref.d) {
-        guard Metrics.isOn(defaults) else { return }
+    /// value seen; every other case adds `times`.
+    static func count(_ event: Funnel, times: Int = 1, defaults: UserDefaults = Pref.d) {
+        guard Metrics.isOn(defaults), times > 0 else { return }
         let key = event.storageKey
         switch event {
         case .onboardingStep(let step):
             defaults.set(max(defaults.integer(forKey: key), step), forKey: key)
         default:
-            defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
+            defaults.set(defaults.integer(forKey: key) + times, forKey: key)
         }
+    }
+
+    /// The first time on this install, and never again. The mark is made even
+    /// with sharing off: what happened then is not a first time later.
+    /// `shared` is false for something that happened while sharing was off.
+    static func countOnce(_ event: Funnel, shared: Bool = true, defaults: UserDefaults = Pref.d) {
+        guard !defaults.bool(forKey: event.onceKey) else { return }
+        defaults.set(true, forKey: event.onceKey)
+        if shared { count(event, defaults: defaults) }
+    }
+
+    /// At launch: did the restart for Mac audio bring back an Ata that has it?
+    static func finishRestart(authorized: @autoclosure () -> Bool, defaults: UserDefaults = Pref.d) {
+        guard defaults.bool(forKey: Pref.audioRestartPending) else { return }
+        defaults.removeObject(forKey: Pref.audioRestartPending)
+        if authorized() { count(.restartCompleted, defaults: defaults) }
     }
 
     /// Known counters that are actually stored. Nil when there is nothing to
@@ -76,7 +134,9 @@ enum Funnel {
             let value = defaults.integer(forKey: key)
             // Step 0 is the first step. Every other counter starts at 1.
             if name != "onboardingStep", value <= 0 { continue }
-            counts[name] = value
+            // The server refuses more, and a refused ping would come back every day.
+            // `Metrics.sent` takes off only what went, so the rest goes tomorrow.
+            counts[name] = min(Metrics.maxMeetings, value)
         }
         return counts.isEmpty ? nil : counts
     }
@@ -94,7 +154,8 @@ enum Metrics {
         let minutes: Int
         /// Absent when there is nothing to report. Keys are `Funnel.knownNames` only.
         let funnel: [String: Int]?
-        /// Apple Search Ads campaign id, or "organic". Absent until attribution has stored one.
+        /// Apple Search Ads campaign id or "organic" on the iPhone, the slug of a
+        /// `CampaignLink` on the Mac. Absent until one is stored.
         let campaign: String?
     }
 
@@ -111,6 +172,50 @@ enum Metrics {
         defaults.object(forKey: Pref.shareUsage) as? Bool ?? true
     }
 
+    /// Whether the question has been answered. Installs from before
+    /// `usageChoiceMade` existed answered it on the way through setup.
+    static func hasChosen(_ defaults: UserDefaults = Pref.d) -> Bool {
+        defaults.object(forKey: Pref.usageChoiceMade) as? Bool ?? defaults.bool(forKey: Pref.onboarded)
+    }
+
+    /// The answer, from setup or from Settings. A no deletes what was counted
+    /// while the question was still open.
+    static func choose(_ on: Bool, defaults: UserDefaults = Pref.d) {
+        defaults.set(on, forKey: Pref.shareUsage)
+        defaults.set(true, forKey: Pref.usageChoiceMade)
+        if !on {
+            collectAgentUsage(defaults)
+            forget(defaults)
+        }
+    }
+
+    /// What `Ata --mcp` left for this process. Only for the real settings: a
+    /// test with its own must not empty the file of the Ata in use.
+    private static func collectAgentUsage(_ defaults: UserDefaults) {
+        #if os(macOS)
+        if defaults === Pref.d { AgentUsage.collect(defaults: defaults) }
+        #endif
+    }
+
+    /// At launch, before the setup window can open. `onboarded` alone can't
+    /// stand for an answer from here on: closing the Mac's setup window sets it
+    /// too, without the question having been seen. So what an older build
+    /// recorded is written down once, as a yes-they-answered or a not-yet.
+    static func settleEarlierChoice(defaults: UserDefaults = Pref.d) {
+        guard defaults.object(forKey: Pref.usageChoiceMade) == nil else { return }
+        // The question is step 3 of both setups, `you`.
+        let passed = defaults.integer(forKey: Pref.onboardingStep) > 3
+        let onboarded = defaults.bool(forKey: Pref.onboarded)
+        defaults.set(onboarded || passed, forKey: Pref.usageChoiceMade)
+        // An install that has been in use: its next transcript is not its first,
+        // and opening setup again to review it is not finishing it.
+        if onboarded {
+            for event in [Funnel.onboardingDone, .firstTranscript] {
+                defaults.set(true, forKey: event.onceKey)
+            }
+        }
+    }
+
     /// Called when a recording stops on this device. Imported and synced
     /// meetings never pass through here, so nothing is counted twice.
     static func recorded(seconds: TimeInterval, defaults: UserDefaults = Pref.d) {
@@ -119,18 +224,18 @@ enum Metrics {
         defaults.set(defaults.double(forKey: Pref.metricsPendingSeconds) + seconds, forKey: Pref.metricsPendingSeconds)
     }
 
-    /// Today's ping, or nil: switched off, onboarding not finished (the user
-    /// has not been told yet), or already sent today.
+    /// Today's ping, or nil: switched off, the question not answered yet, or
+    /// already sent today.
     ///
-    /// Someone who quits during onboarding never sends anything, including the
-    /// funnel step they reached. That drop-off is read from App Store Connect
-    /// (installs against sessions). There is no ping before they have been told.
+    /// Someone who leaves setup before the question never sends anything, not
+    /// even a count without an id; those only show as downloads without a ping.
+    /// Someone who said yes and left later does, with the step they reached.
     static func due(now: Date = Date(), defaults: UserDefaults = Pref.d) -> Due? {
         guard isOn(defaults) else {
             forget(defaults)
             return nil
         }
-        guard defaults.bool(forKey: Pref.onboarded) else { return nil }
+        guard hasChosen(defaults) else { return nil }
         let today = day(now)
         guard defaults.string(forKey: Pref.metricsLastSent) != today else { return nil }
         let id: String
@@ -160,6 +265,8 @@ enum Metrics {
 
     /// The server took it: take what it covered off the counters.
     static func sent(_ due: Due, now: Date = Date(), defaults: UserDefaults = Pref.d) {
+        // Switched off while it was in flight: there is nothing left to take off.
+        guard defaults.string(forKey: Pref.metricsID) == due.payload.id else { return }
         defaults.set(day(now), forKey: Pref.metricsLastSent)
         let meetings = defaults.integer(forKey: Pref.metricsPendingMeetings) - due.payload.meetings
         let seconds = defaults.double(forKey: Pref.metricsPendingSeconds) - due.seconds
@@ -187,7 +294,8 @@ enum Metrics {
     }
 
     static func forget(_ defaults: UserDefaults = Pref.d) {
-        for key in [Pref.metricsID, Pref.metricsPendingMeetings, Pref.metricsPendingSeconds, Pref.metricsLastSent] {
+        for key in [Pref.metricsID, Pref.metricsPendingMeetings, Pref.metricsPendingSeconds, Pref.metricsLastSent,
+                    Pref.attributionCampaign] {
             defaults.removeObject(forKey: key)
         }
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("funnel.") {
@@ -217,7 +325,9 @@ enum Metrics {
     /// the next one.
     @MainActor
     static func sendIfDue() {
-        guard !sending, let url = endpoint(), let due = due() else { return }
+        guard !sending, let url = endpoint() else { return }
+        collectAgentUsage(Pref.d)
+        guard let due = due() else { return }
         sending = true
         Task { @MainActor in
             defer { sending = false }
