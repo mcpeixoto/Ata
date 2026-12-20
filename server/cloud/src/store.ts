@@ -23,6 +23,16 @@ export interface MeetingChange {
   bytes: number;
 }
 
+export interface MeetingLine {
+  id: string;
+  title: string;
+  started_local: string;
+  duration_s: number | null;
+  participants: string[];
+  has_transcript: number;
+  has_summary: number;
+}
+
 export type PutResult =
   | { kind: "saved" | "unchanged"; updatedAt: number; receivedAt: number }
   /** A newer version, or a later deletion, is already here. */
@@ -134,19 +144,18 @@ export class UserStore {
    * reason someone's meeting stays here.
    */
   async deleteMeeting(id: string, deletedAt: number, now: number): Promise<void> {
-    const live = "user_id = ?1 AND id = ?2 AND deleted_at IS NULL";
     await this.db.batch([
       this.db.prepare(
-        `UPDATE users SET bytes_used = bytes_used - (SELECT bytes FROM meetings WHERE ${live}),
+        `UPDATE users SET bytes_used = bytes_used - (SELECT bytes FROM meetings WHERE user_id = ?1 AND id = ?2 AND deleted_at IS NULL),
            meeting_count = meeting_count - 1, purge_after = COALESCE(purge_after, ?3)
-         WHERE id = ?1 AND EXISTS (SELECT 1 FROM meetings WHERE ${live})`,
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM meetings WHERE user_id = ?1 AND id = ?2 AND deleted_at IS NULL)`,
       ).bind(this.userId, id, now + TOMBSTONE_TTL),
       this.db.prepare(
         `UPDATE meetings SET deleted_at = MAX(?3, updated_at), updated_at = MAX(?3, updated_at),
            received_at = ${nextReceivedAt("?4")}, write_id = ?5, title = '', participants = '[]', bytes = 0,
            started_at = 0, started_local = '', duration_s = NULL, app = NULL, category = NULL,
            has_transcript = 0, has_summary = 0
-         WHERE ${live}`,
+         WHERE user_id = ?1 AND id = ?2 AND deleted_at IS NULL`,
       ).bind(this.userId, id, deletedAt, now, crypto.randomUUID()),
       // Already deleted: only a later time matters, for what may bring the meeting back.
       this.db.prepare(
@@ -172,6 +181,25 @@ export class UserStore {
        WHERE m.user_id = ?1 AND m.id = ?2 AND m.deleted_at IS NULL`,
     ).bind(this.userId, id).first<Row>();
     return row && meetingOf(row);
+  }
+
+  /** Meetings for a list, newest first, without their text. `words` are folded, and all must be there. */
+  async findMeetings(q: { words?: string[]; from?: number; until?: number; before?: number; limit: number }): Promise<MeetingLine[]> {
+    const binds: (string | number)[] = [this.userId];
+    const where: string[] = [];
+    const add = (condition: (n: string) => string, value: string | number) => where.push(condition(`?${binds.push(value)}`));
+    if (q.from !== undefined) add((n) => `m.started_at >= ${n}`, q.from);
+    if (q.until !== undefined) add((n) => `m.started_at <= ${n}`, q.until);
+    if (q.before !== undefined) add((n) => `m.started_at < ${n}`, q.before);
+    // D1 takes 100 values a query. Nobody means more than 32 different words.
+    for (const w of [...new Set(q.words)].slice(0, 32)) add((n) => `instr(s.folded, ${n}) > 0`, w);
+    const { results } = await this.db.prepare(
+      `SELECT m.id, m.title, m.started_local, m.duration_s, m.participants, m.has_transcript, m.has_summary
+       FROM meetings m ${q.words?.length ? "JOIN meeting_search s ON s.user_id = ?1 AND s.id = m.id" : ""}
+       WHERE m.user_id = ?1 AND m.deleted_at IS NULL ${where.map((w) => `AND ${w}`).join(" ")}
+       ORDER BY m.started_at DESC, m.id LIMIT ?${binds.push(q.limit)}`,
+    ).bind(...binds).all<Omit<MeetingLine, "participants"> & { participants: string }>();
+    return results.map((r) => ({ ...r, participants: JSON.parse(r.participants) }));
   }
 
   /**

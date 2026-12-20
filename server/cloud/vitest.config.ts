@@ -1,6 +1,14 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+
+// Tests run inside workerd, with no file system: what they read from disk comes as bindings.
+const src = path.join(import.meta.dirname, "src");
+const sources = Object.fromEntries(
+  (fs.readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"))
+    .map((f) => [f, fs.readFileSync(path.join(src, f), "utf8")]),
+);
 
 export default defineConfig({
   plugins: [
@@ -9,6 +17,8 @@ export default defineConfig({
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations")),
+          SOURCES: sources,
+          CONTRACT_FIXTURES: fs.readFileSync(path.join(import.meta.dirname, "../../Tests/Fixtures/agent-contract.json"), "utf8"),
           // wrangler.toml carries placeholders and deploy values; tests pin their own.
           ISSUER: "https://cloud.test",
           MCP_RESOURCE: "https://cloud.test/mcp",

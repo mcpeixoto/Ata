@@ -636,6 +636,20 @@ final class AgentServerTests: XCTestCase {
                        "claude mcp add --scope user ata -- \"\(path)\" --mcp")
     }
 
+    /// `--mcp` can be running when the Mac changes time zone, and must not keep the old one.
+    func testTimesFollowTheMacWhenItsTimeZoneChanges() throws {
+        let saved = ProcessInfo.processInfo.environment["TZ"]
+        defer {
+            if let saved { setenv("TZ", saved, 1) } else { unsetenv("TZ") }
+            NSTimeZone.resetSystemTimeZone()
+        }
+        for (zone, stamp) in [("Asia/Tokyo", "2025-06-01 21:00"), ("America/New_York", "2025-06-01 08:00")] {
+            setenv("TZ", zone, 1)
+            XCTAssertTrue(try callTool("list_meetings").text.contains(stamp), zone)
+            XCTAssertTrue(try callTool("get_meeting", ["id": "agent-mid"]).text.contains(stamp), zone)
+        }
+    }
+
     // MARK: Fixtures
 
     private func writeFixtures() throws {

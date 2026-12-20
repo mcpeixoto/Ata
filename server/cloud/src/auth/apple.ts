@@ -9,6 +9,9 @@ import { sha256Hex } from "./tokens";
 const APPLE = "https://appleid.apple.com";
 const TIMEOUT_MS = 10_000;
 
+/** Off until the Services ID exists; a placeholder from wrangler.toml is not one. */
+export const appleAvailable = (env: Env) => /^[^<\s]/.test(env.APPLE_SERVICES_ID ?? "");
+
 export interface AppleIdentity {
   sub: string;
   /** The client the token was issued to; Apple wants the same one when revoking. */

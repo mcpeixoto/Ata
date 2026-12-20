@@ -46,7 +46,20 @@ final class MeetingDigestTests: XCTestCase {
         XCTAssertEqual(MeetingDigest.minutes(5), 1)
     }
 
-    func testConnectedPromptCarriesOnlyTheID() throws {
+    func testTheStampFollowsTheZoneItIsGivenAndTheMacs() {
+        let noonUTC = Date(timeIntervalSince1970: 1_748_779_200) // 2025-06-01 12:00 UTC
+        XCTAssertEqual(MeetingDigest.stamp(noonUTC, timeZone: TimeZone(identifier: "UTC")), "2025-06-01 12:00")
+        XCTAssertEqual(MeetingDigest.stamp(noonUTC, timeZone: TimeZone(identifier: "Asia/Tokyo")), "2025-06-01 21:00")
+        let saved = ProcessInfo.processInfo.environment["TZ"]
+        defer {
+            if let saved { setenv("TZ", saved, 1) } else { unsetenv("TZ") }
+            NSTimeZone.resetSystemTimeZone()
+        }
+        setenv("TZ", "America/New_York", 1)
+        XCTAssertEqual(MeetingDigest.stamp(noonUTC), "2025-06-01 08:00")
+    }
+
+        func testConnectedPromptCarriesOnlyTheID() throws {
         let prompt = MeetingPrompt.claude(digest: digest(), meetingID: "2026-03-02 10.00 Zoom", connected: true)
         XCTAssertNil(prompt.clipboard)
         let text = try question(prompt.url)

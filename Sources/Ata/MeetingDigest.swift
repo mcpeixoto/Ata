@@ -40,15 +40,20 @@ struct MeetingDigest: Equatable {
 
     static func minutes(_ seconds: Double) -> Int { max(1, Int((seconds / 60).rounded())) }
 
-    static func stamp(_ date: Date) -> String { stampFormatter().string(from: date) }
+    static func stamp(_ date: Date, timeZone: TimeZone? = nil) -> String {
+        stampFormatter(timeZone: timeZone).string(from: date)
+    }
 
-    /// `yyyy-MM-dd HH:mm` in local time. `en_US_POSIX` keeps the hour cycle and
-    /// the separators from following the Mac's language.
-    static func stampFormatter() -> DateFormatter {
+    /// `yyyy-MM-dd HH:mm` in local time, or in `timeZone`. `en_US_POSIX` keeps
+    /// the hour cycle and the separators from following the Mac's language.
+    static func stampFormatter(timeZone: TimeZone? = nil) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = .current
+        // `TimeZone.current` is read once and kept, and `Ata --mcp` stays up for
+        // days: someone who travels would go on getting the old zone.
+        NSTimeZone.resetSystemTimeZone()
+        formatter.timeZone = timeZone ?? NSTimeZone.default
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return formatter
     }
