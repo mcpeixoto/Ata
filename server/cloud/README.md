@@ -25,7 +25,7 @@ Cloudflare's backups for that long.
 ## For the app
 
 JSON over HTTPS. Errors are `{"ok": false, "error": "<code>"}`, some with more. Every call
-except the three sign-in ones needs `Authorization: Bearer <device token>`. A request with a
+under `/v1` except the three sign-in ones needs `Authorization: Bearer <device token>`. A request with a
 field not listed here is refused, at any depth: there is no way to send audio or a voice print.
 Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in UTC.
 
@@ -53,6 +53,13 @@ Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in 
 - A device token has no expiry, but stops after 180 days without use.
 - Signing in with Apple joins an existing email account when Apple says it verified the same
   address.
+
+### Connected AI apps
+
+| Call | Answer |
+| --- | --- |
+| `GET /v1/connections` | `{ok, connections: [{id, client_id, client_name, created_at, expires_at}]}`, newest first; `expires_at` can be null |
+| `DELETE /v1/connections/:id` | `{ok}`, also for one that isn't there; that app can't read anything from then on |
 
 ### Meetings
 
@@ -109,9 +116,33 @@ Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in 
 | 409 | `deleted` | it was deleted at `updated_at`, which is not older than this version |
 | 413 | `payload_too_large` | the body, or its searchable copy, is too big |
 | 413 | `quota_exceeded` | the account is full |
+| 503 | `apple_unavailable` | Sign in with Apple is not set up on this server; use the emailed code |
 | 429 | `rate_limited` | 5 sign-in calls a minute per IP address, 120 calls a minute per account, or too many codes asked for |
 | 429 | `too_many_attempts` | five wrong codes; ask for a new one |
 | 500 | `internal_error` | ours; try again |
+
+## For AI apps
+
+`https://<DOMAIN>/mcp` is a remote MCP server, read-only, with OAuth 2.1 (PKCE, dynamic client
+registration and client ID metadata documents). Connecting opens `/authorize`: the person
+signs in with Apple or an emailed code, sees what the app will be able to read, and allows it
+or not. An access token lasts an hour; a connection ends after 90 days without use.
+
+The four tools and three prompts are those of the Mac's local server
+(`Sources/Ata/AgentServer.swift`), ported so that both give the same answers.
+`Tests/Fixtures/agent-contract.json` holds them to it: the Swift tests and these run the same
+calls and expect the same text, and the Swift side decides (`AgentContractTests.swift` says how
+to write its answers into the file). One known
+difference: the Mac searches its whole `transcript.md`, so a search there can also match that
+file's own words, such as "Participants" or the month in its date. This one searches titles,
+names, notes, summaries and what was said.
+
+`src/oauth.ts` sets the two OAuth roles up, `src/routes/web.ts` and `src/pages.ts` are the
+browser side, and `src/mcp/` is the server. The wording of the pages is a draft until the
+owner approves it.
+
+Calls to `/mcp` are limited to 120 a minute per person. `/oauth/*` is not limited by IP, as an
+AI company's servers call it for everyone who uses them.
 
 ## Limits
 
@@ -119,6 +150,13 @@ A meeting: 1,500,000 bytes of JSON, 300 characters of title, 100 participants of
 of summary, 200,000 of notes, 500 moments, and 20,000 transcript lines of 20,000 each, up to
 1,000,000 bytes together. An account: 5,000 meetings, 150 MB counting the searchable copy, and
 1,000 people. They are all in `src/schema/cloud-meeting.ts`.
+
+## Sign in with Apple
+
+Off while `APPLE_SERVICES_ID` is empty in `wrangler.toml`: the sign-in page offers only the
+emailed code and `POST /v1/auth/apple` answers `apple_unavailable`. To turn it on, fill in the
+Apple ids there. Without the `APPLE_PRIVATE_KEY` secret sign-in still works, but deleting an
+account can't revoke Ata's access at Apple.
 
 ## Development
 
