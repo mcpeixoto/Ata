@@ -11,7 +11,9 @@ const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16)
 export const sha256Hex = async (s: string) => hex(await crypto.subtle.digest("SHA-256", utf8.encode(s)));
 
 const DEVICE_TOKEN = /^ata_dt_[A-Za-z0-9_-]{43}$/;
-export const newDeviceToken = () => `ata_dt_${base64url(crypto.getRandomValues(new Uint8Array(32)))}`;
+/** 256 random bits. */
+export const newSecret = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
+export const newDeviceToken = () => `ata_dt_${newSecret()}`;
 
 /** The device token of a request, if it looks like one. Other tokens never reach the database. */
 export function deviceToken(request: Request): string | null {
