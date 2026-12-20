@@ -1040,6 +1040,8 @@
 "That doesn't look like an email address." = "That doesn't look like an email address.";
 "That code is wrong or has expired. Ask for a new one." = "That code is wrong or has expired. Ask for a new one.";
 "Too many wrong codes. Ask for a new one." = "Too many wrong codes. Ask for a new one.";
+"Too many wrong codes for this address. Try again tomorrow." = "Too many wrong codes for this address. Try again tomorrow.";
+"Signing in by email isn't available right now. Try again later." = "Signing in by email isn't available right now. Try again later.";
 "Too many tries in a row. Wait a few minutes and try again." = "Too many tries in a row. Wait a few minutes and try again.";
 "Apple could not sign you in. Try again, or use your email." = "Apple could not sign you in. Try again, or use your email.";
 "Ata could not reach its server. Check your connection and try again." = "Ata could not reach its server. Check your connection and try again.";

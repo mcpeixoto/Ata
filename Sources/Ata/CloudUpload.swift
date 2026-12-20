@@ -92,6 +92,10 @@ struct CloudQueueFile: Codable, Equatable {
     /// Taken out of the account from here, and free to go back if they are wanted again.
     var withdrawn: Set<String> = []
     var people: String?
+    /// Deletions queued for other accounts that signed in here before, by user id. Sent only
+    /// when that account signs in again, never to anyone else. Optional so that a queue
+    /// file from before it existed still reads.
+    var parked: [String: [Op]]?
 }
 
 /// Sends the text of meetings to the Ata account, one at a time, and only while someone is
@@ -116,6 +120,7 @@ final class CloudUpload: ObservableObject {
     private let defaults: UserDefaults
     private let spacing: TimeInterval
     private let now: () -> Date
+    private let signOutLimit: TimeInterval
 
     private var active = false
     /// Sends by itself. Tests call `drain` instead.
@@ -134,13 +139,16 @@ final class CloudUpload: ObservableObject {
          file: URL = Paths.supportDir.appendingPathComponent("cloud/queue.json"),
          defaults: UserDefaults = .standard,
          // The server takes 120 calls a minute per account, from all of its devices.
-         spacing: TimeInterval = 0.8, now: @escaping () -> Date = Date.init) {
+         spacing: TimeInterval = 0.8, now: @escaping () -> Date = Date.init,
+         // How long signing out waits for the queued deletions, all of them together.
+         signOutLimit: TimeInterval = 10) {
         self.api = api
         self.account = account ?? .shared
         self.file = file
         self.defaults = defaults
         self.spacing = spacing
         self.now = now
+        self.signOutLimit = signOutLimit
     }
 
     // MARK: Starting and stopping
@@ -164,17 +172,32 @@ final class CloudUpload: ObservableObject {
         active = true
         state = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(CloudQueueFile.self, from: $0) }
         account.onChange = { [weak self] in self?.accountChanged($0) }
+        account.beforeSignOut = { [weak self] in await self?.sendDeletesBeforeSignOut(token: $0) }
         if account.user != nil { adopt() }
         publish()
         kick()
     }
 
     /// The queue is one account's. Someone else's starts empty, with sync off until they
-    /// turn it on themselves.
+    /// turn it on themselves. The last account's deletions are parked under its id, and
+    /// this account's own parked ones, if it was here before, come back.
     private func adopt() {
         guard let user = account.user, state?.user != user.id else { return }
-        if state != nil { defaults.set(false, forKey: Pref.cloudSync) }
-        state = CloudQueueFile(user: user.id)
+        var parked = state?.parked ?? [:]
+        if let old = state {
+            defaults.set(false, forKey: Pref.cloudSync)
+            let deletes = old.pending.filter { $0.kind == .delete }
+            parked[old.user] = deletes.isEmpty ? nil : deletes
+        }
+        var fresh = CloudQueueFile(user: user.id)
+        fresh.pending = (parked.removeValue(forKey: user.id) ?? []).map {
+            var op = $0
+            op.attempts = 0
+            op.notBefore = .distantPast
+            return op
+        }
+        fresh.parked = parked.isEmpty ? nil : parked
+        state = fresh
         save()
     }
 
@@ -209,12 +232,21 @@ final class CloudUpload: ObservableObject {
         progress = nil
     }
 
-    /// Forgets everything here. Nothing is asked of the server.
+    /// Forgets everything here about this account. Nothing is asked of the server. Other
+    /// accounts' parked deletions stay, for when they sign in again.
     func reset() {
         stop()
-        state = account.user.map { CloudQueueFile(user: $0.id) }
+        var parked = state?.parked ?? [:]
+        if let gone = state?.user { parked[gone] = nil }
         savedState = nil
+        if let user = account.user?.id ?? (parked.isEmpty ? nil : state?.user) {
+            state = CloudQueueFile(user: user)
+            state?.parked = parked.isEmpty ? nil : parked
+        } else {
+            state = nil
+        }
         try? FileManager.default.removeItem(at: file)
+        if !parked.isEmpty { save() }
         publish()
     }
 
@@ -278,10 +310,17 @@ final class CloudUpload: ObservableObject {
     }
 
     /// The person deleted this meeting in Ata. Kept even while signed out or with sync off:
-    /// the text must not stay behind in the account.
+    /// the text must not stay behind in the account. Signed in, the deletion always goes,
+    /// also for a meeting another device sent; the server takes it for one it never had.
     func deleted(_ id: String) {
         guard active, state != nil else { return }
-        withdraw(id)
+        if let user = account.user, state?.user == user.id {
+            state?.signatures[id] = nil
+            state?.failed.remove(id)
+            if state?.pending.contains(where: { $0.id == id && $0.kind == .delete }) != true { queue(.delete, id) }
+        } else {
+            withdraw(id)
+        }
         peopleChanged = true
         save()
         kick()
@@ -381,6 +420,30 @@ final class CloudUpload: ObservableObject {
             // The keychain can refuse while the device is locked.
             guard let token = account.token() else { pause(60); return }
             if op.kind == .delete { await sendDelete(op, token: token) } else { await sendPut(op, token: token) }
+        }
+    }
+
+    /// Just before signing out: sends the queued deletions while the token still works, for
+    /// `signOutLimit` seconds at most. What isn't sent stays for this account's next sign-in.
+    func sendDeletesBeforeSignOut(token: String) async {
+        stop()
+        guard active, let user = account.user, state?.user == user.id,
+              state?.pending.contains(where: { $0.kind == .delete }) == true else { return }
+        let limit = signOutLimit
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.sendDeletes(token: token, user: user.id) }
+            group.addTask { try? await Task.sleep(for: .seconds(limit)) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    private func sendDeletes(token: String, user: String) async {
+        while !Task.isCancelled, account.user?.id == user, state?.user == user,
+              let op = state?.pending.first(where: { $0.kind == .delete }) {
+            await sendDelete(op, token: token)
+            // Not sent: offline, refused or cancelled. The rest would fare no better.
+            if state?.pending.contains(where: { $0.token == op.token }) == true { return }
         }
     }
 

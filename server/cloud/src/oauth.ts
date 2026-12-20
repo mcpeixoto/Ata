@@ -5,10 +5,11 @@ import { insufficientScope, OAuthAuthorizationServer, OAuthResourceServer, type 
 import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import type { Env } from "./env";
-import { fail } from "./http";
+import { fail, HttpError, readBody } from "./http";
 import { createServer } from "./mcp/server";
 
 export const SCOPES = ["meetings:read", "offline_access"];
+const MAX_MCP_BODY = 1_000_000;
 
 export const authorizationServer = new OAuthAuthorizationServer<Env>({
   issuer: env.ISSUER,
@@ -37,8 +38,16 @@ export const mcpResource = new OAuthResourceServer<Env, { userId: string }>({
       if (!ctx.auth.scope.includes("meetings:read")) return insufficientScope(ctx.auth, ["meetings:read"]);
       // By person, not by IP: one AI company's servers call for everyone who uses it.
       if (env.LIMITER_USER && !(await env.LIMITER_USER.limit({ key: `m:${ctx.props.userId}` })).success) return fail("rate_limited", 429);
-      // A tool call is a few words. Nothing here needs a body anywhere near this.
-      if (Number(request.headers.get("Content-Length") ?? 0) > 1_000_000) return fail("payload_too_large", 413);
+      // A tool call is a few words. Nothing here needs a body anywhere near this. The bytes
+      // are counted as they arrive: a chunked body has no Content-Length to check.
+      if (request.body) {
+        try {
+          request = new Request(request, { body: await readBody(request, MAX_MCP_BODY) });
+        } catch (e) {
+          if (e instanceof HttpError) return fail(e.code, e.status);
+          throw e;
+        }
+      }
       return mcpHandler(request, env, ctx);
     },
   },
