@@ -82,7 +82,7 @@ export function harness(envOver: Partial<Env> = {}) {
     const req = new Request(`https://cloud.test${path}`, {
       method,
       headers: { ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
-      body: opts.body === undefined ? undefined : typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body),
+      body: opts.body === undefined ? undefined : typeof opts.body === "string" || opts.body instanceof ReadableStream ? opts.body : JSON.stringify(opts.body),
     });
     const res = await handler.fetch(req as Parameters<typeof handler.fetch>[0], testEnv, ctx);
     await waitOnExecutionContext(ctx);

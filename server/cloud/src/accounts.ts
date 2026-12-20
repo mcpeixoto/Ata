@@ -4,6 +4,7 @@ import type { AppleIdentity } from "./auth/apple";
 import { DAY, normaliseEmail } from "./auth/email-code";
 import { deviceToken, newDeviceToken, newUserId, open, seal, sha256Hex } from "./auth/tokens";
 import type { Env } from "./env";
+import { HttpError } from "./http";
 import { QUOTA } from "./schema/cloud-meeting";
 import { UserStore } from "./store";
 
@@ -76,9 +77,12 @@ export async function appleRefreshToken(env: Env, userId: string): Promise<{ cli
 export async function addDevice(env: Env, userId: string, name: string, platform: Platform, now: number) {
   const id = crypto.randomUUID();
   const token = newDeviceToken();
-  await env.DB.prepare(
-    "INSERT INTO devices (id, user_id, token_hash, name, platform, created_at, last_used_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
+  const added = await env.DB.prepare(
+    `INSERT INTO devices (id, user_id, token_hash, name, platform, created_at, last_used_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?6 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?2)`,
   ).bind(id, userId, await sha256Hex(token), name, platform, now).run();
+  // Deleted from another device while this one was signing in.
+  if (added.meta.changes === 0) throw new HttpError("unauthorized", 401);
   return { id, token };
 }
 

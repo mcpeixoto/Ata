@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { addDevice } from "../src/accounts";
 import { authorizationServer } from "../src/oauth";
 import { DAY, harness, iso, meeting, NOW, resetDB, rows } from "./helpers";
 
@@ -145,6 +146,37 @@ describe("DELETE /v1/account", () => {
     expect(await grants(b.userId)).toBe(1);
     expect((await h.fetch("GET", "/v1/account", { token: a.token })).status).toBe(401);
     expect((await h.fetch("GET", "/v1/meetings/agent-mid", { token: b.token })).status).toBe(200);
+  });
+});
+
+describe("a write that was already under way when the account was deleted", () => {
+  // The request is authenticated before its body is read, so the account goes in between.
+  const lateBody = (h: H, token: string, value: unknown) => new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      expect((await remove(h, token)).status).toBe(200);
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(value)));
+      controller.close();
+    },
+  }, { highWaterMark: 0 });
+
+  it.each([
+    ["a new meeting", "/v1/meetings/agent-mid", meeting()],
+    ["a newer version of a meeting", "/v1/meetings/there", meeting({ id: "there", updated_at: iso(NOW + 1) })],
+    ["the people list", "/v1/people", { schema_version: 1, people: [{ name: "Rita", meetings: 1, last_seen_local: "2025-06-01 13:00" }] }],
+  ])("leaves nothing behind: %s", async (_, path, value) => {
+    const h = harness();
+    const { token } = await h.signIn("a@example.com");
+    await put(h, token, { id: "there" });
+    const res = await h.fetch("PUT", path, { token, body: lateBody(h, token, value) });
+    expect([res.status, res.body]).toEqual([401, { ok: false, error: "unauthorized" }]);
+    for (const table of ["users", "devices", "meetings", "meeting_text", "meeting_search", "people"]) {
+      expect(await rows(table), table).toHaveLength(0);
+    }
+  });
+
+  it("adds no device either", async () => {
+    await expect(addDevice(env, "u_gone", "Mac", "mac", NOW)).rejects.toMatchObject({ code: "unauthorized" });
+    expect(await rows("devices")).toHaveLength(0);
   });
 });
 
