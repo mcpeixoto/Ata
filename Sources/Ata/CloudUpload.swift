@@ -388,7 +388,7 @@ final class CloudUpload: ObservableObject {
         guard let id = CloudMeetingPayload.sendableID(op.id) else { finish(op); return }
         do {
             try await api.deleteMeeting(id: id, token: token)
-            answered(token)
+            answered()
             guard account.user != nil else { return }
             state?.uploaded[op.id] = nil
             state?.withdrawn.insert(op.id)
@@ -435,7 +435,7 @@ final class CloudUpload: ObservableObject {
         guard let body = try? CloudMeetingPayload.encode(meeting) else { fail(op); return }
         do {
             try await api.putMeeting(body, id: meeting.id, token: token)
-            answered(token)
+            answered()
             guard account.user != nil else { return }
             accountFull = false
             state?.uploaded[op.id] = .init(fingerprint: fingerprint, updatedAt: stamp)
@@ -444,11 +444,11 @@ final class CloudUpload: ObservableObject {
             finish(op)
         } catch CloudError.refused(409, "stale", let newer) {
             // Another device sent a later version. Ours goes again once it changes here.
-            answered(token)
+            answered()
             state?.uploaded[op.id] = .init(fingerprint: fingerprint, updatedAt: newer.flatMap(CloudTime.date) ?? stamp)
             finish(op)
         } catch CloudError.refused(409, "deleted", let when) {
-            answered(token)
+            answered()
             let deletedAt = when.flatMap(CloudTime.date) ?? time
             let wanted = deletedAt < (state?.askedAt ?? .distantPast) || state?.withdrawn.contains(op.id) == true
             if op.after == nil, wanted, let i = state?.pending.firstIndex(of: op) {
@@ -480,7 +480,7 @@ final class CloudUpload: ObservableObject {
         guard fingerprint != state.people, let body = try? CloudMeetingPayload.encode(built) else { return }
         do {
             try await api.putPeople(body, token: token)
-            answered(token)
+            answered()
         } catch CloudError.refused(let status, _, _) where status == 400 || status == 413 {
             // It would be refused again. The next change to the list tries.
         } catch CloudError.refused(401, _, _) {
@@ -498,7 +498,7 @@ final class CloudUpload: ObservableObject {
 
     // MARK: Answers
 
-    private func answered(_ token: String) {
+    private func answered() {
         silences = 0
         waiting = false
     }
@@ -511,7 +511,7 @@ final class CloudUpload: ObservableObject {
             pause(Self.backoff(silences - 1))
             return
         }
-        answered(token)
+        answered()
         switch (status, code) {
         case (401, _):
             account.sessionExpired(token: token)
