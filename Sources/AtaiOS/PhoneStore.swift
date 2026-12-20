@@ -58,8 +58,12 @@ final class PhoneStore: ObservableObject {
     private var background: ContinuedWork?
     /// iOS ended the background work: wait until Ata is in front before trying again.
     private var queuePaused = false
+    private var reloadGate = Coalesced()
+    private var pumpGate = Coalesced()
+    /// Deleted while a reload was reading: that reload may still list them.
+    private var trashed: Set<String> = []
     private var mergeTasks: [String: Task<Void, Never>] = [:]
-    private var searchCache: [String: (stamp: Date?, text: String)] = [:]
+    private var searchCache: SearchCache = [:]
     private var bootstrapped = false
     private var drainingInbox = false
     /// The inbox paywall was already presented this launch. Later returns to
@@ -144,15 +148,33 @@ final class PhoneStore: ObservableObject {
         Library.recoverStaged()
         // Only this iPhone's own work: with the meetings in iCloud, the Mac's
         // "transcribing" may be running right now.
-        for m in Library.loadAll() where m.status == .transcribing {
-            if let fixed = m.recovered() { Library.save(fixed) }
+        let all = Library.loadAll().map { m -> Meeting in
+            guard m.status == .transcribing, let fixed = m.recovered() else { return m }
+            Library.save(fixed)
+            return fixed
         }
+        // Already read, so the list is not empty, nor the free minutes miscounted,
+        // while the first `reload()` runs.
+        meetings = all
+        updateQuota()
     }
 
+    /// Reads the library off the main thread, one read at a time: with a long
+    /// history it held the screen still. `meetings` is not current on the line
+    /// after this call.
     func reload() {
-        meetings = Library.loadAll()
-        updateQuota()
-        updateWidgets()
+        guard reloadGate.begin() else { return }
+        Task {
+            let all = await Task.detached(priority: .userInitiated) { Library.loadAll() }.value
+            meetings = all.filter { !trashed.contains($0.id) }
+            updateQuota()
+            updateWidgets()
+            if reloadGate.end() {
+                reload()
+            } else {
+                trashed.removeAll()
+            }
+        }
     }
 
     /// Counted again before every start too: the month may have turned since.
@@ -331,6 +353,13 @@ final class PhoneStore: ObservableObject {
             lastError = L("The recording could not be moved into your meetings. It is safe and will be tried again next time Ata opens.")
         }
         phase = .idle
+        // Here and now, not when the reload lands: on termination, or stopped from
+        // the Lock Screen, this process may not run that long.
+        if let m = finished?.meeting {
+            meetings.removeAll { $0.id == m.id }
+            meetings.insert(m, at: 0)
+        }
+        updateWidgets()
         // The queue was paused for the recording. It can take the next meeting.
         applyQueue(.recordingStopped)
         reload()
@@ -501,6 +530,8 @@ final class PhoneStore: ObservableObject {
         SampleMeeting.noteDeleted(m)
         deleteError = nil
         PeopleModel.shared.removeMeeting(m.id)
+        trashed.insert(m.id)
+        meetings.removeAll { $0.id == m.id }
         reload()
         return true
     }
@@ -514,18 +545,40 @@ final class PhoneStore: ObservableObject {
 
     static var microphoneDenial: String { L("Allow Ata to use the microphone in Settings to record.") }
 
-    /// Title, date, category and transcript in one lowercased string, for the
-    /// search field. Transcripts are read once and again only when they change;
-    /// the category is added after the cache, since it changes without them.
-    func searchText(for m: Meeting) -> String {
-        let category = m.categoryValue.map { "\n" + $0.name.lowercased() } ?? ""
-        let url = m.existingTranscriptURL
-        let stamp = url.flatMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
-        if let cached = searchCache[m.id], cached.stamp == stamp { return cached.text + category }
-        let transcript = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        let text = [m.title, m.subtitle, transcript].joined(separator: "\n").lowercased()
-        searchCache[m.id] = (stamp, text)
-        return text + category
+    private typealias SearchCache = [String: (stamp: Date?, text: String)]
+
+    /// Title, date, category and transcript in one lowercased string per meeting,
+    /// for the search field. Transcripts are read off the main thread, once, and
+    /// again only when they change; the category is added after the cache, since
+    /// it changes without them.
+    func searchTexts(for meetings: [Meeting]) async -> [String: String] {
+        let cache = searchCache
+        let read = Task.detached(priority: .userInitiated) { Self.readSearchTexts(for: meetings, cache: cache) }
+        // A newer query stops this read. What it got through stays in the cache.
+        let found = await withTaskCancellationHandler { await read.value } onCancel: { read.cancel() }
+        searchCache.merge(found) { $1 }
+        var texts: [String: String] = [:]
+        for m in meetings {
+            guard let text = found[m.id]?.text else { continue }
+            texts[m.id] = text + (m.categoryValue.map { "\n" + $0.name.lowercased() } ?? "")
+        }
+        return texts
+    }
+
+    nonisolated private static func readSearchTexts(for meetings: [Meeting], cache: SearchCache) -> SearchCache {
+        var found: SearchCache = [:]
+        for m in meetings {
+            if Task.isCancelled { break }
+            let url = m.existingTranscriptURL
+            let stamp = url.flatMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
+            if let cached = cache[m.id], cached.stamp == stamp {
+                found[m.id] = cached
+                continue
+            }
+            let transcript = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+            found[m.id] = (stamp, [m.title, m.subtitle, transcript].joined(separator: "\n").lowercased())
+        }
+        return found
     }
 
     // MARK: Import
@@ -610,6 +663,8 @@ final class PhoneStore: ObservableObject {
             importing -= entries.count
             drainingInbox = false
             inboxWaiting = ShareInbox.pending(in: folder).count
+            // From the ledger the drain wrote: the reload has not landed yet.
+            updateQuota()
             reload()
             offerProIfOverLimit()
             pump()
@@ -631,14 +686,37 @@ final class PhoneStore: ObservableObject {
 
     /// Transcribes the next pending meeting (oldest first), one at a time, never
     /// while recording: the microphone and the engine would compete for the phone.
+    /// The search runs off the main thread, as `reload()` does.
     private func pump() {
-        guard transcribingID == nil, !isRecording, phase == .idle, !queuePaused, !CloudSync.shared.copying else { return }
-        // With the meetings in iCloud, one the Mac has claimed is skipped, and so is
-        // one of the Mac's that this iPhone has no engine for: the Mac will do it.
-        let now = Date()
-        let waiting = Library.loadAll().filter { RunEnd.awaits($0, now: now) && ($0.isMine || $0.hasAudio) }
-        guard var m = waiting.last(where: { $0.isMine || Self.canRun(TranscribeOptions.current(for: $0)) }) else {
+        guard queueIsFree, pumpGate.begin() else { return }
+        Task {
+            // With the meetings in iCloud, one the Mac has claimed is skipped, and so is
+            // one of the Mac's that this iPhone has no engine for: the Mac will do it.
+            let waiting = await Task.detached(priority: .userInitiated) {
+                let now = Date()
+                return Library.loadAll().filter { RunEnd.awaits($0, now: now) && ($0.isMine || $0.hasAudio) }
+            }.value
+            let again = pumpGate.end()
+            // A recording may have started, or the library begun to move, meanwhile.
+            if queueIsFree { startNext(from: waiting) }
+            if again { pump() }
+        }
+    }
+
+    /// Nothing is recording, transcribing, paused or moving to iCloud.
+    private var queueIsFree: Bool {
+        transcribingID == nil && !isRecording && phase == .idle && !queuePaused && !CloudSync.shared.copying
+    }
+
+    private func startNext(from waiting: [Meeting]) {
+        guard let found = waiting.last(where: { $0.isMine || Self.canRun(TranscribeOptions.current(for: $0)) }) else {
             waitingForEngine = false
+            return
+        }
+        // Deleted, or taken by the Mac, since the list was read: saving that copy
+        // would bring it back. The next read leaves it out.
+        guard var m = Library.load(found.id), RunEnd.awaits(m) else {
+            pump()
             return
         }
         var options = TranscribeOptions.current(for: m)

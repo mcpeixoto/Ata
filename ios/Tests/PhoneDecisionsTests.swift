@@ -202,6 +202,35 @@ final class PhoneDecisionsTests: XCTestCase {
     }
 }
 
+final class CoalescedTests: XCTestCase {
+    func testASecondReloadWhileOneRunsFoldsIntoOneMore() {
+        var gate = Coalesced()
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.begin(), "one read at a time")
+        XCTAssertTrue(gate.end(), "the call that landed meanwhile is owed a pass")
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.end())
+    }
+
+    func testThreeCallsMeanwhileStillMakeOnlyOneMorePass() {
+        var gate = Coalesced()
+        var passes = 0
+        XCTAssertTrue(gate.begin())
+        for _ in 0..<3 { XCTAssertFalse(gate.begin()) }
+        repeat { passes += 1 } while gate.end() && gate.begin()
+        XCTAssertEqual(passes, 2)
+        XCTAssertFalse(gate.running)
+    }
+
+    func testAFinishedPassWithNothingAskedDoesNotRunAgain() {
+        var gate = Coalesced()
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.end())
+        XCTAssertFalse(gate.running)
+        XCTAssertFalse(gate.again)
+    }
+}
+
 final class WidgetRecordingFaceTests: XCTestCase {
     func testTheWidgetFreezesWhilePausedAndContinuesAfterResume() {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
