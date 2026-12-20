@@ -855,3 +855,12 @@
 "Never for this app" = "Never for this app";
 "Ata never offers to record these apps:" = "Ata never offers to record these apps:";
 "Remove %@" = "Remove %@";
+
+/* WP-0.5, WP-0.7 — live transcription default, why a meeting is queued */
+"Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call." = "Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call.";
+"Waiting for your call to end." = "Waiting for your call to end.";
+"Checking this recording's audio first." = "Checking this recording's audio first.";
+"Waiting for the move to iCloud to finish." = "Waiting for the move to iCloud to finish.";
+"%@ is transcribing this meeting." = "%@ is transcribing this meeting.";
+"Waiting for the audio to arrive from iCloud." = "Waiting for the audio to arrive from iCloud.";
+"Waiting for another meeting to finish." = "Waiting for another meeting to finish.";

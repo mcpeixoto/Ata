@@ -674,7 +674,7 @@ final class PhoneStore: ObservableObject {
     // MARK: Transcription queue
 
     /// The phone's engine needs nothing installed first.
-    var queueReason: String? { nil }
+    func queueReason(for m: Meeting) -> String? { nil }
 
     /// Whether this iPhone can run the engine a job asks for. Apple speech runs
     /// on the device. whisper-cli is a Mac program, so a meeting that asks for
