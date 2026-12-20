@@ -640,7 +640,6 @@
 "The microphone went quiet. Ata is starting it again." = "The microphone went quiet. Ata is starting it again.";
 "Show transcript in Files" = "Show transcript in Files";
 /* Connect your agent */
-"Connect your agent" = "Connect your agent";
 "Let AI agents on this Mac read your meetings" = "Let AI agents on this Mac read your meetings";
 "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move Ata to the Applications folder first. This path stops working if the app moves.";
@@ -785,7 +784,6 @@
 /* Track 8 */
 "General" = "General";
 "Storage" = "Storage";
-"Agent" = "Agent";
 /* Track 7 */
 "%@ detected · tap to record" = "%@ detected · tap to record";
 "Next: %@ now" = "Next: %@ now";
@@ -866,3 +864,27 @@
 "Waiting for another meeting to finish." = "Waiting for another meeting to finish.";
 /* iPhone: a transcription waiting for Ata to be opened */
 "Open Ata to transcribe this meeting." = "Open Ata to transcribe this meeting.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "Ata could not read %@. The file is not valid JSON, so nothing was changed.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "Ata could not find the claude command. Install Claude Code, then try again.";
+"%@ did not accept the connection: %@" = "%@ did not accept the connection: %@";
+"Not installed" = "Not installed";
+
+/* Settings: Connect AI */
+"Connect AI" = "Connect AI";
+"Your AI apps" = "Your AI apps";
+"Connect" = "Connect";
+"Disconnect" = "Disconnect";
+"Repair" = "Repair";
+"Connected" = "Connected";
+"Points to an old copy of Ata" = "Points to an old copy of Ata";
+"Quit %@ and open it again to finish." = "Quit %@ and open it again to finish.";
+"Test the connection" = "Test the connection";
+"Testing…" = "Testing…";
+"It works. Meetings visible: %d" = "It works. Meetings visible: %d";
+"It works. Meetings visible: 100 or more" = "It works. Meetings visible: 100 or more";
+"It works. No meetings recorded yet." = "It works. No meetings recorded yet.";
+"The test failed: %@" = "The test failed: %@";
+"Ata did not answer." = "Ata did not answer.";
+"Set up another app by hand" = "Set up another app by hand";

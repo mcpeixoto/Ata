@@ -640,7 +640,6 @@
 "The microphone went quiet. Ata is starting it again." = "O microfone ficou em silêncio. A Ata está a reiniciá-lo.";
 "Show transcript in Files" = "Mostrar a transcrição em Ficheiros";
 /* Connect your agent */
-"Connect your agent" = "Liga o teu agente";
 "Let AI agents on this Mac read your meetings" = "Deixar os agentes de IA neste Mac ler as tuas reuniões";
 "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "O Claude, o Cursor e outros agentes que falam MCP podem listar, pesquisar e ler as tuas reuniões. A Ata não envia nada. O que um agente lê, pode enviá-lo ao seu fornecedor de IA. Os agentes não podem alterar nem apagar nada.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move primeiro a Ata para a pasta Aplicações. Este caminho deixa de funcionar se a app mudar de sítio.";
@@ -785,7 +784,6 @@
 /* Track 8 */
 "General" = "Geral";
 "Storage" = "Armazenamento";
-"Agent" = "Agente";
 /* Track 7 */
 "%@ detected · tap to record" = "%@ detetado · toca para gravar";
 "Next: %@ now" = "A seguir: %@ agora";
@@ -866,3 +864,27 @@
 "Waiting for another meeting to finish." = "À espera que outra reunião termine.";
 /* iPhone: a transcription waiting for Ata to be opened */
 "Open Ata to transcribe this meeting." = "Abre a Ata para transcrever esta reunião.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "A Ata não conseguiu ler %@. O ficheiro não é JSON válido, por isso nada foi alterado.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "A Ata não encontrou o comando claude. Instala o Claude Code e tenta de novo.";
+"%@ did not accept the connection: %@" = "%@ não aceitou a ligação: %@";
+"Not installed" = "Não instalado";
+
+/* Settings: Connect AI */
+"Connect AI" = "Ligar IA";
+"Your AI apps" = "As tuas apps de IA";
+"Connect" = "Ligar";
+"Disconnect" = "Desligar";
+"Repair" = "Reparar";
+"Connected" = "Ligado";
+"Points to an old copy of Ata" = "Aponta para uma cópia antiga da Ata";
+"Quit %@ and open it again to finish." = "Fecha o %@ e volta a abri-lo para concluir.";
+"Test the connection" = "Testar a ligação";
+"Testing…" = "A testar…";
+"It works. Meetings visible: %d" = "Funciona. Reuniões visíveis: %d";
+"It works. Meetings visible: 100 or more" = "Funciona. Reuniões visíveis: 100 ou mais";
+"It works. No meetings recorded yet." = "Funciona. Ainda não há reuniões gravadas.";
+"The test failed: %@" = "O teste falhou: %@";
+"Ata did not answer." = "A Ata não respondeu.";
+"Set up another app by hand" = "Configurar outra app à mão";
