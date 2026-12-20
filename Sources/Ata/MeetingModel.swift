@@ -768,6 +768,50 @@ final class MeetingModel: ObservableObject {
         }
     }
 
+    /// The transcript as a plain text file, as it reads on screen.
+    func exportText() {
+        guard let meeting else { return }
+        let text = TranscriptExport.txt(title: meeting.title, cues: lines.map {
+            .init(startMs: $0.start, endMs: $0.end, speaker: $0.name, text: $0.text)
+        })
+        saveText(text, as: ".txt", type: .plainText, saved: L("Text file saved."))
+    }
+
+    /// Subtitles for the recording. Made from the segments, not the blocks on
+    /// screen: a block joins everything one person says and can last minutes.
+    func exportSubtitles() {
+        guard let meeting else { return }
+        guard let stored = StoredTranscript.load(from: meeting.storedTranscriptURL) else {
+            message = L("Could not save the file: %@", CocoaError(.fileReadNoSuchFile).localizedDescription)
+            return
+        }
+        let names = Speakers.names(for: meeting, myName: Pref.myNameOrDefault)
+        let cues = stored.excluding(Speakers.leftOut(for: meeting)).segments
+            .sorted { $0.start < $1.start }
+            .map { TranscriptExport.Cue(startMs: $0.start, endMs: $0.end, speaker: names($0.speaker), text: $0.text) }
+        saveText(TranscriptExport.srt(cues), as: ".srt", type: TranscriptExport.srtType, saved: L("Subtitles saved."))
+    }
+
+    private func saveText(_ text: String, as suffix: String, type: UTType, saved notice: String) {
+        guard let meeting, !exporting, !choosingDestination else { return }
+        choosingDestination = true
+        let name = MeetingSharing.name(for: meeting) + suffix
+        Task {
+            do {
+                let saved = try await Platform.actions.saveFile(named: name, type: type) { [weak self] url in
+                    self?.exporting = true
+                    self?.message = nil
+                    try Data(text.utf8).write(to: url, options: .atomic)
+                }
+                if saved { say(notice) }
+            } catch {
+                message = L("Could not save the file: %@", error.localizedDescription)
+            }
+            choosingDestination = false
+            exporting = false
+        }
+    }
+
     /// The notes, the summary and the transcript as a PDF, wherever you choose.
     func exportPDF() { exportDocument(as: .pdf) }
 

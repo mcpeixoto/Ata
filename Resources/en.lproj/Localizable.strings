@@ -897,3 +897,10 @@
 "The full meeting is on the clipboard. Paste it into Claude if you need the whole transcript." = "The full meeting is on the clipboard. Paste it into Claude if you need the whole transcript.";
 "Here is a meeting I recorded with Ata. Summarise the decisions, list the action items with their owners, and tell me what needs a follow-up." = "Here is a meeting I recorded with Ata. Summarise the decisions, list the action items with their owners, and tell me what needs a follow-up.";
 "Use the Ata connector to read the meeting with id %@ (get_meeting). Then summarise the decisions, list the action items with their owners, and tell me what needs a follow-up." = "Use the Ata connector to read the meeting with id %@ (get_meeting). Then summarise the decisions, list the action items with their owners, and tell me what needs a follow-up.";
+
+/* Export the transcript as text and subtitles */
+"Export text (.txt)…" = "Export text (.txt)…";
+"Export subtitles (.srt)…" = "Export subtitles (.srt)…";
+"Text file saved." = "Text file saved.";
+"Subtitles saved." = "Subtitles saved.";
+"Could not save the file: %@" = "Could not save the file: %@";
