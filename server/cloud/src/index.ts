@@ -7,7 +7,7 @@ import { createRemoteJWKSet } from "jose";
 import { authenticate, purgeExpired, purgeTombstones } from "./accounts";
 import { senderFor } from "./email";
 import type { Deps, Env } from "./env";
-import { fail, HttpError, json } from "./http";
+import { clientIP, fail, HttpError, json } from "./http";
 import { authorizationServer, mcpResource, sweepGrants } from "./oauth";
 import { account, deleteAccount, exportAccount } from "./routes/account";
 import { connections, disconnect } from "./routes/connections";
@@ -29,13 +29,11 @@ async function limit(limiter: RateLimit | undefined, key: string): Promise<void>
   if (limiter && !(await limiter.limit({ key })).success) throw new HttpError("rate_limited", 429);
 }
 
-/** Only the limiter's key; it is never stored. */
-const clientIP = (request: Request) => request.headers.get("CF-Connecting-IP") ?? "unknown";
-
 async function route(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (path === "/health") return json({ ok: true, service: "ata-cloud" });
+  // `email` says whether sign-in codes can be sent at all; without it nobody can sign in by email.
+  if (path === "/health") return json({ ok: true, service: "ata-cloud", email: deps.email(env) !== null });
   if (path === "/mcp" || path.startsWith("/mcp/") || path.startsWith("/.well-known/oauth-protected-resource")) {
     return mcpResource.fetch(request, env, ctx);
   }

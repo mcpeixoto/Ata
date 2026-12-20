@@ -3,7 +3,7 @@ import { appleAvailable, refreshToken, verifyIdentityToken } from "../auth/apple
 import { checkEmailCode, normaliseEmail, startEmailCode } from "../auth/email-code";
 import { sha256Hex } from "../auth/tokens";
 import type { Deps, Env } from "../env";
-import { HttpError, json, readJson } from "../http";
+import { clientIP, HttpError, json, readJson } from "../http";
 import { bad, nullable, object, string } from "../schema/strict";
 
 const MAX_BODY = 16_384;
@@ -50,7 +50,7 @@ export async function apple(request: Request, env: Env, deps: Deps, ctx: Executi
 
 export async function emailStart(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const b = object(await readJson(request, MAX_BODY), ["email"]);
-  await startEmailCode(env, deps, ctx, emailOf(b.email));
+  await startEmailCode(env, deps, ctx, emailOf(b.email), clientIP(request));
   return json({ ok: true });
 }
 

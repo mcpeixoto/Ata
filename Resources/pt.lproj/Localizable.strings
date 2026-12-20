@@ -1034,6 +1034,8 @@
 "That doesn't look like an email address." = "Isso não parece um endereço de email.";
 "That code is wrong or has expired. Ask for a new one." = "Esse código está errado ou expirou. Pede um novo.";
 "Too many wrong codes. Ask for a new one." = "Demasiados códigos errados. Pede um novo.";
+"Too many wrong codes for this address. Try again tomorrow." = "Demasiados códigos errados para este endereço. Tenta outra vez amanhã.";
+"Signing in by email isn't available right now. Try again later." = "Entrar por email não está disponível neste momento. Tenta mais tarde.";
 "Too many tries in a row. Wait a few minutes and try again." = "Demasiadas tentativas seguidas. Espera uns minutos e tenta de novo.";
 "Apple could not sign you in. Try again, or use your email." = "A Apple não conseguiu iniciar a tua sessão. Tenta de novo ou usa o teu email.";
 "Ata could not reach its server. Check your connection and try again." = "A Ata não conseguiu contactar o servidor. Verifica a ligação e tenta de novo.";

@@ -30,7 +30,8 @@ export interface Env {
 export interface Deps {
   /** Epoch milliseconds. */
   now(): number;
-  email(env: Env): EmailSender;
+  /** Null when this deployment has no way to send mail. */
+  email(env: Env): EmailSender | null;
   /** Apple's public keys, for checking identity tokens. */
   appleKeys(): JWTVerifyGetKey;
   fetch: typeof fetch;

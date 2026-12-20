@@ -26,6 +26,32 @@ describe("the MCP server", () => {
     expect((await mcp(h, access, "tools/list", {}, { "Content-Length": "1000001" })).status).toBe(413);
   });
 
+  const headers = () => ({ "Content-Type": "application/json", Accept: "application/json, text/event-stream", Host: "cloud.test", Authorization: `Bearer ${access}` });
+
+  it("refuses an enormous call that doesn't say its length", async () => {
+    // Chunked: no Content-Length, so only counting the bytes can stop it.
+    const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent > 1_100_000) return controller.close();
+        controller.enqueue(chunk);
+        sent += chunk.byteLength;
+      },
+    });
+    const res = await h.raw("/mcp", { method: "POST", body, headers: headers() });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ ok: false, error: "payload_too_large" });
+  });
+
+  it("still answers a call that doesn't say its length", async () => {
+    const json = new TextEncoder().encode(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }));
+    const body = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(json); c.close(); } });
+    const res = await h.raw("/mcp", { method: "POST", body, headers: headers() });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("search_meetings");
+  });
+
   it("marks every tool read-only", async () => {
     const { body } = await mcp(h, access, "tools/list");
     for (const t of body.result.tools) expect(t.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
