@@ -906,3 +906,19 @@
 "Your AI" = "A tua IA";
 "Downloading Ata's transcription model, %d%%" = "A descarregar o modelo de transcrição da Ata, %d%%";
 "Start without connecting" = "Começar sem ligar";
+
+/* Hand a meeting to Claude or ChatGPT */
+"Ask Claude about this meeting" = "Perguntar ao Claude sobre esta reunião";
+"Copy for ChatGPT" = "Copiar para o ChatGPT";
+"Copied. Paste it into ChatGPT." = "Copiado. Cola no ChatGPT.";
+"Copied. Paste it into Claude." = "Copiado. Cola no Claude.";
+"The full meeting is on the clipboard. Paste it into Claude if you need the whole transcript." = "A reunião completa está na área de transferência. Cola-a no Claude se precisares da transcrição inteira.";
+"Here is a meeting I recorded with Ata. Summarise the decisions, list the action items with their owners, and tell me what needs a follow-up." = "Aqui está uma reunião que gravei com a Ata. Resume as decisões, lista as tarefas com os responsáveis e diz-me o que precisa de seguimento.";
+"Use the Ata connector to read the meeting with id %@ (get_meeting). Then summarise the decisions, list the action items with their owners, and tell me what needs a follow-up." = "Usa o conector Ata para ler a reunião com o id %@ (get_meeting). Depois resume as decisões, lista as tarefas com os responsáveis e diz-me o que precisa de seguimento.";
+
+/* Export the transcript as text and subtitles */
+"Export text (.txt)…" = "Exportar texto (.txt)…";
+"Export subtitles (.srt)…" = "Exportar legendas (.srt)…";
+"Text file saved." = "Ficheiro de texto guardado.";
+"Subtitles saved." = "Legendas guardadas.";
+"Could not save the file: %@" = "Não foi possível guardar o ficheiro: %@";
