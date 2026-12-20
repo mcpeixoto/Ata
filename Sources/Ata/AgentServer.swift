@@ -118,7 +118,8 @@ enum AgentMCP {
     private static let protocols: Set<String> = ["2025-06-18", "2025-03-26", "2024-11-05"]
     private static let fallbackProtocol = "2025-06-18"
 
-    static func respond(to request: Data, cloudNote: Bool? = nil) -> Data? {
+    /// Times are written in `timeZone`, or in the Mac's own zone as it is at this call.
+    static func respond(to request: Data, cloudNote: Bool? = nil, timeZone: TimeZone? = nil) -> Data? {
         guard let json = try? JSONSerialization.jsonObject(with: request) else {
             return failure(id: NSNull(), code: -32700, message: "Parse error")
         }
@@ -138,7 +139,8 @@ enum AgentMCP {
         case "tools/list":
             return toolsList(id: id, params: obj["params"])
         case "tools/call":
-            return toolsCall(id: id, params: obj["params"], cloudNote: cloudNote ?? AgentCloudNote.appliesNow())
+            return toolsCall(id: id, params: obj["params"], cloudNote: cloudNote ?? AgentCloudNote.appliesNow(),
+                             timeZone: timeZone)
         case "prompts/list":
             return promptsList(id: id, params: obj["params"])
         case "prompts/get":
@@ -211,7 +213,7 @@ enum AgentMCP {
         return ["name": name, "description": description, "inputSchema": schema]
     }
 
-    private static func toolsCall(id: Any, params: Any?, cloudNote: Bool) -> Data? {
+    private static func toolsCall(id: Any, params: Any?, cloudNote: Bool, timeZone: TimeZone?) -> Data? {
         let fields: [String: Any]
         switch arguments(params) {
         case .object(let obj): fields = obj
@@ -234,7 +236,7 @@ enum AgentMCP {
             return toolResult(id: id, text: "Agent access is off. Turn it on in Ata's Settings, under Connect AI.",
                               isError: true)
         }
-        let read = AgentRead(cloudNote: cloudNote)
+        let read = AgentRead(cloudNote: cloudNote, timeZone: timeZone)
         // A Files-and-Folders denial used to come back as "No meetings yet".
         // Every tool says it cannot read, instead of answering from nothing.
         if ["list_meetings", "get_meeting", "search_meetings", "list_people"].contains(name),
@@ -522,7 +524,7 @@ private struct AgentRead {
     /// the separators from following the Mac's language.
     let stampFormatter: DateFormatter
 
-    init(cloudNote: Bool = false) {
+    init(cloudNote: Bool, timeZone: TimeZone?) {
         self.cloudNote = cloudNote
         // persist: false so a legacy voices.json or an unnumbered voice is not
         // rewritten just because an agent asked who was in a meeting.
@@ -531,7 +533,10 @@ private struct AgentRead {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = .current
+        // `Ata --mcp` stays up for days, and Foundation keeps the zone it first read:
+        // without this, someone who travels would go on getting the old one.
+        NSTimeZone.resetSystemTimeZone()
+        formatter.timeZone = timeZone ?? NSTimeZone.default
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         stampFormatter = formatter
     }

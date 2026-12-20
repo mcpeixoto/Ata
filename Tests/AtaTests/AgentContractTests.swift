@@ -22,16 +22,15 @@ final class AgentContractTests: XCTestCase {
     private var made: [URL] = []
     private var savedAccess: Any?
     private var savedName: Any?
-    private var savedZone: TimeZone!
+    private var timeZone: TimeZone!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         FilesTests.setUp()
-        savedZone = NSTimeZone.default
         savedAccess = UserDefaults.standard.object(forKey: Pref.agentAccess)
         savedName = UserDefaults.standard.object(forKey: Pref.myName)
         fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.url)) as? Object)
-        NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: try string(fixture, "time_zone")))
+        timeZone = try XCTUnwrap(TimeZone(identifier: try string(fixture, "time_zone")))
         UserDefaults.standard.set(true, forKey: Pref.agentAccess)
         UserDefaults.standard.set(try string(fixture, "my_name"), forKey: Pref.myName)
         // Other tests share this folder. The contract lists a whole library, so it needs its own.
@@ -48,7 +47,6 @@ final class AgentContractTests: XCTestCase {
     override func tearDownWithError() throws {
         for url in made { try? FileManager.default.removeItem(at: url) }
         made = []
-        NSTimeZone.default = savedZone
         UserDefaults.standard.set(savedAccess, forKey: Pref.agentAccess)
         UserDefaults.standard.set(savedName, forKey: Pref.myName)
         try super.tearDownWithError()
@@ -162,7 +160,7 @@ final class AgentContractTests: XCTestCase {
 
     private func respond(_ method: String, _ params: Object = [:]) throws -> Object {
         let request = try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": method, "params": params])
-        let raw = try XCTUnwrap(AgentMCP.respond(to: request, cloudNote: false))
+        let raw = try XCTUnwrap(AgentMCP.respond(to: request, cloudNote: false, timeZone: timeZone))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? Object)
     }
 
