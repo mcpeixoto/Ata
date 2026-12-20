@@ -846,3 +846,9 @@
 "Transcribe during the meeting" = "Transcrever durante a reunião";
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, com prioridade baixa para não abrandar a chamada, e quando paras só faltam os últimos minutos.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, e quando paras só faltam os últimos minutos.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "A Ata não conseguiu ler %@. O ficheiro não é JSON válido, por isso nada foi alterado.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "A Ata não encontrou o comando claude. Instala o Claude Code e tenta de novo.";
+"%@ did not accept the connection: %@" = "%@ não aceitou a ligação: %@";
+"Not installed" = "Não instalado";
