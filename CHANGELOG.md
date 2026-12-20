@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.1.2
+
+- **Downloads try again.** When GitHub or the model's server has a bad moment, Ata retries for about a minute instead of giving up, and an update can also come by a second route. The Whisper model is checked when it arrives, so a damaged download is never installed.
+- **Microphones with three or more channels are recorded whatever format they use.** 4.1.1 fixed this for the most common format only.
+- **Losing system audio says so.** If permission is taken away during a meeting, Ata keeps recording your microphone and tells you what to do, instead of showing "Reconnecting" until you stop. Changing microphones many times in a long meeting no longer piles up restarts.
+- **Fewer false meetings.** ChatGPT, Claude, dictation apps, Loom and OBS no longer count as a meeting, and the banner has "Never for this app" for any other. Change your mind in Settings, Recording.
+- **Transcribing during the meeting starts switched off on Macs with less than 16 GB of memory**, where Whisper would compete with your call. If you had set the switch yourself, it stays as you left it.
+- **A waiting meeting says why**: a call in progress, another meeting first, audio still in iCloud.
+- **Quitting during a recording** counts its minutes like stopping does, and an empty recording no longer sits in the queue.
+- **iPhone: the Meetings list and search stay smooth** with a large library.
+- **iPhone: stopping from the Lock Screen** no longer ends in a failed transcript. If iOS won't let Ata continue in the background, the meeting waits and a notification asks you to open Ata.
+- **Your AI agent sees every summary and participant**, also in meetings written up while Ata was in another language.
+
 ## 4.1.1
 
 - **Your microphone no longer goes silent during calls.** When another app turned on Apple's voice processing (a WhatsApp or browser call, a dictation app), the MacBook's microphone reached Ata as three separate channels, and Ata saved them as silence for as long as the call lasted, so the transcript had only the other side. They are now mixed into one track and recorded.

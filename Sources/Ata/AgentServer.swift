@@ -397,6 +397,14 @@ enum AgentMCP {
     }
 }
 
+/// What `Transcriber.render` writes into `transcript.md`, in every language Ata
+/// has. The file keeps the language Ata had that day, so `L()` would look for the
+/// wrong words once the language changes.
+enum AgentLegacyText {
+    static let summaryHeadings = ["## Summary", "## Resumo"]
+    static let participantPrefixes = ["Participants: ", "Participantes: "]
+}
+
 /// Reads the library. Constructing it does not create folders or download iCloud files.
 private struct AgentRead {
     struct When {
@@ -545,12 +553,12 @@ private struct AgentRead {
         if !people.isEmpty {
             header.append(agentEnglish("Participants: %@", people.joined(separator: ", ")))
         }
-        let summary = stored?.summary ?? markdown.flatMap { summarySection($0) } ?? ""
-        if !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let summary = summaryText(of: meeting, markdown: markdown)
+        if !summary.isEmpty {
             header.append("")
             header.append("## Summary")
             header.append("")
-            header.append(summary.trimmingCharacters(in: .whitespacesAndNewlines))
+            header.append(summary)
         }
         let notes = notes(of: meeting).trimmingCharacters(in: .whitespacesAndNewlines)
         if !notes.isEmpty {
@@ -651,17 +659,25 @@ private struct AgentRead {
             }
             return people
         }
+        if let digest = digest(of: meeting) {
+            // No voices file: the same people `Transcriber.render` puts in the header.
+            let names = Speakers.names(map: nil, library: library, myName: myName)
+            var people = [myName]
+            for label in digest.speakers {
+                let name = names(label)
+                if !people.contains(name) { people.append(name) }
+            }
+            if people.count == 1 { people.append(names(Speakers.others)) }
+            return people
+        }
         return participants(in: markdown(of: meeting))
     }
 
     private func participants(in markdown: String?) -> [String] {
         guard let markdown else { return [] }
-        // The file was written with the app's own heading, which follows the
-        // language Ata was using then. This match is not text we send.
-        let prefix = L("Participants: %@").replacingOccurrences(of: "%@", with: "")
         for line in markdown.split(separator: "\n") {
             let text = String(line)
-            guard let range = text.range(of: prefix) else { continue }
+            guard let range = AgentLegacyText.participantPrefixes.lazy.compactMap({ text.range(of: $0) }).first else { continue }
             let rest = text[range.upperBound...]
             let names = rest.split(separator: "·").first.map(String.init) ?? String(rest)
             return names.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -679,6 +695,36 @@ private struct AgentRead {
         return StoredTranscript.load(from: meeting.storedTranscriptURL)
     }
 
+    /// What a list or a search needs from `transcript.json`. `Ata --mcp` stays up
+    /// for days and asks about the same meetings again, so it is kept until the
+    /// file changes. Decoding the file also decodes every word's time.
+    private struct StoredDigest {
+        var summary: String?
+        /// Labels in the order they first speak.
+        var speakers: [String]
+    }
+
+    private static let digests = LockedValue<[String: (modified: Date, digest: StoredDigest)]>([:])
+
+    /// Nil without a readable `transcript.json`, as in meetings from early versions.
+    private func digest(of meeting: Meeting) -> StoredDigest? {
+        let url = meeting.storedTranscriptURL
+        guard CloudFiles.state(of: url) == .local else { return nil }
+        let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        if let modified, let known = Self.digests.withLock({ $0[url.path] }), known.modified == modified {
+            return known.digest
+        }
+        guard let stored = StoredTranscript.load(from: url) else { return nil }
+        var speakers: [String] = []
+        for line in stored.segments.sorted(by: { $0.start < $1.start }) where !speakers.contains(line.speaker) {
+            speakers.append(line.speaker)
+        }
+        let summary = stored.summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let digest = StoredDigest(summary: summary.isEmpty ? nil : summary, speakers: speakers)
+        if let modified { Self.digests.withLock { $0[url.path] = (modified, digest) } }
+        return digest
+    }
+
     /// Nil when the file is still in iCloud: reading it would download it.
     private func markdown(of meeting: Meeting) -> String? {
         guard let url = meeting.existingTranscriptURL, CloudFiles.state(of: url) == .local else { return nil }
@@ -691,16 +737,13 @@ private struct AgentRead {
     }
 
     private func summaryText(of meeting: Meeting, markdown: String?) -> String {
-        if let markdown, let section = summarySection(markdown), !section.isEmpty { return section }
-        guard CloudFiles.state(of: meeting.storedTranscriptURL) == .local,
-              let raw = try? String(contentsOf: meeting.storedTranscriptURL, encoding: .utf8) else { return "" }
-        return summaryField(in: raw) ?? ""
+        if let digest = digest(of: meeting) { return digest.summary ?? "" }
+        return markdown.flatMap { summarySection($0) } ?? ""
     }
 
     private func summarySection(_ markdown: String) -> String? {
-        // Same as the participants line: find the heading already in the file.
-        let heading = "## " + L("Summary")
-        guard let range = markdown.range(of: heading) else { return nil }
+        let found = AgentLegacyText.summaryHeadings.compactMap { markdown.range(of: $0) }
+        guard let range = found.min(by: { $0.lowerBound < $1.lowerBound }) else { return nil }
         var lines: [String] = []
         var started = false
         for lineSub in markdown[range.upperBound...].split(separator: "\n", omittingEmptySubsequences: false) {
@@ -714,46 +757,6 @@ private struct AgentRead {
         }
         let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
-    }
-
-    /// The `"summary"` value, read as text so a search doesn't decode word timings.
-    private func summaryField(in json: String) -> String? {
-        var search = json.startIndex
-        while let key = json.range(of: "\"summary\"", range: search..<json.endIndex) {
-            var i = key.upperBound
-            while i < json.endIndex, json[i].isWhitespace { i = json.index(after: i) }
-            guard i < json.endIndex, json[i] == ":" else {
-                search = key.upperBound
-                continue
-            }
-            i = json.index(after: i)
-            while i < json.endIndex, json[i].isWhitespace { i = json.index(after: i) }
-            guard i < json.endIndex, json[i] == "\"" else { return nil }
-            i = json.index(after: i)
-            var out = ""
-            while i < json.endIndex {
-                let c = json[i]
-                if c == "\\" {
-                    let next = json.index(after: i)
-                    guard next < json.endIndex else { break }
-                    switch json[next] {
-                    case "n": out.append("\n")
-                    case "t": out.append("\t")
-                    case "\"": out.append("\"")
-                    case "\\": out.append("\\")
-                    default: out.append(json[next])
-                    }
-                    i = json.index(after: next)
-                    continue
-                }
-                if c == "\"" { break }
-                out.append(c)
-                i = json.index(after: i)
-            }
-            let trimmed = out.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
-        }
-        return nil
     }
 
     private func transcriptRows(of meeting: Meeting) -> [(time: String, name: String, text: String)] {

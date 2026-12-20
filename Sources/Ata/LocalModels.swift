@@ -11,10 +11,16 @@ struct LocalModel: Identifiable, Equatable {
     /// Exact size of the published file, used both for the UI and to tell a
     /// finished download from a truncated one.
     let bytes: Int64
+    /// Of the published file. A download that doesn't match is thrown away.
+    let sha256: String?
     let title: String
     let detail: String
 
-    var url: URL { URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(file)")! }
+    /// A fixed revision: if a file were published again on `main`, its checksum
+    /// would change and every download would be refused until the next release.
+    private static let revision = "5359861c739e955e79d9a303bcbc70fb988958b1"
+
+    var url: URL { URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/\(Self.revision)/\(file)")! }
     var path: URL { Paths.modelsDir.appendingPathComponent(file) }
 
     /// A download within 2% of the published size counts as complete; Hugging
@@ -27,12 +33,15 @@ struct LocalModel: Identifiable, Equatable {
     /// English speech; times are per hour of audio on an M4.
     static let all: [LocalModel] = [
         LocalModel(id: "large-v3-q5_0", file: "ggml-large-v3-q5_0.bin", bytes: 1_081_140_203,
+                   sha256: "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
                    title: L("Large v3"),
                    detail: L("Most accurate, best for Portuguese and noisy calls. About 11 minutes per hour of audio.")),
         LocalModel(id: "large-v3-turbo", file: "ggml-large-v3-turbo.bin", bytes: 1_624_555_275,
+                   sha256: "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
                    title: L("Turbo"),
                    detail: L("Fastest, a little less accurate. About 3 minutes per hour of audio.")),
         LocalModel(id: "large-v3-turbo-q5_0", file: "ggml-large-v3-turbo-q5_0.bin", bytes: 574_041_195,
+                   sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
                    title: L("Turbo compact"),
                    detail: L("Turbo's accuracy in a third of the download and under 1 GB of memory. About 4 minutes per hour.")),
     ]

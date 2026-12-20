@@ -137,6 +137,10 @@ final class WavWriter: @unchecked Sendable {
             converterInput = buffer.format
             let described = "\(Int(buffer.format.sampleRate)) Hz × \(channels)"
             if _inputFormats.last != described { _inputFormats.append(described) }
+            // Here, once per format, rather than for every buffer on the audio thread.
+            if buffer.format.channelCount > 2 {
+                NSLog("Ata: \(url.lastPathComponent) can't mix down \(buffer.format); leaving it to the converter")
+            }
         }
         guard let converter else { return }
 
@@ -278,7 +282,6 @@ final class WavWriter: @unchecked Sendable {
         return size > 44 ? Double(size - 44) / 2 / sampleRate : 0
     }
 
-    /// RMS of the first channel, mapped to a 0…1 scale (≈ -50 dB … 0 dB).
     /// More than two channels, averaged into one; nil for one or two, which the
     /// converter downmixes itself. While another app has Apple's voice processing
     /// on, the MacBook's microphone arrives as its three capsules with a
@@ -286,32 +289,45 @@ final class WavWriter: @unchecked Sendable {
     /// the right length — no error, nothing logged. Measured on macOS 26.
     static func mixedToMono(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
         let channels = Int(buffer.format.channelCount)
-        guard channels > 2, let input = buffer.floatChannelData,
+        guard channels > 2, let read = sampleReader(buffer),
               let format = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: 1),
               let mono = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength),
               let out = mono.floatChannelData?[0] else { return nil }
-        let n = Int(buffer.frameLength), stride = buffer.stride
-        let scale = 1 / Float(channels)
-        let interleaved = buffer.format.isInterleaved
+        let n = Int(buffer.frameLength), scale = 1 / Float(channels)
         for i in 0..<n {
             var sum: Float = 0
-            for c in 0..<channels { sum += interleaved ? input[0][i * stride + c] : input[c][i * stride] }
+            for c in 0..<channels { sum += read(c, i) }
             out[i] = sum * scale
         }
         mono.frameLength = buffer.frameLength
         return mono
     }
 
-    private static func meterLevel(_ buffer: AVAudioPCMBuffer) -> Float {
-        guard let ch = buffer.floatChannelData else { return 0 }
-        let n = Int(buffer.frameLength)
+    /// Reads `(channel, frame)` as −1…1 whatever the samples are stored as. Nil for
+    /// a sample format with no channel accessor (Float64, packed 24-bit).
+    private static func sampleReader(_ buffer: AVAudioPCMBuffer) -> ((Int, Int) -> Float)? {
         let stride = buffer.stride
+        let interleaved = buffer.format.isInterleaved
+        if let p = buffer.floatChannelData {
+            return { c, i in interleaved ? p[0][i * stride + c] : p[c][i * stride] }
+        }
+        if let p = buffer.int16ChannelData {
+            return { c, i in Float(interleaved ? p[0][i * stride + c] : p[c][i * stride]) / 32_768 }
+        }
+        if let p = buffer.int32ChannelData {
+            return { c, i in Float(interleaved ? p[0][i * stride + c] : p[c][i * stride]) / 2_147_483_648 }
+        }
+        return nil
+    }
+
+    /// RMS of the first channel, mapped to a 0…1 scale (≈ -50 dB … 0 dB).
+    private static func meterLevel(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let read = sampleReader(buffer) else { return 0 }
+        let n = Int(buffer.frameLength)
         var sum: Float = 0
-        var i = 0
-        while i < n {
-            let v = ch[0][i * stride]
+        for i in 0..<n {
+            let v = read(0, i)
             sum += v * v
-            i += 1
         }
         let rms = sqrt(sum / Float(max(n, 1)))
         let db = 20 * log10(max(rms, 1e-6))

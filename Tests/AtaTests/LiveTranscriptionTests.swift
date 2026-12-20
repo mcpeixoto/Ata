@@ -221,6 +221,46 @@ final class LiveTranscriptionTests: XCTestCase {
         writer.close()
     }
 
+    // MARK: The default
+
+    private let gigabyte: UInt64 = 1 << 30
+
+    /// Registers the defaults as a Mac with `gigabytes` would and returns the
+    /// switch. The registration domain is the process's, so what was there goes back.
+    private func liveSwitch(gigabytes: UInt64, chosen: Bool? = nil) throws -> Bool {
+        let suite = "live-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let before = defaults.volatileDomain(forName: UserDefaults.registrationDomain)
+        defer {
+            defaults.setVolatileDomain(before, forName: UserDefaults.registrationDomain)
+            defaults.removePersistentDomain(forName: suite)
+        }
+        if let chosen { defaults.set(chosen, forKey: Pref.transcribeLive) }
+        Pref.registerDefaults(defaults, physicalMemory: gigabytes * gigabyte)
+        return defaults.bool(forKey: Pref.transcribeLive)
+    }
+
+    func testLiveIsOffByDefaultOnAnEightGigabyteMac() throws {
+        XCTAssertFalse(try liveSwitch(gigabytes: 8))
+    }
+
+    func testSixteenGigabytesStaysOn() throws {
+        XCTAssertTrue(LiveDefault.isOn(physicalMemory: 17_179_869_184, isMac: true), "what a 16 GB Mac reports")
+        XCTAssertTrue(try liveSwitch(gigabytes: 16))
+    }
+
+    func testTheIPhoneStaysOnWhateverItsMemory() {
+        XCTAssertTrue(LiveDefault.isOn(physicalMemory: 4 * gigabyte, isMac: false))
+    }
+
+    func testAnExplicitOnSurvivesOnASmallMac() throws {
+        XCTAssertTrue(try liveSwitch(gigabytes: 8, chosen: true))
+    }
+
+    func testAnExplicitOffSurvivesOnALargeMac() throws {
+        XCTAssertFalse(try liveSwitch(gigabytes: 64, chosen: false))
+    }
+
     // MARK: Helpers
 
     private func tone(_ frames: Int, _ amplitude: Int16) -> [Int16] {

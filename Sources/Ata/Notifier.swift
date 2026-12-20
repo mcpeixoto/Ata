@@ -8,10 +8,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
 
     private enum ID {
         static let detected = "MEETING_DETECTED"
+        /// No app to name, so nothing to offer "Never" for.
+        static let detectedPlain = "MEETING_DETECTED_PLAIN"
         static let soon = "MEETING_SOON"
         static let recording = "RECORDING"
         static let ready = "TRANSCRIPT_READY"
         static let record = "RECORD"
+        static let never = "NEVER_APP"
         static let stop = "STOP"
         static let open = "OPEN"
         static let update = "UPDATE_AVAILABLE"
@@ -25,9 +28,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
         var title: String
         var body: String
         var offersRecord: Bool
+        var offersNever = false
     }
 
-    static func detectedNotice(app: String, atLimit: Bool) -> DetectedNotice {
+    static func detectedNotice(app: String, atLimit: Bool, bundle: String = "") -> DetectedNotice {
         if atLimit {
             return DetectedNotice(title: L("Meeting in %@", app),
                                  body: L("You've used this month's free minutes"),
@@ -35,7 +39,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
         }
         return DetectedNotice(title: L("Meeting in %@", app),
                              body: L("Record and transcribe this meeting?"),
-                             offersRecord: true)
+                             offersRecord: true,
+                             offersNever: !bundle.isEmpty)
     }
 
     private var center: UNUserNotificationCenter { .current() }
@@ -43,12 +48,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
     func setUp() {
         center.delegate = self
         let record = UNNotificationAction(identifier: ID.record, title: L("Record"), options: [])
+        let never = UNNotificationAction(identifier: ID.never, title: L("Never for this app"), options: [])
         let seePro = UNNotificationAction(identifier: ID.pro, title: L("See Ata Pro"), options: [.foreground])
         let stop = UNNotificationAction(identifier: ID.stop, title: L("Stop and transcribe"), options: [])
         let open = UNNotificationAction(identifier: ID.open, title: L("Open"), options: [.foreground])
         let install = UNNotificationAction(identifier: ID.install, title: L("Update"), options: [.foreground])
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: ID.detected, actions: [record], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: ID.detected, actions: [record, never], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: ID.detectedPlain, actions: [record], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: ID.limit, actions: [seePro], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: ID.soon, actions: [record], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: ID.recording, actions: [stop], intentIdentifiers: [], options: []),
@@ -57,10 +64,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
         ])
     }
 
-    func meetingDetected(app: String, atLimit: Bool = false) {
-        let notice = Self.detectedNotice(app: app, atLimit: atLimit)
-        post(id: "detected", category: notice.offersRecord ? ID.detected : ID.limit,
-             title: notice.title, body: notice.body, info: ["app": app])
+    func meetingDetected(app: String, atLimit: Bool = false, bundle: String = "") {
+        let notice = Self.detectedNotice(app: app, atLimit: atLimit, bundle: bundle)
+        let category = !notice.offersRecord ? ID.limit : notice.offersNever ? ID.detected : ID.detectedPlain
+        post(id: "detected", category: category,
+             title: notice.title, body: notice.body, info: ["app": app, "bundle": bundle])
     }
 
     /// The same sentence the screen is showing, for when the phone is locked.
@@ -82,6 +90,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
     func transcriptFailed(_ m: Meeting, error: String) {
         post(id: "failed-\(m.id)", category: "", title: L("Transcription failed"),
              body: L("%@: %@. The audio is safe — you can try again from Ata.", m.title, error), info: [:])
+    }
+
+    /// iPhone: the meeting is queued, and iOS won't let it be transcribed out of sight.
+    func transcriptWaiting(_ m: Meeting) {
+        post(id: "waiting", category: "", title: m.title, body: L("Open Ata to transcribe this meeting."), info: [:])
     }
 
     func updateAvailable(version: String) {
@@ -189,11 +202,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
                 case (ID.limit, ID.pro), (ID.limit, UNNotificationDefaultActionIdentifier):
                     WindowManager.shared.showPro(trigger: .limit)
                 case (ID.soon, UNNotificationDefaultActionIdentifier),
-                     (ID.detected, UNNotificationDefaultActionIdentifier):
+                     (ID.detected, UNNotificationDefaultActionIdentifier),
+                     (ID.detectedPlain, UNNotificationDefaultActionIdentifier):
                     // Clicking the banner to look at it must not start recording people.
                     WindowManager.shared.showMain()
+                case (ID.detected, ID.never):
+                    store.ignoreMeetingApp(bundle: info["bundle"] as? String ?? "", name: app ?? "")
                 #endif
-                case (ID.detected, ID.record):
+                case (ID.detected, ID.record), (ID.detectedPlain, ID.record):
                     store.startRecording(app: app)
                 case (ID.recording, ID.stop):
                     store.stopRecording()

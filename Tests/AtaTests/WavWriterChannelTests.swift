@@ -94,4 +94,68 @@ final class WavWriterChannelTests: XCTestCase {
         let middle = samples[samples.count * 2 / 5 ..< samples.count * 3 / 5]
         XCTAssertGreaterThan(Double(middle.map { abs(Int($0)) }.max() ?? 0) / 32_768, 0.3)
     }
+
+    /// Three capsules as integers: a 440 Hz tone at half scale on every channel.
+    private func tapInt(channels: AVAudioChannelCount = 3, common: AVAudioCommonFormat,
+                        interleaved: Bool = false, buffers: Int = 50) throws -> [AVAudioPCMBuffer] {
+        let layout = try XCTUnwrap(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels))
+        let format = AVAudioFormat(commonFormat: common, sampleRate: 48_000, interleaved: interleaved,
+                                   channelLayout: layout)
+        // Spelled out: the CI compiler gives up on working these types out by itself.
+        let step: Double = 2 * Double.pi * 440 / 48_000
+        return try (0..<buffers).map { (block: Int) throws -> AVAudioPCMBuffer in
+            let buffer: AVAudioPCMBuffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+            buffer.frameLength = 4_096
+            for c in 0..<Int(channels) {
+                for i in 0..<4_096 {
+                    let frame: Int = block * 4_096 + i
+                    let v: Double = sin(step * Double(frame)) * 0.5
+                    let plane = interleaved ? 0 : c
+                    let index = interleaved ? i * Int(channels) + c : i
+                    if common == .pcmFormatInt16 {
+                        try XCTUnwrap(buffer.int16ChannelData)[plane][index] = Int16(v * 32_767)
+                    } else {
+                        try XCTUnwrap(buffer.int32ChannelData)[plane][index] = Int32(v * 2_147_483_647)
+                    }
+                }
+            }
+            return buffer
+        }
+    }
+
+    private func assertRecorded(_ buffers: [AVAudioPCMBuffer], line: UInt = #line) throws {
+        let url = try write(buffers)
+        let expected = Double(50 * 4_096) / 48_000
+        XCTAssertEqual(WavWriter.duration(of: url), expected, accuracy: expected * 0.01, line: line)
+        let peak = try peak(url)
+        XCTAssertGreaterThan(peak, 0.3, "the voice has to reach the file, not silence", line: line)
+        XCTAssertLessThan(peak, 0.7, "scaled to the same range as Float32", line: line)
+    }
+
+    func testThreeInt16CapsulesAreRecorded() throws {
+        try assertRecorded(try tapInt(common: .pcmFormatInt16))
+    }
+
+    func testThreeInt32CapsulesAreRecorded() throws {
+        try assertRecorded(try tapInt(common: .pcmFormatInt32))
+    }
+
+    func testInterleavedInt16ThreeChannelsAreRecorded() throws {
+        try assertRecorded(try tapInt(common: .pcmFormatInt16, interleaved: true))
+    }
+
+    /// A meter stuck at zero raises "Ata can't hear your microphone" over a good recording.
+    func testAnIntBufferMovesTheMeter() throws {
+        for common in [AVAudioCommonFormat.pcmFormatInt16, .pcmFormatInt32] {
+            for channels in [AVAudioChannelCount(1), 3] {
+                let writer = try WavWriter(url: dir.appendingPathComponent("\(UUID().uuidString).wav"), startHostSeconds: 0)
+                for buffer in try tapInt(channels: channels, common: common, buffers: 1) {
+                    writer.append(buffer, hostSeconds: nil)
+                }
+                XCTAssertGreaterThan(writer.peakLevel, 0.5)
+                XCTAssertLessThan(writer.peakLevel, 1)
+                writer.close()
+            }
+        }
+    }
 }
