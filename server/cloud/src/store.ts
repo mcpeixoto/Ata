@@ -203,16 +203,20 @@ export class UserStore {
     };
   }
 
-  /** Replaces the list. Its order is the order it is read back in. */
-  async putPeople(people: CloudPerson[]): Promise<void> {
-    await this.db.batch([
+  /** Replaces the list. Its order is the order it is read back in. False when the account is gone. */
+  async putPeople(people: CloudPerson[]): Promise<boolean> {
+    // The account can be deleted after the request was authenticated: the last statement
+    // looks in the same transaction, and the insert adds nothing without it.
+    const results = await this.db.batch([
       this.db.prepare("DELETE FROM people WHERE user_id = ?1").bind(this.userId),
       this.db.prepare(
         `INSERT INTO people (user_id, position, name, meetings, last_seen_local)
          SELECT ?1, key, json_extract(value, '$.name'), json_extract(value, '$.meetings'), json_extract(value, '$.last_seen_local')
-         FROM json_each(?2)`,
+         FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1)`,
       ).bind(this.userId, JSON.stringify(people)),
+      this.db.prepare("SELECT 1 FROM users WHERE id = ?1").bind(this.userId),
     ]);
+    return results[2].results.length === 1;
   }
 
   async people(): Promise<CloudPerson[]> {
