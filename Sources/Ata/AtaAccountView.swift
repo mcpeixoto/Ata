@@ -68,8 +68,8 @@ private struct AccountAppleButton: View {
                 .frame(maxWidth: .infinity, minHeight: PrimaryButtonStyle.height)
                 .background(Capsule().fill(scheme == .dark ? Color.white : Color.black))
         } else {
-            SignInWithAccountAppleButton(.continue) { act(.appleRequest($0)) } onCompletion: { act(.appleResult($0)) }
-                .signInWithAccountAppleButtonStyle(scheme == .dark ? .white : .black)
+            SignInWithAppleButton(.continue) { act(.appleRequest($0)) } onCompletion: { act(.appleResult($0)) }
+                .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
                 .frame(height: PrimaryButtonStyle.height)
                 .clipShape(Capsule())
                 // The button keeps the colours it was made with.
