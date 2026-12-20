@@ -167,6 +167,7 @@ final class PhoneStore: ObservableObject {
         Task {
             let all = await Task.detached(priority: .userInitiated) { Library.loadAll() }.value
             meetings = all.filter { !trashed.contains($0.id) }
+            CloudUpload.shared.libraryChanged(meetings)
             updateQuota()
             updateWidgets()
             if reloadGate.end() {
@@ -528,6 +529,7 @@ final class PhoneStore: ObservableObject {
             return false
         }
         SampleMeeting.noteDeleted(m)
+        CloudUpload.shared.deleted(m.id)
         deleteError = nil
         PeopleModel.shared.removeMeeting(m.id)
         trashed.insert(m.id)

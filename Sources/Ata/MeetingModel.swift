@@ -542,6 +542,7 @@ final class MeetingModel: ObservableObject {
             if disk != savedNotes, disk != notes { try MeetingNotes.keepAside(disk, for: meeting) }
             try MeetingNotes.save(notes, for: meeting)
             savedNotes = notes
+            CloudUpload.shared.touch([id])
         } catch {
             message = L("Could not save your notes: %@", error.localizedDescription)
         }
@@ -606,6 +607,16 @@ final class MeetingModel: ObservableObject {
         let now = Date()
         m.category = category.map { CategoryTag(value: $0.rawValue, manual: true, at: now) } ?? .cleared(at: now)
         Library.save(m)
+        reload()
+    }
+
+    /// Whether this one meeting goes to the Ata account, whatever the setting says. Nil
+    /// follows the setting. Read fresh, as `setCategory` does.
+    func setCloud(_ on: Bool?) {
+        guard var m = Library.load(id), !m.isPlaceholder else { return }
+        m.cloud = CloudTag(on: on, at: Date())
+        Library.save(m)
+        CloudUpload.shared.touch([id])
         reload()
     }
 

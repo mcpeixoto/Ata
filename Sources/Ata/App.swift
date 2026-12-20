@@ -96,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CalendarWatcher.shared.start()
         let store = AppStore.shared
         store.bootstrap()
+        CloudUpload.shared.start()
         watchQuitKey()
         forgetQuitKeyInMenu()
         // Once only: after that, an unfinished setup is a banner in the menu, not

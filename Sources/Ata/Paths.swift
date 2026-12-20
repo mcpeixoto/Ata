@@ -160,6 +160,9 @@ enum Pref {
     /// Transcribe finished stretches while the meeting is still recording.
     /// The final pass does the rest either way.
     static let transcribeLive = "transcribeLive"
+    static let cloudSync = "cloudSync"       // send meeting text to the Ata account; off until turned on
+    static let cloudScope = "cloudScope"     // CloudScope: "all" | "categories" | "chosen"
+    static let cloudCategories = "cloudCategories" // [MeetingCategory.rawValue], "" = no category
 
     /// The languages Ata offers for transcription, by their own names: Settings on
     /// both platforms, and "Transcribe again in" on the iPhone. Endonyms, so they
@@ -193,6 +196,8 @@ enum Pref {
             recogniseVoices: true,
             cancelEcho: true,
             iCloudSync: false,
+            cloudSync: false,
+            cloudScope: CloudScope.all,
             // On: the final pass only has the tail left. Off, or a machine too
             // hot or too low on battery to do it, the final pass does it all.
             transcribeLive: true,

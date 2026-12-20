@@ -349,6 +349,7 @@ final class PeopleModel: ObservableObject {
             guard let m = Library.load(id), m.status == .done else { continue }
             try? Transcriber.rerender(m, myName: myName)
         }
+        Task { @MainActor in CloudUpload.shared.touch(ids) }
     }
 
     private func rerender(meetings ids: [String]) {
