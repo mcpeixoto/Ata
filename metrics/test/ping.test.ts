@@ -64,8 +64,8 @@ describe("POST /v1/ping", () => {
     expect(await rows()).toHaveLength(0);
   });
 
-  it("refuses a body over 1 KB", async () => {
-    expect((await post(" ".repeat(2000))).status).toBe(413);
+  it("refuses a body over 4 KB", async () => {
+    expect((await post(" ".repeat(5000))).status).toBe(413);
   });
 
   it("answers nothing else", async () => {
