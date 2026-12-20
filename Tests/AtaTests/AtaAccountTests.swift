@@ -161,7 +161,7 @@ final class AtaAccountTests: XCTestCase {
 
         for (code, notice) in [("invalid_code", AccountNotice.wrongCode), ("code_expired", .wrongCode),
                                ("too_many_attempts", .tooManyCodes), ("rate_limited", .slowDown),
-                               ("internal_error", .unreachable)] {
+                               ("apple_unavailable", .appleFailed), ("internal_error", .unreachable)] {
             api.answers = [CloudError.refused(status: 400, code: code)]
             await account.verify(code: "123456")
             XCTAssertEqual(account.notice, notice, code)

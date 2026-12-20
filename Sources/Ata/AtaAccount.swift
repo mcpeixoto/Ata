@@ -30,7 +30,7 @@ enum AccountNotice: Equatable {
         case "invalid_code", "code_expired": self = .wrongCode
         case "too_many_attempts": self = .tooManyCodes
         case "rate_limited": self = .slowDown
-        case "invalid_token": self = .appleFailed
+        case "invalid_token", "apple_unavailable": self = .appleFailed
         default: self = .unreachable
         }
     }
