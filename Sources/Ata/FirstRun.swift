@@ -21,6 +21,17 @@ struct TrialResult: Equatable {
 
 #if os(macOS)
 
+extension Funnel.TestOutcome {
+    init(_ heard: TrialResult) {
+        switch (heard.heardMic, heard.heardMac) {
+        case (true, true): self = .ok
+        case (false, true): self = .noMic
+        case (true, false): self = .noMac
+        case (false, false): self = .silent
+        }
+    }
+}
+
 /// Which step of the welcome window to show, decided from what is true now, so
 /// the restart that system audio needs lands on the right one by itself.
 enum SetupStep: Int {

@@ -63,6 +63,81 @@ final class MetricsTests: XCTestCase {
         XCTAssertNil(Metrics.due(now: monday, defaults: defaults))
     }
 
+    /// Setup counts from its first step, but nothing leaves until the answer.
+    func testNothingBeforeTheChoice() {
+        defaults.set(false, forKey: Pref.onboarded)
+        Funnel.count(.onboardingStep(2), defaults: defaults)
+        XCTAssertFalse(Metrics.hasChosen(defaults))
+        XCTAssertNil(Metrics.due(now: monday, defaults: defaults))
+        XCTAssertNil(defaults.string(forKey: Pref.metricsID), "not even an id is made")
+    }
+
+    func testPingsAfterChoiceBeforeOnboardingEnds() {
+        defaults.set(false, forKey: Pref.onboarded)
+        Funnel.count(.onboardingStep(2), defaults: defaults)
+        Metrics.choose(true, defaults: defaults)
+        XCTAssertEqual(Metrics.due(now: monday, defaults: defaults)?.payload.funnel, ["onboardingStep": 2])
+    }
+
+    func testChoosingNoForgets() {
+        defaults.set(false, forKey: Pref.onboarded)
+        Funnel.count(.onboardingStep(2), defaults: defaults)
+        Metrics.recorded(seconds: 60, defaults: defaults)
+        Metrics.choose(false, defaults: defaults)
+        XCTAssertTrue(Metrics.hasChosen(defaults))
+        XCTAssertNil(defaults.object(forKey: "funnel.onboardingStep"))
+        XCTAssertNil(defaults.object(forKey: Pref.metricsPendingMeetings))
+        XCTAssertNil(Metrics.due(now: monday, defaults: defaults))
+
+        Metrics.choose(true, defaults: defaults)
+        let due = Metrics.due(now: monday, defaults: defaults)
+        XCTAssertNil(due?.payload.funnel, "what was counted before the no stays gone")
+        XCTAssertEqual(due?.payload.meetings, 0)
+    }
+
+    func testOldInstallCountsAsChosen() {
+        XCTAssertNil(defaults.object(forKey: Pref.usageChoiceMade))
+        XCTAssertNotNil(Metrics.due(now: monday, defaults: defaults))
+        Metrics.settleEarlierChoice(defaults: defaults)
+        XCTAssertTrue(defaults.bool(forKey: Pref.usageChoiceMade))
+        XCTAssertNotNil(Metrics.due(now: monday, defaults: defaults))
+    }
+
+    /// Closing the Mac's setup window marks it done. That is not an answer.
+    func testClosingSetupBeforeTheQuestionIsNotAChoice() {
+        defaults.set(false, forKey: Pref.onboarded)
+        Metrics.settleEarlierChoice(defaults: defaults)
+        defaults.set(true, forKey: Pref.onboarded)
+        XCTAssertNil(Metrics.due(now: monday, defaults: defaults))
+        Metrics.settleEarlierChoice(defaults: defaults)
+        XCTAssertNil(Metrics.due(now: monday, defaults: defaults), "the next launch does not turn it into one")
+    }
+
+    /// Updated in the middle of setup: only someone past the question has answered it.
+    func testUpdateDuringSetupKeepsAnAnswerAlreadyGiven() {
+        #if os(macOS)
+        XCTAssertEqual(OnboardingStep.you.rawValue, 3, "settleEarlierChoice compares with this")
+        #endif
+        defaults.set(false, forKey: Pref.onboarded)
+        defaults.set(3, forKey: Pref.onboardingStep)
+        Metrics.settleEarlierChoice(defaults: defaults)
+        XCTAssertFalse(Metrics.hasChosen(defaults))
+
+        defaults.removeObject(forKey: Pref.usageChoiceMade)
+        defaults.set(4, forKey: Pref.onboardingStep)
+        Metrics.settleEarlierChoice(defaults: defaults)
+        XCTAssertTrue(Metrics.hasChosen(defaults))
+    }
+
+    /// A no while a ping is in flight: the reply must not write anything back.
+    func testSwitchingOffDuringASendStaysForgotten() {
+        let due = Metrics.due(now: monday, defaults: defaults)!
+        Metrics.choose(false, defaults: defaults)
+        Metrics.sent(due, now: monday, defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: Pref.metricsLastSent))
+        XCTAssertNil(defaults.object(forKey: Pref.metricsPendingMeetings))
+    }
+
     func testOwnIDNotTheDeviceID() {
         let id = Metrics.due(now: monday, defaults: defaults)!.payload.id
         XCTAssertNotNil(UUID(uuidString: id))
@@ -170,6 +245,81 @@ final class MetricsTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "funnel.onboardingStep"))
         let next = Metrics.due(now: monday.addingTimeInterval(86_400), defaults: defaults)
         XCTAssertNil(next?.payload.funnel)
+    }
+
+    /// The server takes 48 names. metrics/test/compat.test.ts lists these same 34.
+    func testKnownNamesFitTheServer() {
+        XCTAssertEqual(Funnel.knownNames.count, 34)
+        for event in [Funnel.onboardingDone, .restartStarted, .restartCompleted, .modelDownloadFailed, .accountCreated,
+                      .agentFirstCall, .agentCalls, .testRecording(.noMic), .aiConnected(.remoteChatGPT)] {
+            XCTAssertTrue(Funnel.knownNames.contains(event.name), event.name)
+        }
+        for name in Funnel.knownNames {
+            XCTAssertNotNil(name.wholeMatch(of: #/[a-z][A-Za-z0-9]{0,40}(\.[a-z][A-Za-z0-9]{0,40})?/#), name)
+        }
+    }
+
+    func testCountOnceCountsOnceEvenAfterItWasSent() {
+        Funnel.countOnce(.onboardingDone, defaults: defaults)
+        Funnel.countOnce(.onboardingDone, defaults: defaults)
+        let due = Metrics.due(now: monday, defaults: defaults)!
+        XCTAssertEqual(due.payload.funnel, ["onboardingDone": 1])
+        Metrics.sent(due, now: monday, defaults: defaults)
+        Funnel.countOnce(.onboardingDone, defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: "funnel.onboardingDone"))
+    }
+
+    func testCountOnceWhileOffIsNotCountedLater() {
+        Metrics.choose(false, defaults: defaults)
+        Funnel.countOnce(.firstTranscript, defaults: defaults)
+        Metrics.choose(true, defaults: defaults)
+        Funnel.countOnce(.firstTranscript, defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: "funnel.firstTranscript"))
+    }
+
+    /// Updating must not report a first transcript for someone with a hundred of them.
+    func testAnInstallInUseHasNoFirstsLeft() {
+        Metrics.settleEarlierChoice(defaults: defaults)
+        Funnel.countOnce(.firstTranscript, defaults: defaults)
+        Funnel.countOnce(.onboardingDone, defaults: defaults)
+        XCTAssertNil(Metrics.due(now: monday, defaults: defaults)?.payload.funnel)
+    }
+
+    func testANewInstallStillHasItsFirsts() {
+        defaults.set(false, forKey: Pref.onboarded)
+        Metrics.settleEarlierChoice(defaults: defaults)
+        Funnel.countOnce(.firstTranscript, defaults: defaults)
+        XCTAssertEqual(defaults.integer(forKey: "funnel.firstTranscript"), 1)
+    }
+
+    /// The server refuses more than 10 000, and a refused ping would never clear.
+    func testACounterOverTheCapGoesInParts() {
+        Funnel.count(.agentCalls, times: 10_001, defaults: defaults)
+        let due = Metrics.due(now: monday, defaults: defaults)!
+        XCTAssertEqual(due.payload.funnel, ["agentCalls": 10_000])
+        Metrics.sent(due, now: monday, defaults: defaults)
+        XCTAssertEqual(defaults.integer(forKey: "funnel.agentCalls"), 1)
+    }
+
+    func testRestartCompletedOnlyAfterARestartThatWorked() {
+        Funnel.finishRestart(authorized: true, defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: "funnel.restartCompleted"), "an ordinary launch")
+
+        defaults.set(true, forKey: Pref.audioRestartPending)
+        Funnel.finishRestart(authorized: false, defaults: defaults)
+        Funnel.finishRestart(authorized: true, defaults: defaults)
+        XCTAssertNil(defaults.object(forKey: "funnel.restartCompleted"), "only the launch right after it")
+
+        defaults.set(true, forKey: Pref.audioRestartPending)
+        Funnel.finishRestart(authorized: true, defaults: defaults)
+        XCTAssertEqual(defaults.integer(forKey: "funnel.restartCompleted"), 1)
+    }
+
+    func testTestRecordingOutcome() {
+        XCTAssertEqual(Funnel.TestOutcome(TrialResult(heardMic: true, heardMac: true)), .ok)
+        XCTAssertEqual(Funnel.TestOutcome(TrialResult(heardMic: false, heardMac: true)), .noMic)
+        XCTAssertEqual(Funnel.TestOutcome(TrialResult(heardMic: true, heardMac: false)), .noMac)
+        XCTAssertEqual(Funnel.TestOutcome(TrialResult(heardMic: false, heardMac: false)), .silent)
     }
 
     func testForgetClearsFunnel() {

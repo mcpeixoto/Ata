@@ -8,6 +8,7 @@ struct PhoneSettings: View {
     @AppStorage(Pref.recogniseVoices) private var recogniseVoices = true
     @AppStorage(Pref.keepAudio) private var keepAudio = true
     @AppStorage(Pref.shareUsage) private var shareUsage = true
+    @AppStorage(Pref.usageChoiceMade) private var usageChoiceMade = false
     @AppStorage(Pref.summarize) private var summarize = true
     @AppStorage(Pref.transcribeLive) private var transcribeLive = true
     @AppStorage(Pref.defaultCategory) private var defaultCategory = ""
@@ -56,6 +57,13 @@ struct PhoneSettings: View {
         case .signedOut, .notOnThisMac:
             return L("iCloud Drive is off for Ata. Turn this on to see where to switch it on.")
         }
+    }
+
+    /// Off until the question has been answered, because nothing is sent before
+    /// then. Moving the switch is an answer too.
+    private var sharesUsage: Binding<Bool> {
+        Binding(get: { shareUsage && (usageChoiceMade || Snapshots.rendering) },
+                set: { Metrics.choose($0) })
     }
 
     var body: some View {
@@ -167,7 +175,7 @@ struct PhoneSettings: View {
                 }
 
                 Section {
-                    Toggle("Share anonymous usage stats", isOn: $shareUsage)
+                    Toggle("Share anonymous usage stats", isOn: sharesUsage)
                 } footer: {
                     Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
                 }
