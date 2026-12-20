@@ -312,8 +312,23 @@ final class AppStore: ObservableObject {
             autoStarted = true
             startRecording(app: app)
         } else {
-            Notifier.shared.meetingDetected(app: app, atLimit: atFreeLimit)
+            Notifier.shared.meetingDetected(app: app, atLimit: atFreeLimit,
+                                            bundle: detector.activeBundle ?? "")
         }
+    }
+
+    /// "Never for this app", from the banner. A recording already running goes on.
+    func ignoreMeetingApp(bundle: String, name: String) {
+        guard !bundle.isEmpty else { return }
+        MeetingApps.ignore(bundle: bundle, name: name)
+        detector.forget()
+        detectedApp = nil
+        Notifier.shared.clear("detected")
+    }
+
+    func restoreMeetingApp(bundle: String) {
+        objectWillChange.send()
+        MeetingApps.restore(bundle: bundle)
     }
 
     private func meetingEnded() {

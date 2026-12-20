@@ -41,6 +41,7 @@ struct SettingsRecordingPane: View {
             .disabled(!autoDetect)
             Toggle("Stop on its own when the meeting ends", isOn: $autoStop)
                 .disabled(!autoDetect)
+            ignoredApps
             if autoDetect, !autoStart, !setup.notifications {
                 LabeledContent {
                     Button("Allow") { setup.requestNotifications() }
@@ -64,6 +65,22 @@ struct SettingsRecordingPane: View {
                 SettingsNote(L("Another app already uses that combination. Try a different one."), tone: .warning)
             } else {
                 SettingsNote(L("Starts or stops recording without going near the icon, from whatever app you are in."))
+            }
+        }
+    }
+
+    /// The way back from "Never for this app" in the meeting banner.
+    @ViewBuilder private var ignoredApps: some View {
+        let apps = MeetingApps.userIgnored().sorted {
+            $0.value.localizedCaseInsensitiveCompare($1.value) == .orderedAscending
+        }
+        if !apps.isEmpty {
+            SettingsNote(L("Ata never offers to record these apps:"))
+            ForEach(apps, id: \.key) { app in
+                LabeledContent(app.value) {
+                    Button("Remove") { store.restoreMeetingApp(bundle: app.key) }
+                        .accessibilityLabel(L("Remove %@", app.value))
+                }
             }
         }
     }

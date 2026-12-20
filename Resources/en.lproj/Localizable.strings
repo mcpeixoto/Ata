@@ -846,3 +846,8 @@
 "Transcribe during the meeting" = "Transcribe during the meeting";
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, so only the last minutes are left when you stop.";
+
+/* WP-0.3 — apps that are never a meeting */
+"Never for this app" = "Never for this app";
+"Ata never offers to record these apps:" = "Ata never offers to record these apps:";
+"Remove %@" = "Remove %@";
