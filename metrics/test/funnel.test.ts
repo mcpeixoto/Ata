@@ -76,7 +76,7 @@ describe("funnel and campaign", () => {
     ["funnel as a list", { ...ata, funnel: [1] }],
     ["too many funnel keys", {
       ...ata,
-      funnel: Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`event${i}`, 1])),
+      funnel: Object.fromEntries(Array.from({ length: 49 }, (_, i) => [`event${i}`, 1])),
     }],
     ["a campaign that is free text", { ...ata, campaign: "Miguel's campaign" }],
     ["a campaign longer than 32 characters", { ...ata, campaign: "a".repeat(33) }],

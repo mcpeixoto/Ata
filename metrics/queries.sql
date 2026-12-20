@@ -52,3 +52,35 @@ ORDER BY day DESC, platform, version, campaign,
   END,
   detail
 LIMIT 400;
+
+-- Ata by first-seen week, version, platform and campaign: installs, then how many
+-- finished setup, got a transcript, made an account, connected an AI app, had it ask.
+-- d7_alive and d7_recording are out of d7_eligible, the installs whose second week is over.
+-- Versions that predate onboardingDone show 0 onboarded.
+SELECT strftime('%Y-W%W', first_day) AS week, first_version AS version, platform, campaign,
+  COUNT(*) AS installs, SUM(onboarded) AS onboarded, SUM(first_transcript) AS first_transcript,
+  SUM(account) AS account, SUM(ai_connected) AS ai_connected, SUM(agent_called) AS agent_called,
+  SUM(first_day <= date('now', '-14 days')) AS d7_eligible,
+  SUM(d7_alive AND first_day <= date('now', '-14 days')) AS d7_alive,
+  SUM(d7_recording AND first_day <= date('now', '-14 days')) AS d7_recording
+FROM install_facts WHERE first_day >= date('now', '-56 days')
+GROUP BY week, first_version, platform, campaign ORDER BY week DESC, installs DESC;
+
+-- Landing visits and downloads per campaign, last 30 days.
+SELECT day, campaign,
+  SUM(CASE kind WHEN 'visit' THEN n ELSE 0 END) AS visits,
+  SUM(CASE kind WHEN 'download' THEN n ELSE 0 END) AS downloads
+FROM clicks WHERE day > date('now', '-30 days')
+GROUP BY day, campaign ORDER BY day DESC, downloads DESC;
+
+-- Where people stop in setup, last 30 days. Steps are numbered per version, -1 is no step reported.
+-- Ignore versions that predate onboardingDone.
+SELECT first_version AS version, platform, furthest_step, COUNT(*) AS installs
+FROM install_facts WHERE onboarded = 0 AND first_day >= date('now', '-30 days')
+GROUP BY first_version, platform, furthest_step ORDER BY first_version DESC, platform, furthest_step;
+
+-- Which AI apps get connected.
+SELECT substr(c.key, 13) AS client, COUNT(DISTINCT p.id) AS installs
+FROM pings p, json_each(p.funnel) c
+WHERE p.app = 'ata' AND c.key LIKE 'aiConnected.%' AND c.value > 0
+GROUP BY client ORDER BY installs DESC, client;
