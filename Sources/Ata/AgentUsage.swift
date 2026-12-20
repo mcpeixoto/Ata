@@ -25,8 +25,13 @@ enum AgentUsage {
     /// In the `--mcp` process, after each answer. Only answers that worked, and
     /// only while agents are let in. With sharing off the name is written with a
     /// zero, so the first connection is still known to be over if it comes back on.
-    static func observe(request: Data, response: Data, defaults: UserDefaults = Pref.d, file: URL = file) {
-        guard defaults.bool(forKey: Pref.agentAccess),
+    /// Set by Settings' "Test the connection", which is not an AI app.
+    static let selfTestFlag = "ATA_AGENT_SELF_TEST"
+
+    static func observe(request: Data, response: Data, defaults: UserDefaults = Pref.d, file: URL = file,
+                        environment: [String: String] = ProcessInfo.processInfo.environment) {
+        guard environment[selfTestFlag] == nil,
+              defaults.bool(forKey: Pref.agentAccess),
               let event = event(request: request, response: response) else { return }
         let amount = Metrics.isOn(defaults) ? 1 : 0
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

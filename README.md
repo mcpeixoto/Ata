@@ -14,7 +14,7 @@
 [![Downloads](https://img.shields.io/github/downloads/mcpeixoto/Ata/total?color=7c4dff)](https://github.com/mcpeixoto/Ata/releases)
 [![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mcpeixoto)
 
-### The open-source alternative to Otter, Granola and Fireflies — that never uploads your meeting.
+### The open-source alternative to Otter, Granola and Fireflies — transcribed on your Mac, with no bot in the call.
 
 **Ata** is a tiny menu bar app that records your meetings — Slack, Zoom, Meet, Teams, FaceTime,
 anything in the browser — and turns them into clean Markdown transcripts.
@@ -54,8 +54,9 @@ All of it on your Mac: Whisper for the words, Apple Intelligence for the summary
 
 - **Works with every meeting app.** It records your microphone and your Mac's own audio, so there's
   no bot joining the call and no per-app integration to break.
-- **Private, always.** Whisper runs on your GPU and the audio never leaves your Mac. No account,
-  and the only stats are an anonymous daily count you can turn off.
+- **Private by default.** Whisper runs on your Mac's GPU. Your audio is never sent to Ata's servers,
+  and it goes to your own iCloud only if you turn on sync. No account, and the only stats are an
+  anonymous daily count, sent only if you say yes.
 - **Nothing to set up.** Everything Ata needs ships inside the app, except a 1.1 GB Whisper model
   it downloads once.
 - **Notices the meeting for you.** When Zoom or Slack grabs the mic, Ata asks if it should record —
@@ -76,7 +77,7 @@ All of it on your Mac: Whisper for the words, Apple Intelligence for the summary
 | | Ata | Otter | Granola | Fireflies |
 |---|:---:|:---:|:---:|:---:|
 | Open source | ✅ Apache 2.0 | ❌ | ❌ | ❌ |
-| Transcribes on your Mac — audio never uploaded | ✅ | ❌ cloud | ❌ cloud | ❌ cloud |
+| Transcribes on your Mac | ✅ | ❌ cloud | ❌ cloud | ❌ cloud |
 | Works without an account | ✅ | ❌ | ❌ | ❌ |
 | Stores every meeting as plain files on your disk | ✅ | ❌ | ❌ | ❌ |
 

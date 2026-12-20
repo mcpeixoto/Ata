@@ -108,7 +108,8 @@ enum MeetingApps {
 
     static func ignore(bundle: String, name: String, in d: UserDefaults = .standard) {
         let app = owner(of: bundle)
-        guard !app.isEmpty else { return }
+        // A key like "com" would cover every app under it.
+        guard app.filter({ $0 == "." }).count >= 2 else { return }
         var apps = userIgnored(d)
         apps[app] = name.isEmpty ? app : name
         d.set(apps, forKey: Pref.ignoredMeetingApps)
@@ -122,9 +123,23 @@ enum MeetingApps {
 
     /// Electron and Chromium apps record from a helper, and not always the same
     /// one. The app is what the user said no to.
-    private static func owner(of bundle: String) -> String {
-        guard let helper = bundle.range(of: ".helper", options: .caseInsensitive) else { return bundle }
-        return String(bundle[..<helper.lowerBound])
+    /// Only a whole ".helper" component counts: "com.helpermedia.app" is an app
+    /// of its own, not a helper of "com".
+    static func owner(of bundle: String) -> String {
+        var from = bundle.startIndex
+        while let helper = bundle.range(of: ".helper", options: .caseInsensitive, range: from..<bundle.endIndex) {
+            guard helper.upperBound < bundle.endIndex else { return String(bundle[..<helper.lowerBound]) }
+            if ".-( ".contains(bundle[helper.upperBound]) { return String(bundle[..<helper.lowerBound]) }
+            from = helper.upperBound
+        }
+        return bundle
+    }
+
+    /// Saying no from a banner forgets the meeting on the microphone only when
+    /// it is that app's, and nothing is being recorded: a stale banner for
+    /// another app must not take the current meeting's auto-stop with it.
+    static func forgetsDetection(ignored bundle: String, activeBundle: String?, recording: Bool) -> Bool {
+        !recording && !bundle.isEmpty && activeBundle == bundle
     }
 }
 
