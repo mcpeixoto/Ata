@@ -37,7 +37,7 @@ struct SettingsView: View {
             Label("Transcription", systemImage: "waveform").tag(SettingsPane.transcription)
             Label("Storage", systemImage: "internaldrive").tag(SettingsPane.storage)
             Label("Ata Pro", systemImage: "sparkles").tag(SettingsPane.pro)
-            Label("Agent", systemImage: "link").tag(SettingsPane.agent)
+            Label("Connect AI", systemImage: "link").tag(SettingsPane.agent)
             Label("Advanced", systemImage: "slider.horizontal.3").tag(SettingsPane.advanced)
             Label("About", systemImage: "info.circle").tag(SettingsPane.about)
         }
