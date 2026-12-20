@@ -234,6 +234,10 @@ Layout:
     `Localizable.strings`, and CI runs again for nothing.
   - Before a build, stop if less than 3 GB is free, and delete `.build` afterwards. That day the
     disk got down to 2.1 GB.
+  - Merge only a PR whose last green CI run already contained the current `main`. If `main` has
+    moved since then, merge it in, push and wait for CI again. Otherwise two PRs that are green
+    on their own can break `main` together: #127 used `OnboardingView.width`, which #128 had just
+    removed, and `main` stopped compiling. CI does not run on a push to `main`, so nobody saw it.
 - **No feature ships untried.** Before a release, someone runs each new feature for real, with the
   built app, a real file and a real client, and quotes what it did. 4.2.0 went out on unit tests and
   screenshots alone, and nobody had connected it to Claude Desktop.
