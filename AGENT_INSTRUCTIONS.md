@@ -226,6 +226,18 @@ Layout:
 
 ## Rules specific to this repo
 
+- **Many agents at once** (learned on 2026-12-20, when eight agents ran in parallel):
+  - Each agent writes only in its own `scratchpad/<agent-id>/` and never deletes outside it. That
+    day one agent emptied the shared scratchpad and another overwrote someone else's script.
+  - Parallel work on the same files goes into one integration branch per phase, with a single PR.
+    Otherwise every merge to `main` puts the other PRs in conflict, usually in
+    `Localizable.strings`, and CI runs again for nothing.
+  - Before a build, stop if less than 3 GB is free, and delete `.build` afterwards. That day the
+    disk got down to 2.1 GB.
+- **No feature ships untried.** Before a release, someone runs each new feature for real, with the
+  built app, a real file and a real client, and quotes what it did. 4.2.0 went out on unit tests and
+  screenshots alone, and nobody had connected it to Claude Desktop.
+
 - **System audio permission** ("System Audio Recording Only") is read and requested through
   TCC SPI in `SystemAudio.swift`. Measured on macOS 26: a tap started before the user answers
   delivers nothing, and a grant only applies to a process started after it — hence ask-first and

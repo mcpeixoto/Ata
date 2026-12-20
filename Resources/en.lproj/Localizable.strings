@@ -624,7 +624,7 @@
 "The microphone is still in use." = "The microphone is still in use.";
 "The microphone went quiet. Ata is starting it again." = "The microphone went quiet. Ata is starting it again.";
 "Show transcript in Files" = "Show transcript in Files";
-/* Connect your agent */
+/* Connect AI */
 "Let AI agents on this Mac read your meetings" = "Let AI agents on this Mac read your meetings";
 "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move Ata to the Applications folder first. This path stops working if the app moves.";
