@@ -270,7 +270,6 @@
 "Also save the whole meeting as one MP3" = "Also save the whole meeting as one MP3";
 "Could not prepare the audio for sharing: %@" = "Could not prepare the audio for sharing: %@";
 "Audio (MP3)" = "Audio (MP3)";
-"Preparing the audio…" = "Preparing the audio…";
 "Audio and transcript" = "Audio and transcript";
 "Share" = "Share";
 "Drag the MP3 into another app" = "Drag the MP3 into another app";
@@ -499,7 +498,6 @@
 "Ata Pro" = "Ata Pro";
 "%d of %d free minutes left this month" = "%d of %d free minutes left this month";
 "Terms of Use" = "Terms of Use";
-"Privacy Policy" = "Privacy Policy";
 "Unavailable right now" = "Unavailable right now";
 "Restore Purchases" = "Restore Purchases";
 "The App Store could not confirm this purchase." = "The App Store could not confirm this purchase.";
@@ -956,3 +954,22 @@
 "AI apps on this Mac" = "AI apps on this Mac";
 "Ask Claude or ChatGPT about your meetings." = "Ask Claude or ChatGPT about your meetings.";
 "Sync to my Ata account" = "Sync to my Ata account";
+/* Damaged downloads */
+"The download arrived damaged. Try again." = "The download arrived damaged. Try again.";
+/* Capture hardening — system audio permission taken away while recording */
+"Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.";
+/* WP-0.3 — apps that are never a meeting */
+"Never for this app" = "Never for this app";
+"Ata never offers to record these apps:" = "Ata never offers to record these apps:";
+"Remove %@" = "Remove %@";
+
+/* WP-0.5, WP-0.7 — live transcription default, why a meeting is queued */
+"Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call." = "Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call.";
+"Waiting for your call to end." = "Waiting for your call to end.";
+"Checking this recording's audio first." = "Checking this recording's audio first.";
+"Waiting for the move to iCloud to finish." = "Waiting for the move to iCloud to finish.";
+"%@ is transcribing this meeting." = "%@ is transcribing this meeting.";
+"Waiting for the audio to arrive from iCloud." = "Waiting for the audio to arrive from iCloud.";
+"Waiting for another meeting to finish." = "Waiting for another meeting to finish.";
+/* iPhone: a transcription waiting for Ata to be opened */
+"Open Ata to transcribe this meeting." = "Open Ata to transcribe this meeting.";

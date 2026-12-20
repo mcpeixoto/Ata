@@ -313,8 +313,23 @@ final class AppStore: ObservableObject {
             autoStarted = true
             startRecording(app: app)
         } else {
-            Notifier.shared.meetingDetected(app: app, atLimit: atFreeLimit)
+            Notifier.shared.meetingDetected(app: app, atLimit: atFreeLimit,
+                                            bundle: detector.activeBundle ?? "")
         }
+    }
+
+    /// "Never for this app", from the banner. A recording already running goes on.
+    func ignoreMeetingApp(bundle: String, name: String) {
+        guard !bundle.isEmpty else { return }
+        MeetingApps.ignore(bundle: bundle, name: name)
+        detector.forget()
+        detectedApp = nil
+        Notifier.shared.clear("detected")
+    }
+
+    func restoreMeetingApp(bundle: String) {
+        objectWillChange.send()
+        MeetingApps.restore(bundle: bundle)
     }
 
     private func meetingEnded() {
@@ -466,11 +481,8 @@ final class AppStore: ObservableObject {
             // before the folder moves into the library, so the chunk finishes writing first.
             await store.liveTranscriber?.stop()
             store.liveTranscriber = nil
-            m.endedAt = stoppedAt
-            m.duration = duration
+            m = RecordingEnd.closed(m, duration: duration, endedAt: stoppedAt)
             if m.hasAudio { Metrics.recorded(seconds: duration) }
-            m.status = m.hasAudio ? .pending : .failed
-            if !m.hasAudio { m.error = L("Empty recording") }
             // Two numbers from two different places: samples counted, and the
             // clock. They disagree only when something converted the audio by
             // the wrong ratio, and nothing else in Ata would ever notice — the
@@ -507,9 +519,7 @@ final class AppStore: ObservableObject {
                 Library.save(filed)
                 return Library.publish(filed)
             }.value
-            if FreeQuota.countsWhenStopped(duration: m.duration, hasAudio: m.hasAudio) {
-                QuotaLedger.record(m.id, seconds: m.duration ?? 0)
-            }
+            RecordingEnd.count(m)
             store.updateQuota()
             store.reload()
             // Ready to listen to in seconds, long before the transcript is.
@@ -552,12 +562,10 @@ final class AppStore: ObservableObject {
         liveTranscriber = nil
         if phase == .recording, var m = current {
             let duration = await recorder.stop()
-            m.endedAt = Date()
-            m.duration = duration
-            m.status = .pending
-            Metrics.recorded(seconds: duration)
+            m = RecordingEnd.closed(m, duration: duration, endedAt: Date())
+            if m.hasAudio { Metrics.recorded(seconds: duration) }
             Library.save(m)
-            Library.publish(m)
+            RecordingEnd.count(Library.publish(m))
         }
         LocalEngine.terminateAll()
     }
@@ -946,6 +954,19 @@ final class AppStore: ObservableObject {
                          progress: setup.downloadProgress, error: setup.downloadError)
     }
 
+    /// The same for one meeting: the conditions `nextInQueue` and
+    /// `startTranscribing` hold it back for.
+    func queueReason(for m: Meeting) -> String? {
+        if let queueReason { return queueReason }
+        return QueueReason.text(QueueReason.Hold(
+            call: !TranscriptionLoad.mayStart(m, callActive: TranscriptionLoad.callActive, now: Date()),
+            repairing: repairingIDs.contains(m.id),
+            movingToICloud: CloudSync.shared.copying,
+            claimedBy: m.canClaim() ? nil : m.claim?.device.name,
+            audioInCloud: !m.isMine && !m.hasAudio,
+            behindAnother: transcribingID != nil && transcribingID != m.id))
+    }
+
     /// Writes the summaries owed from when Apple Intelligence was off, one at a
     /// time. Tried once per launch: one that fails keeps failing until something changes.
     func writeOwedSummaries() {
@@ -1052,6 +1073,26 @@ enum AudioRetention {
         case 90: return L("90 days")
         default: return L("7 days")
         }
+    }
+}
+
+/// How a finished recording is filed: the same whether the user pressed Stop or
+/// quit Ata. Quitting used to leave the minutes out of the free quota, and an
+/// empty recording in the queue.
+enum RecordingEnd {
+    static func closed(_ meeting: Meeting, duration: Double, endedAt: Date) -> Meeting {
+        var m = meeting
+        m.endedAt = endedAt
+        m.duration = duration
+        m.status = m.hasAudio ? .pending : .failed
+        if !m.hasAudio { m.error = L("Empty recording") }
+        return m
+    }
+
+    /// After the meeting is in the library, under the id it keeps.
+    static func count(_ m: Meeting) {
+        guard FreeQuota.countsWhenStopped(duration: m.duration, hasAudio: m.hasAudio) else { return }
+        QuotaLedger.record(m.id, seconds: m.duration ?? 0)
     }
 }
 

@@ -378,7 +378,7 @@ struct MeetingView: View {
     private func status(_ meeting: Meeting) -> some View {
         switch meeting.status {
         case .pending:
-            statusRow(meeting.error ?? store.queueReason ?? L("Waiting to be transcribed…"), progress: nil)
+            statusRow(meeting.error ?? store.queueReason(for: meeting) ?? L("Waiting to be transcribed…"), progress: nil)
         case .transcribing:
             #if os(macOS)
             if store.transcribingID == meeting.id {

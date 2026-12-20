@@ -1,0 +1,5 @@
+# cp .dev.vars.example .dev.vars, then fill in. .dev.vars is never committed.
+SMTP_PASSWORD="<smtp password, or leave empty: no email is sent>"
+APPLE_PRIVATE_KEY="<contents of the .p8, or leave empty: no refresh token is kept>"
+CODE_PEPPER="<openssl rand -hex 32>"
+DATA_KEY="<openssl rand -base64 32>"

@@ -61,6 +61,10 @@ fi
 if [[ "$REVIEW" == 1 ]]; then
   ARGS+=(--connect-ai)
 fi
+# ATA_SNAPSHOT_IGNORED_APPS='{"com.example.radio" = "Radio";}' shows the ignored
+# apps in Settings → Recording. Empty by default, so your own list never shows.
+IGNORED_APPS="${ATA_SNAPSHOT_IGNORED_APPS:-}"
+[[ -n "$IGNORED_APPS" ]] || IGNORED_APPS="{}"
 open -n -W build/Ata.app \
   --env ATA_MEETINGS_DIR="$FIXTURES" \
   --env ATA_SUPPORT_DIR="$FIXTURES/support" \
@@ -69,7 +73,7 @@ open -n -W build/Ata.app \
   -AppleLanguages "($LANGUAGE)" -AppleLocale "$LOCALE" \
   -myName Alex -language auto -engine local -dockIcon NO -menuBarIcon YES \
   -summarize YES -keepAudio YES -compressAudio YES -audioRetentionDays 90 \
-  -categoryFilter "" -autoDetect YES -autoStart NO -autoStop YES -autoUpdate YES -onboarded YES -recogniseVoices YES \
+  -ignoredMeetingApps "$IGNORED_APPS" -categoryFilter "" -autoDetect YES -autoStart NO -autoStop YES -autoUpdate YES -onboarded YES -recogniseVoices YES \
   -agentAccess YES
 kill "$WATCHDOG" 2>/dev/null || true
 cat "$LOG"

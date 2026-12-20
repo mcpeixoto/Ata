@@ -91,11 +91,30 @@ enum Paths {
     static var hasVADModel: Bool { fileSize(vadModel) > 100_000 }
 }
 
+/// Whether transcribing during the meeting starts switched on. Whisper Large
+/// beside a call needs the memory; the iPhone uses Apple's engine.
+enum LiveDefault {
+    static let minimumBytes: UInt64 = 16 * 1024 * 1024 * 1024
+
+    static func isOn(physicalMemory: UInt64, isMac: Bool) -> Bool {
+        !isMac || physicalMemory >= minimumBytes
+    }
+
+    static var isMac: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+}
+
 enum Pref {
     static let language = "language"         // "auto" | "pt" | "en" | …
     static let autoDetect = "autoDetect"     // detect meetings
     static let autoStart = "autoStart"       // record on detection (otherwise ask)
     static let autoStop = "autoStop"         // stop when the meeting ends
+    static let ignoredMeetingApps = "ignoredMeetingApps" // [bundle identifier: name] the user said are never meetings
     static let keepAudio = "keepAudio"       // keep the audio after transcribing
     static let compressAudio = "compressAudio" // re-encode kept audio to m4a
     static let saveMP3 = "saveMP3"           // also keep both tracks mixed into meeting.mp3
@@ -172,8 +191,10 @@ enum Pref {
         ("fr", "Français"), ("de", "Deutsch"), ("it", "Italiano"),
     ]
 
-    static func registerDefaults() {
-        UserDefaults.standard.register(defaults: platformDefaults.merging([
+    /// Only fills in what the user never chose: a switch they set stays as they set it.
+    static func registerDefaults(_ defaults: UserDefaults = .standard,
+                                 physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory) {
+        defaults.register(defaults: platformDefaults.merging([
             language: "auto",
             autoDetect: true,
             autoStart: false,
@@ -200,7 +221,8 @@ enum Pref {
             cloudScope: CloudScope.all,
             // On: the final pass only has the tail left. Off, or a machine too
             // hot or too low on battery to do it, the final pass does it all.
-            transcribeLive: true,
+            // Off on a Mac with little memory; see `LiveDefault`.
+            transcribeLive: LiveDefault.isOn(physicalMemory: physicalMemory, isMac: LiveDefault.isMac),
         ]) { platform, _ in platform })
     }
 
