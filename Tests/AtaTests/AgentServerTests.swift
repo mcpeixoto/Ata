@@ -108,6 +108,92 @@ final class AgentServerTests: XCTestCase {
         }
     }
 
+    func testInitializeDeclaresPrompts() throws {
+        let result = try result(of: rpc(method: "initialize", params: ["protocolVersion": "2025-06-18"]))
+        let caps = try XCTUnwrap(result["capabilities"] as? [String: Any])
+        XCTAssertNotNil(caps["prompts"] as? [String: Any])
+        XCTAssertNotNil(caps["tools"] as? [String: Any])
+    }
+
+    func testPromptsListReturnsThreePromptsWithArguments() throws {
+        let result = try result(of: rpc(method: "prompts/list"))
+        XCTAssertNil(result["nextCursor"])
+        let prompts = try XCTUnwrap(result["prompts"] as? [[String: Any]])
+        XCTAssertEqual(prompts.map { $0["name"] as? String },
+                       ["daily_brief", "prepare_for_meeting", "open_action_items"])
+        for prompt in prompts {
+            XCTAssertFalse((prompt["title"] as? String ?? "").isEmpty)
+            XCTAssertFalse((prompt["description"] as? String ?? "").isEmpty)
+        }
+        let arguments = prompts.map { $0["arguments"] as? [[String: Any]] }
+        XCTAssertEqual(arguments[0]?.count, 0)
+        XCTAssertEqual(arguments[1]?.count, 1)
+        XCTAssertEqual(arguments[1]?.first?["name"] as? String, "topic")
+        XCTAssertEqual(arguments[1]?.first?["required"] as? Bool, true)
+        XCTAssertEqual(arguments[2]?.count, 1)
+        XCTAssertEqual(arguments[2]?.first?["name"] as? String, "days")
+        XCTAssertEqual(arguments[2]?.first?["required"] as? Bool, false)
+    }
+
+    func testPromptsGetFillsTheTopic() throws {
+        let text = try promptText("prepare_for_meeting", ["topic": " Rita Almeida "])
+        XCTAssertTrue(text.hasPrefix("I have a meeting about: Rita Almeida. Use the Ata tools."), text)
+        XCTAssertTrue(try promptText("daily_brief").contains("Call list_meetings"))
+    }
+
+    func testPromptsGetDefaultsAndClampsDays() throws {
+        for (typed, days) in [(nil, 7), ("", 7), ("14", 14), ("500", 90), ("0", 1), ("-3", 1)] as [(String?, Int)] {
+            let text = try promptText("open_action_items", typed.map { ["days": $0] })
+            XCTAssertTrue(text.contains("set to \(days) days ago"), text)
+        }
+    }
+
+    func testPromptsGetRejectsAnUnknownNameAndAMissingTopic() throws {
+        let bad: [[String: Any]] = [
+            [:],
+            ["name": "nope"],
+            ["name": "prepare_for_meeting"],
+            ["name": "prepare_for_meeting", "arguments": ["topic": "  "]],
+            ["name": "prepare_for_meeting", "arguments": ["topic": 3]],
+            ["name": "prepare_for_meeting", "arguments": ["Rita"]],
+            ["name": "open_action_items", "arguments": ["days": "a week"]],
+            ["name": "open_action_items", "arguments": ["days": "1.5"]],
+        ]
+        for params in bad {
+            let (code, message) = try errorCode(of: rpc(method: "prompts/get", params: params))
+            XCTAssertEqual(code, -32602, "\(params)")
+            XCTAssertEqual(message, "Invalid params", "\(params)")
+        }
+        XCTAssertEqual(try errorCode(of: rpc(method: "prompts/get")).0, -32602)
+    }
+
+    func testPromptsWorkWithAgentAccessOff() throws {
+        UserDefaults.standard.set(false, forKey: Pref.agentAccess)
+        let listed = try result(of: rpc(method: "prompts/list"))
+        XCTAssertEqual((listed["prompts"] as? [[String: Any]])?.count, 3)
+        XCTAssertFalse(try promptText("daily_brief").isEmpty)
+    }
+
+    func testPromptsGetIsOneLine() throws {
+        let request = rpc(method: "prompts/get",
+                          params: ["name": "prepare_for_meeting", "arguments": ["topic": "Budget\nreview"]])
+        let response = try XCTUnwrap(AgentMCP.respond(to: request))
+        XCTAssertFalse(response.contains(0x0A))
+    }
+
+    private func promptText(_ name: String, _ arguments: [String: String]? = nil) throws -> String {
+        var params: [String: Any] = ["name": name]
+        if let arguments { params["arguments"] = arguments }
+        let result = try result(of: rpc(method: "prompts/get", params: params))
+        XCTAssertFalse((result["description"] as? String ?? "").isEmpty)
+        let messages = try XCTUnwrap(result["messages"] as? [[String: Any]])
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertEqual(messages.first?["role"] as? String, "user")
+        let content = try XCTUnwrap(messages.first?["content"] as? [String: Any])
+        XCTAssertEqual(content["type"] as? String, "text")
+        return try XCTUnwrap(content["text"] as? String)
+    }
+
     func testToolsStayEnglishWhenTheLocaleWouldBePortuguese() throws {
         // Bundle.main reads AppleLanguages at process launch. This suite has no
         // way to relaunch in Portuguese, so the strings the server sends must
@@ -128,7 +214,7 @@ final class AgentServerTests: XCTestCase {
         }
 
         UserDefaults.standard.set(false, forKey: Pref.agentAccess)
-        let sentence = "Agent access is off. Turn it on in Ata's Settings, under Connect your agent."
+        let sentence = "Agent access is off. Turn it on in Ata's Settings, under Connect AI."
         let (text, isError, _) = try callTool("list_meetings")
         XCTAssertTrue(isError)
         XCTAssertEqual(text, sentence)
@@ -165,7 +251,7 @@ final class AgentServerTests: XCTestCase {
         let initialized = try result(of: rpc(method: "initialize", params: ["protocolVersion": "2025-06-18"]))
         XCTAssertEqual(initialized["protocolVersion"] as? String, "2025-06-18")
 
-        let sentence = "Agent access is off. Turn it on in Ata's Settings, under Connect your agent."
+        let sentence = "Agent access is off. Turn it on in Ata's Settings, under Connect AI."
         for name in ["list_meetings", "get_meeting", "search_meetings", "list_people"] {
             var args: [String: Any] = [:]
             if name == "get_meeting" { args["id"] = "agent-mid" }
@@ -547,7 +633,21 @@ final class AgentServerTests: XCTestCase {
         XCTAssertTrue(json.contains("\"command\": \"\(path)\""))
         XCTAssertTrue(json.contains("[\"--mcp\"]"))
         XCTAssertEqual(AgentConfiguration.claudeCode(executable: path),
-                       "claude mcp add ata -- \"\(path)\" --mcp")
+                       "claude mcp add --scope user ata -- \"\(path)\" --mcp")
+    }
+
+    /// `--mcp` can be running when the Mac changes time zone, and must not keep the old one.
+    func testTimesFollowTheMacWhenItsTimeZoneChanges() throws {
+        let saved = ProcessInfo.processInfo.environment["TZ"]
+        defer {
+            if let saved { setenv("TZ", saved, 1) } else { unsetenv("TZ") }
+            NSTimeZone.resetSystemTimeZone()
+        }
+        for (zone, stamp) in [("Asia/Tokyo", "2025-06-01 21:00"), ("America/New_York", "2025-06-01 08:00")] {
+            setenv("TZ", zone, 1)
+            XCTAssertTrue(try callTool("list_meetings").text.contains(stamp), zone)
+            XCTAssertTrue(try callTool("get_meeting", ["id": "agent-mid"]).text.contains(stamp), zone)
+        }
     }
 
     // MARK: Fixtures

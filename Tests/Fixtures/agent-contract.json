@@ -1,0 +1,1153 @@
+{
+  "calls" : [
+    {
+      "arguments" : {
+
+      },
+      "is_error" : false,
+      "name" : "list everything",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary\nc-old — Standup — 2024-06-03 09:15 — — — — — No transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : 1
+      },
+      "is_error" : false,
+      "name" : "list one",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : 1000
+      },
+      "is_error" : false,
+      "name" : "a limit over the maximum",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary\nc-old — Standup — 2024-06-03 09:15 — — — — — No transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : 0
+      },
+      "is_error" : false,
+      "name" : "a limit of zero",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings yet",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : -3
+      },
+      "is_error" : false,
+      "name" : "a negative limit",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings yet",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : "x"
+      },
+      "is_error" : true,
+      "name" : "a limit that is text",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The limit has to be a whole number.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : 1.5
+      },
+      "is_error" : true,
+      "name" : "a limit with a fraction",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The limit has to be a whole number.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : true
+      },
+      "is_error" : true,
+      "name" : "a limit that is true",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The limit has to be a whole number.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : null
+      },
+      "is_error" : true,
+      "name" : "a null limit",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The limit has to be a whole number.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-06-01T12:00:00Z"
+      },
+      "is_error" : false,
+      "name" : "after a time",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-06-01T12:00:01Z"
+      },
+      "is_error" : false,
+      "name" : "after a time just past it",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-06-01T13:00:00+01:00"
+      },
+      "is_error" : false,
+      "name" : "after a time with an offset",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "before" : "2025-06-01T12:00:00Z"
+      },
+      "is_error" : false,
+      "name" : "before a time",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary\nc-old — Standup — 2024-06-03 09:15 — — — — — No transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "before" : "2025-06-01"
+      },
+      "is_error" : false,
+      "name" : "before a day includes the day",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary\nc-old — Standup — 2024-06-03 09:15 — — — — — No transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-03-01",
+        "before" : "2025-06-30"
+      },
+      "is_error" : false,
+      "name" : "after and before",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-06-01T23:00:00"
+      },
+      "is_error" : false,
+      "name" : "a time without a zone counts as its day",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : "2025-13-01"
+      },
+      "is_error" : true,
+      "name" : "a date that does not exist",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That date has to be ISO 8601.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "before" : "yesterday"
+      },
+      "is_error" : true,
+      "name" : "a date in words",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That date has to be ISO 8601.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : 20250601
+      },
+      "is_error" : true,
+      "name" : "a date that is a number",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That date has to be ISO 8601.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "after" : ""
+      },
+      "is_error" : false,
+      "name" : "an empty date",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary\nc-old — Standup — 2024-06-03 09:15 — — — — — No transcript — No summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "orçamento"
+      },
+      "is_error" : false,
+      "name" : "a list with an accent",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "orca"
+      },
+      "is_error" : false,
+      "name" : "a list with part of a word",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary\nc-long — Workshop — 2025-03-03 14:00 — 140 min — Alex — Transcript — Summary",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "orçamento dinossauro"
+      },
+      "is_error" : false,
+      "name" : "a list with a word missing",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings yet",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : 5
+      },
+      "is_error" : true,
+      "name" : "a list query that is a number",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which words to search for.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid"
+      },
+      "is_error" : false,
+      "name" : "the whole meeting",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Budget review\n\n2025-06-01 13:00\nDuration: 10 min\nParticipants: Alex, Rita Almeida\n\n## Summary\n\nWe agreed the next steps.\n\n## Notes\n\nLembrar de enviar a ata.\n\n## Moments you marked\n\n- [00:10] Rita Almeida: O orçamento ficou aprovado — check the budget\n\n## Transcript\n[00:00] Alex: Hello from me\n[00:10] Rita Almeida: O orçamento ficou aprovado",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid",
+        "transcript" : false
+      },
+      "is_error" : false,
+      "name" : "a meeting without its transcript",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Budget review\n\n2025-06-01 13:00\nDuration: 10 min\nParticipants: Alex, Rita Almeida\n\n## Summary\n\nWe agreed the next steps.\n\n## Notes\n\nLembrar de enviar a ata.\n\n## Moments you marked\n\n- [00:10] Rita Almeida: O orçamento ficou aprovado — check the budget",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : " c-mid\n"
+      },
+      "is_error" : false,
+      "name" : "an id with spaces around it",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Budget review\n\n2025-06-01 13:00\nDuration: 10 min\nParticipants: Alex, Rita Almeida\n\n## Summary\n\nWe agreed the next steps.\n\n## Notes\n\nLembrar de enviar a ata.\n\n## Moments you marked\n\n- [00:10] Rita Almeida: O orçamento ficou aprovado — check the budget\n\n## Transcript\n[00:00] Alex: Hello from me\n[00:10] Rita Almeida: O orçamento ficou aprovado",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-new Reunião às 10h"
+      },
+      "is_error" : false,
+      "name" : "over an hour, unnamed voices, no summary",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Planning — Q3\n\n2025-07-10 10:30\nDuration: 91 min\nParticipants: Alex, Rita Almeida, álvaro, Voice 9\n\n## Moments you marked\n\n- [00:01] Alex: Bom dia a todos. Começamos? — olá\n- [1:02:06] álvaro: Then we ship it on Friday.\n\n## Transcript\n[00:00] Alex: Bom dia a todos. Começamos?\n[01:05] Rita Almeida: Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, disse a cliente ontem.\n[1:02:05] álvaro: Then we ship it on Friday.\n[1:02:20] Voice 9: Segunda vez: orçamento.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-old"
+      },
+      "is_error" : false,
+      "name" : "a meeting with only notes",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Standup\n\n2024-06-03 09:15\n\n## Notes\n\nComprar zircónio.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-long"
+      },
+      "is_error" : false,
+      "name" : "a transcript over the limit",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text_bytes" : 196906,
+      "text_sha256" : "0faf4ea81761b6603133038de939f6777f37b5f21930295364f1d28b9ab657e9",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "nope"
+      },
+      "is_error" : true,
+      "name" : "an id that does not exist",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meeting with that id.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+
+      },
+      "is_error" : true,
+      "name" : "no id",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which meeting.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "  "
+      },
+      "is_error" : true,
+      "name" : "a blank id",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which meeting.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : 5
+      },
+      "is_error" : true,
+      "name" : "an id that is a number",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which meeting.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid",
+        "transcript" : "yes"
+      },
+      "is_error" : true,
+      "name" : "transcript as text",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That value has to be true or false.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "query" : "ORCAMENTO"
+      },
+      "is_error" : false,
+      "name" : "a search in capitals without accents",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30\n- [01:05] Rita Almeida: Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fe…\n- [1:02:20] Voice 9: Segunda vez: orçamento.\n\nc-mid — Budget review — 2025-06-01 13:00\n- [00:10] Rita Almeida: O orçamento ficou aprovado\n\nc-long — Workshop — 2025-03-03 14:00\n- [00:00] Alex: Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. …\n- [00:40] Alex: Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. …\n- [01:20] Alex: Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. …",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "aprov"
+      },
+      "is_error" : false,
+      "name" : "a search for part of a word",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-mid — Budget review — 2025-06-01 13:00\n- [00:10] Rita Almeida: O orçamento ficou aprovado",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "next, budget!"
+      },
+      "is_error" : false,
+      "name" : "two words, both there",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-mid — Budget review — 2025-06-01 13:00\n- We agreed the next steps.\n- Budget review",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "orçamento dinossauro"
+      },
+      "is_error" : false,
+      "name" : "two words, one missing",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings match.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "zirconio"
+      },
+      "is_error" : false,
+      "name" : "a search in the notes",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-old — Standup — 2024-06-03 09:15\n- Comprar zircónio.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "standup"
+      },
+      "is_error" : false,
+      "name" : "a search in a title",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-old — Standup — 2024-06-03 09:15\n- Standup",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : 1,
+        "query" : "orçamento"
+      },
+      "is_error" : false,
+      "name" : "a search with a limit",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30\n- [01:05] Rita Almeida: Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fe…\n- [1:02:20] Voice 9: Segunda vez: orçamento.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : "1",
+        "query" : "orçamento"
+      },
+      "is_error" : true,
+      "name" : "a search limit that is text",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The limit has to be a whole number.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : ""
+      },
+      "is_error" : true,
+      "name" : "an empty search",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which words to search for.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "…!?"
+      },
+      "is_error" : true,
+      "name" : "a search for punctuation",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which words to search for.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+
+      },
+      "is_error" : true,
+      "name" : "no search words",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Say which words to search for.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+        "query" : "dinossauro"
+      },
+      "is_error" : false,
+      "name" : "a search that finds nothing",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings match.",
+      "tool" : "search_meetings"
+    },
+    {
+      "arguments" : {
+
+      },
+      "is_error" : false,
+      "name" : "people",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "álvaro — 1 meeting, latest 2025-07-10 10:30\nRita Almeida — 2 meetings, latest 2025-07-10 10:30",
+      "tool" : "list_people"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid"
+      },
+      "is_error" : true,
+      "name" : "a tool that does not exist",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "Ata has no tool by that name.",
+      "tool" : "delete_meeting"
+    }
+  ],
+  "meetings" : [
+    {
+      "cloud" : {
+        "app" : null,
+        "category" : null,
+        "duration_s" : null,
+        "has_transcript" : false,
+        "id" : "c-old",
+        "moments" : [
+
+        ],
+        "notes" : "Comprar zircónio.\n",
+        "participants" : [
+
+        ],
+        "schema_version" : 1,
+        "started_at" : "2024-06-03T08:15:00Z",
+        "started_local" : "2024-06-03 09:15",
+        "summary" : "",
+        "title" : "Standup",
+        "transcript" : [
+
+        ],
+        "updated_at" : "2026-12-20T10:00:00.000Z"
+      },
+      "local" : {
+        "duration_s" : null,
+        "id" : "c-old",
+        "notes" : "Comprar zircónio.\n",
+        "started_at" : "2024-06-03T08:15:00Z",
+        "title" : "Standup"
+      }
+    },
+    {
+      "cloud" : {
+        "app" : "Zoom",
+        "category" : "work",
+        "duration_s" : 600,
+        "has_transcript" : true,
+        "id" : "c-mid",
+        "moments" : [
+          {
+            "line" : "Rita Almeida: O orçamento ficou aprovado",
+            "note" : "check the budget",
+            "t" : "00:10"
+          }
+        ],
+        "notes" : "Lembrar de enviar a ata.",
+        "participants" : [
+          "Alex",
+          "Rita Almeida"
+        ],
+        "schema_version" : 1,
+        "started_at" : "2025-06-01T12:00:00Z",
+        "started_local" : "2025-06-01 13:00",
+        "summary" : "We agreed the next steps.",
+        "title" : "Budget review",
+        "transcript" : [
+          {
+            "speaker" : "Alex",
+            "t" : "00:00",
+            "text" : "Hello from me"
+          },
+          {
+            "speaker" : "Rita Almeida",
+            "t" : "00:10",
+            "text" : "O orçamento ficou aprovado"
+          }
+        ],
+        "updated_at" : "2026-12-20T10:00:00.000Z"
+      },
+      "local" : {
+        "bookmarks" : [
+          {
+            "ms" : 10000,
+            "note" : "check the budget"
+          }
+        ],
+        "duration_s" : 600,
+        "id" : "c-mid",
+        "markdown" : true,
+        "notes" : "Lembrar de enviar a ata.",
+        "segments" : [
+          {
+            "end" : 2000,
+            "speaker" : "me",
+            "start" : 0,
+            "text" : "Hello from me"
+          },
+          {
+            "end" : 12000,
+            "speaker" : "S1",
+            "start" : 10000,
+            "text" : "O orçamento ficou aprovado"
+          }
+        ],
+        "speakers" : [
+          {
+            "label" : "S1",
+            "voice_id" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+          }
+        ],
+        "started_at" : "2025-06-01T12:00:00Z",
+        "summary" : "We agreed the next steps.",
+        "title" : "Budget review"
+      }
+    },
+    {
+      "cloud" : {
+        "app" : "Teams",
+        "category" : null,
+        "duration_s" : 5430,
+        "has_transcript" : true,
+        "id" : "c-new Reunião às 10h",
+        "moments" : [
+          {
+            "line" : "Alex: Bom dia a todos. Começamos?",
+            "note" : "olá",
+            "t" : "00:01"
+          },
+          {
+            "line" : "álvaro: Then we ship it on Friday.",
+            "note" : null,
+            "t" : "1:02:06"
+          }
+        ],
+        "notes" : "",
+        "participants" : [
+          "Alex",
+          "Rita Almeida",
+          "álvaro",
+          "Voice 9"
+        ],
+        "schema_version" : 1,
+        "started_at" : "2025-07-10T09:30:00Z",
+        "started_local" : "2025-07-10 10:30",
+        "summary" : "",
+        "title" : "Planning — Q3",
+        "transcript" : [
+          {
+            "speaker" : "Alex",
+            "t" : "00:00",
+            "text" : "Bom dia a todos. Começamos?"
+          },
+          {
+            "speaker" : "Rita Almeida",
+            "t" : "01:05",
+            "text" : "Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, disse a cliente ontem."
+          },
+          {
+            "speaker" : "álvaro",
+            "t" : "1:02:05",
+            "text" : "Then we ship it on Friday."
+          },
+          {
+            "speaker" : "Voice 9",
+            "t" : "1:02:20",
+            "text" : "Segunda vez: orçamento."
+          }
+        ],
+        "updated_at" : "2026-12-20T10:00:00.000Z"
+      },
+      "local" : {
+        "bookmarks" : [
+          {
+            "ms" : 3726000,
+            "note" : null
+          },
+          {
+            "ms" : 1000,
+            "note" : " olá "
+          }
+        ],
+        "duration_s" : 5430,
+        "id" : "c-new Reunião às 10h",
+        "notes" : null,
+        "segments" : [
+          {
+            "end" : 3000,
+            "speaker" : "me",
+            "start" : 0,
+            "text" : "Bom dia a todos."
+          },
+          {
+            "end" : 6000,
+            "speaker" : "me",
+            "start" : 3500,
+            "text" : "Começamos?"
+          },
+          {
+            "end" : 70000,
+            "speaker" : "S1",
+            "start" : 65000,
+            "text" : "Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, disse a cliente ontem."
+          },
+          {
+            "end" : 3730000,
+            "speaker" : "S2",
+            "start" : 3725000,
+            "text" : "Then we ship it on Friday."
+          },
+          {
+            "end" : 3745000,
+            "speaker" : "S3",
+            "start" : 3740000,
+            "text" : "Segunda vez: orçamento."
+          }
+        ],
+        "speakers" : [
+          {
+            "label" : "S1",
+            "voice_id" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+          },
+          {
+            "label" : "S2",
+            "voice_id" : "BBBBBBBB-CCCC-DDDD-EEEE-FFFFFFFFFFFF"
+          },
+          {
+            "label" : "S3",
+            "voice_id" : "CCCCCCCC-DDDD-EEEE-FFFF-AAAAAAAAAAAA"
+          }
+        ],
+        "started_at" : "2025-07-10T09:30:00Z",
+        "summary" : null,
+        "title" : "Planning — Q3"
+      }
+    },
+    {
+      "cloud" : {
+        "app" : null,
+        "category" : null,
+        "duration_s" : 8400,
+        "has_transcript" : true,
+        "id" : "c-long",
+        "moments" : [
+
+        ],
+        "notes" : "",
+        "participants" : [
+          "Alex"
+        ],
+        "repeat" : {
+          "count" : 200,
+          "every_ms" : 40000,
+          "speaker" : "Alex",
+          "text" : "Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário."
+        },
+        "schema_version" : 1,
+        "started_at" : "2025-03-03T14:00:00Z",
+        "started_local" : "2025-03-03 14:00",
+        "summary" : "Um dia inteiro.",
+        "title" : "Workshop",
+        "transcript" : [
+
+        ],
+        "updated_at" : "2026-12-20T10:00:00.000Z"
+      },
+      "local" : {
+        "duration_s" : 8400,
+        "id" : "c-long",
+        "notes" : null,
+        "repeat" : {
+          "count" : 200,
+          "every_ms" : 40000,
+          "lasts_ms" : 30000,
+          "speaker" : "me",
+          "text" : "Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário. Falámos do orçamento 👩‍💻 e do calendário."
+        },
+        "segments" : [
+
+        ],
+        "speakers" : [
+
+        ],
+        "started_at" : "2025-03-03T14:00:00Z",
+        "summary" : "Um dia inteiro.",
+        "title" : "Workshop"
+      }
+    }
+  ],
+  "my_name" : "Alex",
+  "people_cloud" : [
+    {
+      "last_seen_local" : "2025-07-10 10:30",
+      "meetings" : 1,
+      "name" : "álvaro"
+    },
+    {
+      "last_seen_local" : "2025-07-10 10:30",
+      "meetings" : 2,
+      "name" : "Rita Almeida"
+    }
+  ],
+  "prompt_calls" : [
+    {
+      "arguments" : {
+
+      },
+      "name" : "the daily brief",
+      "prompt" : "daily_brief",
+      "text" : "Use the Ata tools. Call list_meetings with `after` set to yesterday's date. For each meeting, call get_meeting with transcript false and read the summary and notes. Then write: 1) one line per meeting with its time and people, 2) decisions made, 3) action items with who owns each, 4) anything I should follow up on today. If a meeting has no summary, read its transcript instead. Say so if there were no meetings."
+    },
+    {
+      "arguments" : {
+        "topic" : "Rita & the budget"
+      },
+      "name" : "preparing for a person",
+      "prompt" : "prepare_for_meeting",
+      "text" : "I have a meeting about: Rita & the budget. Use the Ata tools. Call search_meetings with that query, and list_people to check the name. Read the three most recent matching meetings with get_meeting. Then tell me: what we last discussed, what was decided, what each side promised and whether it was done, and three questions I should ask. Quote the meeting title and date for each point."
+    },
+    {
+      "arguments" : {
+
+      },
+      "error_code" : -32602,
+      "name" : "preparing for nothing",
+      "prompt" : "prepare_for_meeting"
+    },
+    {
+      "arguments" : {
+        "topic" : "  "
+      },
+      "error_code" : -32602,
+      "name" : "preparing for a blank topic",
+      "prompt" : "prepare_for_meeting"
+    },
+    {
+      "arguments" : {
+
+      },
+      "name" : "open action items",
+      "prompt" : "open_action_items",
+      "text" : "Use the Ata tools. Call list_meetings with `after` set to 7 days ago, then get_meeting (transcript false) for each. Collect every action item from the summaries and notes. Group them by owner, oldest first, with the meeting title and date. Mark an item as done only if a later meeting says so."
+    },
+    {
+      "arguments" : {
+        "days" : "30"
+      },
+      "name" : "open action items in 30 days",
+      "prompt" : "open_action_items",
+      "text" : "Use the Ata tools. Call list_meetings with `after` set to 30 days ago, then get_meeting (transcript false) for each. Collect every action item from the summaries and notes. Group them by owner, oldest first, with the meeting title and date. Mark an item as done only if a later meeting says so."
+    },
+    {
+      "arguments" : {
+        "days" : "500"
+      },
+      "name" : "too many days",
+      "prompt" : "open_action_items",
+      "text" : "Use the Ata tools. Call list_meetings with `after` set to 90 days ago, then get_meeting (transcript false) for each. Collect every action item from the summaries and notes. Group them by owner, oldest first, with the meeting title and date. Mark an item as done only if a later meeting says so."
+    },
+    {
+      "arguments" : {
+        "days" : "0"
+      },
+      "name" : "too few days",
+      "prompt" : "open_action_items",
+      "text" : "Use the Ata tools. Call list_meetings with `after` set to 1 days ago, then get_meeting (transcript false) for each. Collect every action item from the summaries and notes. Group them by owner, oldest first, with the meeting title and date. Mark an item as done only if a later meeting says so."
+    },
+    {
+      "arguments" : {
+        "days" : "soon"
+      },
+      "error_code" : -32602,
+      "name" : "days in words",
+      "prompt" : "open_action_items"
+    },
+    {
+      "arguments" : {
+
+      },
+      "error_code" : -32602,
+      "name" : "a prompt that does not exist",
+      "prompt" : "nothing"
+    }
+  ],
+  "prompts" : [
+    {
+      "arguments" : [
+
+      ],
+      "description" : "What happened in yesterday's and today's meetings, and what is open.",
+      "name" : "daily_brief",
+      "title" : "Daily brief"
+    },
+    {
+      "arguments" : [
+        {
+          "description" : "A person's name or a topic",
+          "name" : "topic",
+          "required" : true
+        }
+      ],
+      "description" : "Everything past meetings say about a person or a topic.",
+      "name" : "prepare_for_meeting",
+      "title" : "Prepare for a meeting"
+    },
+    {
+      "arguments" : [
+        {
+          "description" : "How many days back, 1 to 90. Default 7.",
+          "name" : "days",
+          "required" : false
+        }
+      ],
+      "description" : "Action items from recent meetings that nobody closed.",
+      "name" : "open_action_items",
+      "title" : "Open action items"
+    }
+  ],
+  "time_zone" : "Europe/Lisbon",
+  "tools" : [
+    {
+      "inputSchema" : {
+        "properties" : {
+          "after" : {
+            "type" : "string"
+          },
+          "before" : {
+            "type" : "string"
+          },
+          "limit" : {
+            "type" : "integer"
+          },
+          "query" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "name" : "list_meetings"
+    },
+    {
+      "inputSchema" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "transcript" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "id"
+        ],
+        "type" : "object"
+      },
+      "name" : "get_meeting"
+    },
+    {
+      "inputSchema" : {
+        "properties" : {
+          "limit" : {
+            "type" : "integer"
+          },
+          "query" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "query"
+        ],
+        "type" : "object"
+      },
+      "name" : "search_meetings"
+    },
+    {
+      "inputSchema" : {
+        "properties" : {
+
+        },
+        "type" : "object"
+      },
+      "name" : "list_people"
+    }
+  ],
+  "version" : 1,
+  "voices" : [
+    {
+      "id" : "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+      "last_seen" : "2025-07-10T09:30:00Z",
+      "meeting_ids" : [
+        "c-mid",
+        "c-new"
+      ],
+      "name" : "Rita Almeida",
+      "number" : 7
+    },
+    {
+      "id" : "BBBBBBBB-CCCC-DDDD-EEEE-FFFFFFFFFFFF",
+      "last_seen" : "2025-07-10T09:30:00Z",
+      "meeting_ids" : [
+        "c-new"
+      ],
+      "name" : "álvaro",
+      "number" : 8
+    },
+    {
+      "id" : "CCCCCCCC-DDDD-EEEE-FFFF-AAAAAAAAAAAA",
+      "last_seen" : "2025-07-10T09:30:00Z",
+      "meeting_ids" : [
+        "c-new"
+      ],
+      "name" : null,
+      "number" : 9
+    }
+  ]
+}

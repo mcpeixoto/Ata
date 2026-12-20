@@ -14,12 +14,16 @@ The app sends exactly:
  "os": "26.1", "locale": "pt-PT", "meetings": 2, "minutes": 45}
 ```
 
+It sends nothing until the person has answered the question about it in setup, so
+an install that never got that far is missing here, not counted as a zero.
+
 Ata 4.0 may also send two optional fields. `funnel` is a handful of named
 counters (0–10000), for example `{"onboardingStep": 4, "paywallShown.limit": 1}`.
 `onboardingStep` is the furthest step reached, so a second ping the same day
 keeps the higher one; every other counter adds. `campaign` is the Apple Search
-Ads campaign id, or `organic`. A key that is not one of those, or a value past
-the cap, is refused with the rest of the ping. So is a funnel of more than 48
+Ads campaign id or `organic` from an iPhone, and from a Mac the slug of the
+`ata://campaign?c=` link it was opened with. A key that is not one of those, or
+a value past the cap, is refused with the rest of the ping. So is a funnel of more than 48
 keys or a body over 4 KB. The app keeps sending a refused ping until it
 is taken, so a Worker that accepts a new app's counters is deployed before that
 app is released, and nothing a released app sends may ever be refused

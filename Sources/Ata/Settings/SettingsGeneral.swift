@@ -6,8 +6,16 @@ struct SettingsGeneralPane: View {
     @EnvironmentObject private var setup: SetupModel
     @AppStorage(Pref.autoUpdate) private var autoUpdate = true
     @AppStorage(Pref.shareUsage) private var shareUsage = true
+    @AppStorage(Pref.usageChoiceMade) private var usageChoiceMade = false
     @AppStorage(Pref.dockIcon) private var dockIcon = false
     @AppStorage(Pref.menuBarIcon) private var menuBarIcon = true
+
+    /// Off until the question has been answered, because nothing is sent before
+    /// then. Moving the switch is an answer too.
+    private var sharesUsage: Binding<Bool> {
+        Binding(get: { shareUsage && (usageChoiceMade || Snapshots.rendering) },
+                set: { Metrics.choose($0) })
+    }
 
     var body: some View {
         Form {
@@ -50,7 +58,7 @@ struct SettingsGeneralPane: View {
                 }
             }
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Toggle("Share anonymous usage stats", isOn: $shareUsage)
+                Toggle("Share anonymous usage stats", isOn: sharesUsage)
                 SettingsNote(L("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names."))
             }
         }

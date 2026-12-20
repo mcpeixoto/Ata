@@ -193,6 +193,8 @@ final class SetupModel: ObservableObject {
         }
         restartDeferred = false
         Self.restarting = true
+        Pref.d.set(true, forKey: Pref.audioRestartPending)
+        Funnel.count(.restartStarted)
         NSLog("Ata: system audio was just allowed; restarting so capture can use it")
         let path = Bundle.main.bundlePath
         let p = Process()
@@ -277,6 +279,7 @@ final class SetupModel: ObservableObject {
             let free = ByteCountFormatter.string(fromByteCount: DiskCheck.available(at: Paths.modelsDir) ?? 0, countStyle: .file)
             downloadError = L("Whisper Large needs %@ of free disk space, and %@ is free. Free some up and try again.",
                               ByteCountFormatter.string(fromByteCount: model.bytes + DiskCheck.margin, countStyle: .file), free)
+            Funnel.count(.modelDownloadFailed)
             return
         }
         downloadProgress = 0
@@ -287,6 +290,7 @@ final class SetupModel: ObservableObject {
             self.fetch(model.url, to: model.path, sha256: model.sha256, skipIf: model.isInstalled, weight: 1) { modelOK in
                 self.downloadProgress = nil
                 if vadOK && modelOK { self.downloadError = nil }
+                if !modelOK { Funnel.count(.modelDownloadFailed) }
                 if !modelOK && self.downloadError == nil { self.downloadError = L("The download failed. Try again.") }
                 self.refresh()
                 // Meetings may be waiting for exactly this model.

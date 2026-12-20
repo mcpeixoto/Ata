@@ -130,6 +130,47 @@ final class AttributionTests: XCTestCase {
         let due = try XCTUnwrap(Metrics.due(now: monday, defaults: defaults))
         XCTAssertEqual(due.payload.campaign, "organic")
     }
+
+    // MARK: ata://campaign
+
+    private func open(_ link: String) -> String? {
+        CampaignLink.apply(URL(string: link)!, defaults: defaults)
+        return defaults.string(forKey: Pref.attributionCampaign)
+    }
+
+    func testCampaignLinkIsStoredAndSent() throws {
+        XCTAssertEqual(open("ata://campaign?c=Meta-KB-01"), "meta-kb-01")
+        Metrics.choose(true, defaults: defaults)
+        XCTAssertEqual(try XCTUnwrap(Metrics.due(now: monday, defaults: defaults)).payload.campaign, "meta-kb-01")
+    }
+
+    /// Anything the server would refuse, or could be taken for a Search Ads id.
+    func testOtherLinksAreNotCampaigns() {
+        for link in ["ata://campaign", "ata://campaign?c=", "ata://campaign?c=542370539", "ata://campaign?c=a_b",
+                     "ata://campaign?c=caf%C3%A9", "ata://campaign?c=a%0A", "ata://campaign?x=meta",
+                     "ata://campaign?c=a\(String(repeating: "b", count: 32))",
+                     "https://campaign?c=meta", "ata://licence?key=abc&c=meta"] {
+            XCTAssertNil(CampaignLink.campaign(from: URL(string: link)!), link)
+        }
+    }
+
+    func testTheFirstCampaignStays() {
+        XCTAssertEqual(open("ata://campaign?c=first"), "first")
+        XCTAssertEqual(open("ata://campaign?c=second"), "first")
+    }
+
+    func testACampaignLinkDoesNotRelabelAnInstallInUse() {
+        defaults.set(true, forKey: Pref.onboarded)
+        defaults.set("2026-12-01", forKey: Pref.metricsLastSent)
+        XCTAssertNil(open("ata://campaign?c=meta-kb-01"))
+    }
+
+    func testSharingOffKeepsNoCampaign() {
+        XCTAssertEqual(open("ata://campaign?c=meta-kb-01"), "meta-kb-01")
+        Metrics.choose(false, defaults: defaults)
+        XCTAssertNil(defaults.string(forKey: Pref.attributionCampaign))
+        XCTAssertNil(open("ata://campaign?c=meta-kb-01"))
+    }
 }
 
 /// Stands in for AdServices. Returns the fixture body and counts calls.

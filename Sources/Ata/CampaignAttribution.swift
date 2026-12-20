@@ -80,3 +80,26 @@ enum Attribution {
         return String(number.int64Value)
     }
 }
+
+/// `ata://campaign?c=<slug>`, the button on the page shown after a Mac download.
+/// Only people who press it are attributed. The slug names one of our ads, the
+/// same for everyone who saw it, and goes nowhere but the daily ping.
+enum CampaignLink {
+    static func campaign(from url: URL) -> String? {
+        guard url.scheme?.lowercased() == "ata", url.host?.lowercased() == "campaign",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let slug = items.first(where: { $0.name == "c" })?.value?.lowercased() else { return nil }
+        // The server's rule too. A first letter, so it never looks like a Search Ads id.
+        return slug.wholeMatch(of: #/[a-z][a-z0-9-]{0,31}/#) == nil ? nil : slug
+    }
+
+    /// The first campaign stays, and only a new install takes one: any web page
+    /// can open this link, and it must not relabel someone who already uses Ata.
+    static func apply(_ url: URL, defaults: UserDefaults = Pref.d) {
+        guard Metrics.isOn(defaults), let slug = campaign(from: url),
+              (defaults.string(forKey: Pref.attributionCampaign) ?? "").isEmpty,
+              !defaults.bool(forKey: Pref.onboarded) || defaults.string(forKey: Pref.metricsLastSent) == nil
+        else { return }
+        defaults.set(slug, forKey: Pref.attributionCampaign)
+    }
+}

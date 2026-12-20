@@ -812,6 +812,7 @@ final class AppStore: ObservableObject {
                         owed.summaryPending = true
                         Library.save(owed)
                     }
+                    Funnel.countOnce(.firstTranscript)
                     Notifier.shared.transcriptReady(m)
                     self.finishAudio(of: m)
                 }

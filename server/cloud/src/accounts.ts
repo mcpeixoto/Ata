@@ -60,8 +60,9 @@ export async function userForApple(env: Env, who: AppleIdentity, now: number): P
   return (await find())!;
 }
 
-export async function saveAppleRefreshToken(env: Env, userId: string, clientId: string, token: string): Promise<void> {
-  await env.DB.prepare("UPDATE users SET apple_refresh_enc = ?2, apple_client_id = ?3 WHERE id = ?1")
+/** `onlyFirst` keeps the one already there: the browser's must not push out the app's. */
+export async function saveAppleRefreshToken(env: Env, userId: string, clientId: string, token: string, onlyFirst = false): Promise<void> {
+  await env.DB.prepare(`UPDATE users SET apple_refresh_enc = ?2, apple_client_id = ?3 WHERE id = ?1 ${onlyFirst ? "AND apple_refresh_enc IS NULL" : ""}`)
     .bind(userId, await seal(env.DATA_KEY, appleContext(userId), token), clientId).run();
 }
 
@@ -121,6 +122,9 @@ export async function devicesBody(env: Env, s: Session) {
   ).bind(s.userId).all<{ id: string; name: string; platform: Platform; last_used_at: number }>();
   return results.map((d) => ({ ...d, last_used_at: new Date(d.last_used_at).toISOString(), current: d.id === s.deviceId }));
 }
+
+export const userExists = async (env: Env, userId: string) =>
+  (await env.DB.prepare("SELECT 1 FROM users WHERE id = ?1").bind(userId).first()) !== null;
 
 /** Every row about this person, in one transaction. */
 export async function deleteUser(env: Env, userId: string): Promise<void> {

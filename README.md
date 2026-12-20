@@ -250,7 +250,10 @@ once a day, and to send one anonymous usage ping a day. That's it.
 
 The ping is the whole of it: a random id made for this purpose alone, the platform, app and OS
 version, your language setting, and how many meetings and minutes you recorded since the last
-one. The server reads your country from the connection and never stores your IP address.
+one. It also carries a few counts of what happened in the app and the name of the ad you came
+from, if any, all listed in [`docs/privacy.md`](docs/privacy.md). Nothing is sent until you have
+answered the question about it in setup.
+The server reads your country from the connection and never stores your IP address.
 Turn it off in Settings → "Share anonymous usage stats"; that also forgets the id. The server
 is in [`metrics/`](metrics/).
 

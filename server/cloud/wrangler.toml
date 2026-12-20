@@ -22,10 +22,12 @@ enabled = false
 [vars]
 ISSUER = "https://<DOMAIN>"
 MCP_RESOURCE = "https://<DOMAIN>/mcp"
-APPLE_AUDIENCES = "ai.interactive.ata,<APPLE_SERVICES_ID>"
-APPLE_SERVICES_ID = "<APPLE_SERVICES_ID>"
-APPLE_TEAM_ID = "<TEAM_ID>"
-APPLE_KEY_ID = "<KEY_ID>"
+# Sign in with Apple is off while APPLE_SERVICES_ID is empty: people sign in by email code.
+# To turn it on, fill in the three ids and add the Services ID to APPLE_AUDIENCES after a comma.
+APPLE_AUDIENCES = "ai.interactive.ata"
+APPLE_SERVICES_ID = ""
+APPLE_TEAM_ID = ""
+APPLE_KEY_ID = ""
 EMAIL_FROM = "noreply@peixotolabs.com"
 SMTP_HOST = "mail-eu.smtp2go.com"
 SMTP_PORT = "465"
@@ -73,10 +75,12 @@ routes = []
 [env.test.vars]
 ISSUER = "https://ata-cloud-test.miguelpeixoto457.workers.dev"
 MCP_RESOURCE = "https://ata-cloud-test.miguelpeixoto457.workers.dev/mcp"
-APPLE_AUDIENCES = "ai.interactive.ata,<APPLE_SERVICES_ID>"
-APPLE_SERVICES_ID = "<APPLE_SERVICES_ID>"
-APPLE_TEAM_ID = "<TEAM_ID>"
-APPLE_KEY_ID = "<KEY_ID>"
+# Sign in with Apple is off while APPLE_SERVICES_ID is empty: people sign in by email code.
+# To turn it on, fill in the three ids and add the Services ID to APPLE_AUDIENCES after a comma.
+APPLE_AUDIENCES = "ai.interactive.ata"
+APPLE_SERVICES_ID = ""
+APPLE_TEAM_ID = ""
+APPLE_KEY_ID = ""
 EMAIL_FROM = "noreply@peixotolabs.com"
 SMTP_HOST = "mail-eu.smtp2go.com"
 SMTP_PORT = "465"
@@ -85,12 +89,12 @@ SMTP_USER = "noreply@peixotolabs.com"
 [[env.test.d1_databases]]
 binding = "DB"
 database_name = "ata-cloud-test"
-database_id = "<D1_TEST_DATABASE_ID>"
+database_id = "d2f5c964-d79e-4b2d-9260-c39cf7b346d6"
 migrations_dir = "migrations"
 
 [[env.test.kv_namespaces]]
 binding = "OAUTH_KV"
-id = "<KV_TEST_NAMESPACE_ID>"
+id = "042b250382ed45cfa656a86a5cc6846b"
 
 [[env.test.ratelimits]]
 name = "LIMITER_IP"
