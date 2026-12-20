@@ -260,19 +260,29 @@ is in [`metrics/`](metrics/).
 > **Always tell people you're recording.** The law differs by country — and it's the decent thing
 > to do either way.
 
-## Connect your agent
+## Connect your AI
 
-Claude, Cursor and other agents that speak MCP can list, search and read your meetings: the summary,
-your notes and the transcript. It is off until you turn it on in Settings, under Connect your agent.
+Claude, Claude Code and Cursor can list, search and read your meetings: the summary, your notes and
+the transcript. Open Settings, Connect AI, and press Connect next to the app. Ata adds itself to
+that app's settings and keeps a copy of the old file first. Test the connection says how many
+meetings the app can see. If you move Ata, the same page offers to repair the link.
+
 An agent can only read. It cannot change or delete a meeting.
-
 Ata itself sends nothing; what an agent reads, the agent may send to its own AI provider.
 
-For Claude Code, with Ata in Applications:
+Three ready-made prompts come with it: a daily brief, preparing for a meeting with someone or about
+something, and open action items from the last days.
+
+From a meeting's Copy menu, "Ask Claude about this meeting" opens Claude with the meeting, and
+"Copy for ChatGPT" puts it on the clipboard with a question ready.
+
+To add it by hand to Claude Code, with Ata in Applications:
 
 ```
-claude mcp add ata -- "/Applications/Ata.app/Contents/MacOS/Ata" --mcp
+claude mcp add --scope user ata -- "/Applications/Ata.app/Contents/MacOS/Ata" --mcp
 ```
+
+For other apps, "Set up another app by hand" in the same page shows the configuration.
 
 ## Ata for iPhone
 
