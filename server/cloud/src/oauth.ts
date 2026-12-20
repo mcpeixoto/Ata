@@ -1,10 +1,12 @@
-// The OAuth side, for AI apps connecting to /mcp. Not routed yet: for now the account
-// routes use it to list and revoke what a person has connected. Grants and tokens live in
-// OAUTH_KV, hashed and encrypted by the library.
+// The OAuth side, for AI apps connecting to /mcp: this Worker both issues the tokens and
+// accepts them. Grants and tokens live in OAUTH_KV, hashed and encrypted by the library.
 
-import { OAuthAuthorizationServer } from "@cloudflare/workers-oauth-provider";
+import { insufficientScope, OAuthAuthorizationServer, OAuthResourceServer, type GrantSummary } from "@cloudflare/workers-oauth-provider";
+import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import type { Env } from "./env";
+import { fail } from "./http";
+import { createServer } from "./mcp/server";
 
 export const SCOPES = ["meetings:read", "offline_access"];
 
@@ -19,15 +21,43 @@ export const authorizationServer = new OAuthAuthorizationServer<Env>({
   refreshTokenIdleTTL: 90 * 86400,
 });
 
-/** Disconnects every AI app this person connected. */
-export async function revokeAllGrants(env: Env, userId: string): Promise<void> {
+const host = new URL(env.ISSUER).hostname;
+const mcpHandler = createMcpHandler(createServer, {
+  route: "/mcp",
+  allowedHostnames: [host],
+  allowedOriginHostnames: [host, "claude.ai", "chatgpt.com"],
+});
+
+export const mcpResource = new OAuthResourceServer<Env, { userId: string }>({
+  resourceMetadata: { resource: env.MCP_RESOURCE, authorization_servers: [env.ISSUER], resource_name: "Ata" },
+  requiredScopes: ["meetings:read"],
+  validateToken: (env) => (resource, token) => authorizationServer.validateToken<{ userId: string }>(resource, token, env),
+  handler: {
+    async fetch(request, env, ctx) {
+      if (!ctx.auth.scope.includes("meetings:read")) return insufficientScope(ctx.auth, ["meetings:read"]);
+      // By person, not by IP: one AI company's servers call for everyone who uses it.
+      if (env.LIMITER_USER && !(await env.LIMITER_USER.limit({ key: `m:${ctx.props.userId}` })).success) return fail("rate_limited", 429);
+      return mcpHandler(request, env, ctx);
+    },
+  },
+});
+
+export async function grantsOf(env: Env, userId: string): Promise<GrantSummary[]> {
   const api = authorizationServer.getOAuthApi(env);
+  const grants: GrantSummary[] = [];
   let cursor: string | undefined;
   do {
     const page = await api.listUserGrants(userId, { cursor });
-    for (const grant of page.items) await api.revokeGrant(grant.id, userId);
+    grants.push(...page.items);
     cursor = page.cursor;
   } while (cursor);
+  return grants;
+}
+
+/** Disconnects every AI app this person connected. */
+export async function revokeAllGrants(env: Env, userId: string): Promise<void> {
+  const api = authorizationServer.getOAuthApi(env);
+  for (const grant of await grantsOf(env, userId)) await api.revokeGrant(grant.id, userId);
 }
 
 const SWEEP_CURSOR = "maintenance:sweep-cursor";
