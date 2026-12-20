@@ -126,6 +126,16 @@ enum ChildProcess {
     }
 }
 
+/// Work that waits on a file or another program, kept off the main thread and
+/// off Swift's small pool of task threads.
+enum Blocking {
+    static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async { done.resume(with: Result(catching: work)) }
+        }
+    }
+}
+
 /// The `{"mcpServers": {"ata": {…}}}` file Claude and Cursor share. Only bytes
 /// in, bytes out. Everything that is not `mcpServers.ata` comes out as it went in.
 enum JSONServerConfig {

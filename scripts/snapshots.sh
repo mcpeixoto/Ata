@@ -56,7 +56,8 @@ open -n -W build/Ata.app \
   -AppleLanguages '(en)' -AppleLocale en_US \
   -myName Alex -language auto -engine local -dockIcon NO -menuBarIcon YES \
   -summarize YES -keepAudio YES -compressAudio YES -audioRetentionDays 90 \
-  -categoryFilter "" -autoDetect YES -autoStart NO -autoStop YES -autoUpdate YES -onboarded YES -recogniseVoices YES
+  -categoryFilter "" -autoDetect YES -autoStart NO -autoStop YES -autoUpdate YES -onboarded YES -recogniseVoices YES \
+  -agentAccess YES
 kill "$WATCHDOG" 2>/dev/null || true
 cat "$LOG"
 ls "$RENDER"/*.png >/dev/null 2>&1 || { echo "no screenshots were rendered" >&2; exit 1; }
