@@ -864,3 +864,5 @@
 "%@ is transcribing this meeting." = "%@ está a transcrever esta reunião.";
 "Waiting for the audio to arrive from iCloud." = "À espera que o áudio chegue do iCloud.";
 "Waiting for another meeting to finish." = "À espera que outra reunião termine.";
+/* iPhone: a transcription waiting for Ata to be opened */
+"Open Ata to transcribe this meeting." = "Abre a Ata para transcrever esta reunião.";

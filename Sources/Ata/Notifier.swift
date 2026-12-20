@@ -92,6 +92,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              body: L("%@: %@. The audio is safe — you can try again from Ata.", m.title, error), info: [:])
     }
 
+    /// iPhone: the meeting is queued, and iOS won't let it be transcribed out of sight.
+    func transcriptWaiting(_ m: Meeting) {
+        post(id: "waiting", category: "", title: m.title, body: L("Open Ata to transcribe this meeting."), info: [:])
+    }
+
     func updateAvailable(version: String) {
         post(id: "update", category: ID.update, title: L("Ata %@ is available", version),
              body: L("Install it from the Ata menu, or tap Update."), info: [:], sound: false)

@@ -60,6 +60,16 @@ final class PhoneStore: ObservableObject {
     private var queuePaused = false
     private var reloadGate = Coalesced()
     private var pumpGate = Coalesced()
+    /// The stop and the queue's search in progress, for the Lock Screen's Stop to wait on.
+    private var stopTask: Task<Void, Never>?
+    private var pumpTask: Task<Void, Never>?
+    /// Ata was out of sight at some point of the current run; see `BackgroundRun`.
+    private var runSawBackground = false
+    /// In memory on purpose: a new launch starts counting again.
+    private var backgroundRequeues: [String: Int] = [:]
+    /// False until Ata has been in front or a recording has ended. While it is
+    /// launching, a queue that can't start yet is no reason for a notification.
+    private var announcesWaiting = false
     /// Deleted while a reload was reading: that reload may still list them.
     private var trashed: Set<String> = []
     private var mergeTasks: [String: Task<Void, Never>] = [:]
@@ -75,6 +85,7 @@ final class PhoneStore: ObservableObject {
     private var lastStallRestart = Date.distantPast
     private var lastActivityRefresh = Date.distantPast
     private var terminateObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
 
     private init() {}
 
@@ -108,6 +119,13 @@ final class PhoneStore: ObservableObject {
                 store.stopRecording()
             }
         }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let store = PhoneStore.shared
+                if store.job != nil { store.runSawBackground = true }
+            }
+        }
         recoverInterrupted()
         MeetingSharing.cleanUp()
         reload()
@@ -125,6 +143,8 @@ final class PhoneStore: ObservableObject {
     func becameActive() {
         clearMicrophoneDenialIfGranted()
         queuePaused = false
+        announcesWaiting = true
+        Notifier.shared.clear("waiting")
         // An interruption that never handed the microphone back stays paused
         // until Ata is in front. Resuming in the background would fight the
         // app that still holds it.
@@ -234,6 +254,9 @@ final class PhoneStore: ObservableObject {
     }
 
     var isApplicationActive: Bool { UIApplication.shared.applicationState == .active }
+    /// On screen, or on its way there: launching and under Control Center are
+    /// `.inactive`, and iOS suspends neither.
+    private var isInFront: Bool { UIApplication.shared.applicationState != .background }
 
     /// Shows the paywall or the microphone message only when Ata is in front, or
     /// this request is bringing it there. Otherwise the sheet would wait until
@@ -335,7 +358,7 @@ final class PhoneStore: ObservableObject {
             finishStop(bookmarks: marks)
             return
         }
-        Task { @MainActor in
+        stopTask = Task { @MainActor in
             await live?.stop()
             self.finishStop(bookmarks: marks)
         }
@@ -362,6 +385,7 @@ final class PhoneStore: ObservableObject {
         updateWidgets()
         // The queue was paused for the recording. It can take the next meeting.
         applyQueue(.recordingStopped)
+        announcesWaiting = true
         reload()
         // Wherever the folder is now: one left in staging moves with its meeting.mp3.
         if let m = finished?.meeting, m.status == .pending {
@@ -380,8 +404,12 @@ final class PhoneStore: ObservableObject {
         liveTranscriber = transcriber
     }
 
+    /// Returns once the meeting is filed and the queue has decided what to do with
+    /// it: stopped from the Lock Screen, iOS may suspend Ata as soon as this returns.
     func stopFromIntent() async {
         stopRecording()
+        await stopTask?.value
+        while let search = pumpTask { await search.value }
     }
 
     func resumeRecording() {
@@ -689,7 +717,7 @@ final class PhoneStore: ObservableObject {
     /// The search runs off the main thread, as `reload()` does.
     private func pump() {
         guard queueIsFree, pumpGate.begin() else { return }
-        Task {
+        pumpTask = Task {
             // With the meetings in iCloud, one the Mac has claimed is skipped, and so is
             // one of the Mac's that this iPhone has no engine for: the Mac will do it.
             let waiting = await Task.detached(priority: .userInitiated) {
@@ -697,6 +725,7 @@ final class PhoneStore: ObservableObject {
                 return Library.loadAll().filter { RunEnd.awaits($0, now: now) && ($0.isMine || $0.hasAudio) }
             }.value
             let again = pumpGate.end()
+            pumpTask = nil
             // A recording may have started, or the library begun to move, meanwhile.
             if queueIsFree { startNext(from: waiting) }
             if again { pump() }
@@ -724,9 +753,20 @@ final class PhoneStore: ObservableObject {
             waitingForEngine = true
             return
         }
+        waitingForEngine = false
+        // Asked for before the meeting is marked as transcribing. Out of sight and
+        // refused, iOS would suspend the run part-way: it waits, still pending.
+        let inFront = isInFront
+        let continued = ContinuedWork(title: L("Transcribing"), subtitle: m.title) { [weak self] in
+            self?.applyQueue(.backgroundExpired)
+        }
+        guard BackgroundRun.mayStart(appActive: inFront, hasContinuedWork: continued != nil) else {
+            queuePaused = true
+            if announcesWaiting { Notifier.shared.transcriptWaiting(m) }
+            return
+        }
         if LiveReuse.declined(m.id) { options.useLiveState = false }
         LiveReuse.forget(m.id)
-        waitingForEngine = false
 
         transcribingID = m.id
         transcribeProgress = 0
@@ -739,9 +779,8 @@ final class PhoneStore: ObservableObject {
         reload()
         let queued = m
 
-        background = ContinuedWork(title: L("Transcribing"), subtitle: m.title) { [weak self] in
-            self?.applyQueue(.backgroundExpired)
-        }
+        background = continued
+        runSawBackground = !inFront
         job = Task {
             let heartbeat = renewClaim(of: queued.id)
             defer { heartbeat.cancel() }
@@ -769,6 +808,7 @@ final class PhoneStore: ObservableObject {
                     ProPromptCenter.shared.noteTranscript(m.id)
                     noteSuccessfulTranscript()
                 }
+                backgroundRequeues[queued.id] = nil
                 background?.finish(success: true)
             } catch let error where Self.shouldRequeue(error) {
                 // Stopped, not failed: back in the queue with its audio untouched. Audio
@@ -791,7 +831,21 @@ final class PhoneStore: ObservableObject {
                     _ = await RunEnd.save(queued.id, as: .pending)
                 }
                 background?.finish(success: false)
+            } catch where BackgroundRun.requeues(sawBackground: runSawBackground,
+                                                 requeuesSoFar: backgroundRequeues[queued.id] ?? 0) {
+                // Most likely iOS suspending Ata, not the file: back in the queue.
+                NSLog("Ata: transcription of \(queued.id) failed in the background, queued again: \(error)")
+                backgroundRequeues[queued.id, default: 0] += 1
+                let saved = await RunEnd.save(queued.id, as: .pending) { $0.claim = nil }
+                // Only out of sight. The error often surfaces as Ata comes back to the
+                // front, and a pause set then would hold the queue until the next time.
+                if !isInFront {
+                    queuePaused = true
+                    if let saved { Notifier.shared.transcriptWaiting(saved) }
+                }
+                background?.finish(success: false)
             } catch {
+                backgroundRequeues[queued.id] = nil
                 let message = error.localizedDescription
                 if let m = await RunEnd.save(queued.id, as: .failed, apply: { m in
                     m.error = message
