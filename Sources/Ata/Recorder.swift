@@ -162,7 +162,7 @@ final class Recorder: NSObject {
                 // picks up a microphone plugged in later.
                 restartMic(reason: "no microphone at start")
             }
-            if systemAudio { try await startSystem() }
+            if systemAudio { await install(try await startSystem()) }
         } catch {
             await teardown()
             throw error
@@ -395,7 +395,9 @@ final class Recorder: NSObject {
 
     // MARK: - System audio
 
-    private func startSystem() async throws {
+    /// Asks if it must and starts a tap, but leaves installing it to the caller:
+    /// the question can stay open long enough for the recording to have stopped.
+    private func startSystem() async throws -> SystemAudioTap {
         // Never start the tap with the question still open: Core Audio delivers
         // nothing until permission exists, and doesn't resume once it's given.
         if SystemAudioPermission.status == .unknown, SystemAudioPermission.canAsk {
@@ -414,9 +416,37 @@ final class Recorder: NSObject {
         } catch {
             throw RecorderError.systemAudio(error.localizedDescription)
         }
-        self.tap = tap
+        return tap
+    }
+
+    /// Two taps writing into one track interleave their buffers, and the one
+    /// that lost its place is never stopped.
+    private func install(_ tap: SystemAudioTap) async {
+        let plan = Self.settle(new: tap, current: true, existing: self.tap)
+        self.tap = plan.install
+        await stopTaps(plan.stop)
         sys?.touch()
     }
+
+    private func stopTaps(_ taps: [SystemAudioTap]) async {
+        guard !taps.isEmpty else { return }
+        _ = await BoundedWait.run(seconds: Self.teardownLimit) { for tap in taps { tap.stop() } }
+    }
+
+    /// Which tap a finished start keeps, and which ones must be stopped. A start
+    /// that is no longer current (the recording stopped, or another restart took
+    /// over while it waited) keeps nothing and stops its own tap.
+    nonisolated static func settle<T: AnyObject>(new: T, current: Bool, existing: T?) -> (install: T?, stop: [T]) {
+        guard current else { return (existing, [new]) }
+        guard let existing, existing !== new else { return (new, []) }
+        return (new, [existing])
+    }
+
+    /// Once access has been taken away, a later restart can look like it worked:
+    /// the status reads authorized again, but a grant only reaches a process
+    /// started after it, so the new tap delivers nothing. Only the next recording
+    /// may clear it.
+    nonisolated static func gaveUpAfterRestart(wasGivenUp: Bool) -> Bool { wasGivenUp }
 
     /// Off the main actor and bounded, for the same reason as in `teardown`.
     private func stopSystem() async {
@@ -446,10 +476,17 @@ final class Recorder: NSObject {
             await stopSystem()
             retrying: while Self.retryIsCurrent(token: token, latest: sysRetryToken, running: running) {
                 do {
-                    try await startSystem()
+                    let tap = try await startSystem()
+                    // `stop()` may have run while macOS was asking.
+                    let current = Self.retryIsCurrent(token: token, latest: sysRetryToken, running: running)
+                    guard current else {
+                        await stopTaps(Self.settle(new: tap, current: false, existing: self.tap).stop)
+                        break
+                    }
+                    await install(tap)
                     sysRetry = 0
-                    systemGaveUp = false
-                    onWarning?(nil)
+                    systemGaveUp = Self.gaveUpAfterRestart(wasGivenUp: systemGaveUp)
+                    if systemGaveUp { checkForLostSystemAudio() } else { onWarning?(nil) }
                     break
                 } catch {
                     sysRetry += 1
