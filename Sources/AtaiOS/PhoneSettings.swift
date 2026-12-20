@@ -142,6 +142,14 @@ struct PhoneSettings: View {
                     Text(pro.message ?? L("Unlimited recording on this iPhone. The Mac has its own %d free minutes a month.", FreeQuota.limitMinutes))
                 }
 
+                if AtaCloud.isConfigured {
+                    Section {
+                        NavigationLink("Connect your AI") { ConnectAIScreen() }
+                    } footer: {
+                        Text("Ask Claude or ChatGPT about your meetings.")
+                    }
+                }
+
                 Section {
                     Toggle("Keep meetings in iCloud", isOn: Binding(
                         get: { (cloud.isOn || cloud.copying || cloud.waitingForICloud) && !cloud.copyingOut },
@@ -211,5 +219,23 @@ struct PhoneSettings: View {
                 TemplateListView()
             }
         }
+    }
+}
+
+/// Connect AI on a page of its own.
+struct ConnectAIScreen: View {
+    /// For screenshots.
+    var fixture: ConnectAIState.Fixture?
+
+    var body: some View {
+        ScrollView {
+            Group {
+                if let fixture { ConnectAIView(fixture: fixture) } else { ConnectAIView(style: .settings) }
+            }
+            .padding()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Connect AI")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

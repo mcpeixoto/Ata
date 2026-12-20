@@ -23,7 +23,7 @@ enum Funnel {
     /// Which kind of AI app connected. Camel case, because the server refuses hyphens.
     enum AIClient: String, CaseIterable {
         case localClaudeDesktop, localClaudeCode, localCursor
-        /// Not counted yet: `countOnce` goes where a remote connection is confirmed.
+        /// Remote ones are counted by `ConnectionsModel` when the account lists them.
         case remoteClaude, remoteChatGPT
         case other
     }
@@ -47,8 +47,7 @@ enum Funnel {
     case restartCompleted
     case modelDownloadFailed
     case testRecording(TestOutcome)
-    /// Not counted yet: `countOnce` goes where the app stores a new Ata account's
-    /// session. docs/privacy.md has to list it in the same change.
+    /// The first sign-in to an Ata account on this install (`AtaAccount`).
     case accountCreated
     case aiConnected(AIClient)
     case agentFirstCall

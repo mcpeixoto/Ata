@@ -1,105 +1,165 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Sign in to an Ata account, or see who is signed in and leave. Drawn on the Mac and the
-/// iPhone, and empty in a build without `AtaCloudURL`.
+/// The Ata account on its own: sign in with Apple or an emailed code, then who is signed
+/// in, what syncs, signing out and deleting. `ConnectAIView` draws these same pieces as
+/// its first step and its footer. Empty in a build without `AtaCloudURL`.
 struct AtaAccountView: View {
-    @ObservedObject var account: AtaAccount = .shared
+    var localOption: (() -> Void)?
 
     var body: some View {
-        if AtaCloud.isConfigured {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                if let notice = account.notice {
-                    Banner(kind: .danger, mark: .symbol("exclamationmark.triangle.fill"),
-                           title: Text(verbatim: notice.message))
-                }
-                if let user = account.user {
-                    SignedInView(account: account, user: user)
-                } else {
-                    SignInView(account: account)
-                }
+        ConnectAIView(style: .account, localOption: localOption)
+    }
+}
+
+// MARK: - Signing in
+
+struct AccountSignIn: View {
+    var state: ConnectAIState
+    var localOption: (() -> Void)?
+    var act: (ConnectAIAction) -> Void
+    @State private var email = ""
+
+    var body: some View {
+        ConnectHeading(title: L("Connect your AI"),
+                detail: L("Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there."))
+        AudioPromise()
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            if state.apple {
+                AccountAppleButton(act: act)
+                Text("or").connectCaption().frame(maxWidth: .infinity)
             }
+            ConnectField(title: L("Your email"), text: $email, kind: .email, submit: send)
+            AccountNoticeBanner(notice: state.notice)
+            if state.apple {
+                sendButton.buttonStyle(SecondaryButtonStyle())
+            } else {
+                sendButton.buttonStyle(PrimaryButtonStyle())
+            }
+            Text("No password needed. Ata emails you a 6-digit code.").connectCaption()
+        }
+        .disabled(state.busy)
+        if let localOption {
+            ConnectLink(title: L("Don't want an account? Connect an AI app on this Mac instead."), action: localOption)
+        }
+    }
+
+    private var sendButton: some View {
+        Button(action: send) { ConnectBusyLabel(text: L("Continue with email"), busy: state.busy) }
+            .dimmed(email.isEmpty && !Snapshots.rendering)
+    }
+
+    private func send() {
+        guard !email.isEmpty else { return }
+        act(.sendCode(email))
+    }
+}
+
+private struct AccountAppleButton: View {
+    var act: (ConnectAIAction) -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if Snapshots.rendering {
+            // Apple's own button stays blank in an offscreen window.
+            Label("Continue with Apple", systemImage: "apple.logo")
+                .connectHeadline()
+                .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                .frame(maxWidth: .infinity, minHeight: PrimaryButtonStyle.height)
+                .background(Capsule().fill(scheme == .dark ? Color.white : Color.black))
+        } else {
+            SignInWithAppleButton(.continue) { act(.appleRequest($0)) } onCompletion: { act(.appleResult($0)) }
+                .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+                .frame(height: PrimaryButtonStyle.height)
+                .clipShape(Capsule())
+                // The button keeps the colours it was made with.
+                .id(scheme)
         }
     }
 }
 
-private struct SignInView: View {
-    @ObservedObject var account: AtaAccount
-    @State private var email = ""
+struct AccountCode: View {
+    var state: ConnectAIState
+    var email: String
+    var act: (ConnectAIAction) -> Void
     @State private var code = ""
 
     var body: some View {
-        Text("Create your Ata account").ataHeadline()
-        if let address = account.pendingEmail {
-            Text(L("We sent a 6-digit code to %@.", address)).ataCallout()
-            TextField("Code", text: $code)
-                .textFieldStyle(.roundedBorder)
-                #if os(iOS)
-                .textContentType(.oneTimeCode)
-                .keyboardType(.numberPad)
-                #endif
-                .onSubmit(verify)
-            Button(action: verify) { Text("Sign in") }
+        ConnectHeading(title: L("Check your email"), detail: L("We sent a 6-digit code to %@.", email))
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            ConnectField(title: L("Code"), text: $code, kind: .code, submit: verify)
+            AccountNoticeBanner(notice: state.notice)
+            Button(action: verify) { ConnectBusyLabel(text: L("Continue"), busy: state.busy) }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(account.busy || code.isEmpty)
-            Button("Use another email") {
+                .dimmed(code.isEmpty && !Snapshots.rendering)
+            Text("It can take a minute, and it may land in spam. The code works for 10 minutes.").connectCaption()
+            ConnectLink(title: L("Send a new code")) {
                 code = ""
-                account.cancelEmail()
+                act(.sendCode(email))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.accent)
-        } else {
-            if AtaAccount.appleSignInEntitled {
-                SignInWithAppleButton(.continue) { account.prepare($0) } onCompletion: { result in
-                    Task { await account.finishApple(result) }
-                }
-                .frame(height: PrimaryButtonStyle.height)
-                .disabled(account.busy)
-            }
-            TextField("Your email", text: $email)
-                .textFieldStyle(.roundedBorder)
-                #if os(iOS)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
-                .onSubmit(start)
-            Button(action: start) { Text("Continue with email") }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(account.busy || email.isEmpty)
+            ConnectLink(title: L("Use another email")) { act(.otherEmail) }
+        }
+        .disabled(state.busy)
+        // Pasted or filled in from the message: nothing left to press.
+        .onChange(of: code) { old, new in
+            if new.count == 6, old.count < 6, new.allSatisfy(\.isNumber) { verify() }
         }
     }
 
-    private func start() {
-        code = ""
-        Task { await account.startEmail(email) }
+    private func verify() {
+        guard !code.isEmpty, !state.busy else { return }
+        act(.verify(code))
     }
-
-    private func verify() { Task { await account.verify(code: code) } }
 }
 
-private struct SignedInView: View {
-    @ObservedObject var account: AtaAccount
-    @ObservedObject private var upload: CloudUpload = .shared
-    var user: CloudUser
+// MARK: - Signed in
+
+struct AccountManage: View {
+    var state: ConnectAIState
+    var act: (ConnectAIAction) -> Void
     @State private var confirmingDelete = false
 
     var body: some View {
-        Text(user.emailHint.map { L("Signed in as %@", $0) } ?? L("Signed in with Apple")).ataCallout()
-        if let status = upload.status {
-            Text(verbatim: status).ataCaption().foregroundStyle(.secondary)
+        Divider()
+        if state.stage == .connect {
+            row(L("What syncs"), choice) { ConnectLink(title: L("Change")) { act(.change) } }
         }
-        HStack(spacing: Theme.Space.m) {
-            Button("Sign out") { Task { await account.signOut() } }
-            Button("Delete account…", role: .destructive) { confirmingDelete = true }
+        row(state.user?.emailHint.map { L("Signed in as %@", $0) } ?? L("Signed in with Apple"),
+            L("Signing out stops syncing on this device. What is already in your account stays, and your AI can still read it.")) {
+            ConnectLink(title: L("Sign out")) { act(.signOut) }
         }
-        .disabled(account.busy)
-        .confirmationDialog(Text("Delete your Ata account?"), isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { Task { _ = await account.deleteAccount() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched.")
+        AccountNoticeBanner(notice: state.notice)
+        Button("Delete account…", role: .destructive) { confirmingDelete = true }
+            .buttonStyle(.plain)
+            .connectBody()
+            .foregroundStyle(Theme.danger)
+            .disabled(state.busy)
+            .confirmationDialog(Text("Delete your Ata account?"), isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) { act(.delete) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This removes your account and every meeting text on Ata's server, and disconnects your AI. Backups are gone within 30 days. Meetings on this device are not touched.")
+            }
+    }
+
+    private var choice: String {
+        switch state.choice.scope {
+        case CloudScope.all: return L("All meetings")
+        case CloudScope.categories:
+            let names = MeetingCategory.allCases.filter { state.choice.categories.contains($0.rawValue) }.map(\.name)
+            return (names + (state.choice.categories.contains("") ? [L("No category")] : [])).joined(separator: ", ")
+        default: return L("Only meetings I choose")
+        }
+    }
+
+    private func row<Trailing: View>(_ title: String, _ detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(verbatim: title).connectBody()
+                Text(verbatim: detail).connectCaption()
+            }
+            Spacer(minLength: Theme.Space.s)
+            trailing().disabled(state.busy)
         }
     }
 }

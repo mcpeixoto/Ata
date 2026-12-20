@@ -269,7 +269,6 @@
 "Also save the whole meeting as one MP3" = "Guardar também a reunião inteira num só MP3";
 "Could not prepare the audio for sharing: %@" = "Não foi possível preparar o áudio para partilhar: %@";
 "Audio (MP3)" = "Áudio (MP3)";
-"Preparing the audio…" = "A preparar o áudio…";
 "Audio and transcript" = "Áudio e transcrição";
 "Share" = "Partilhar";
 "Drag the MP3 into another app" = "Arrasta o MP3 para outra app";
@@ -498,7 +497,6 @@
 "Ata Pro" = "Ata Pro";
 "%d of %d free minutes left this month" = "Restam %d de %d minutos gratuitos este mês";
 "Terms of Use" = "Termos de Utilização";
-"Privacy Policy" = "Política de Privacidade";
 "Unavailable right now" = "Indisponível de momento";
 "Restore Purchases" = "Restaurar compras";
 "The App Store could not confirm this purchase." = "A App Store não conseguiu confirmar esta compra.";
@@ -821,6 +819,117 @@
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, com prioridade baixa para não abrandar a chamada, e quando paras só faltam os últimos minutos.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, e quando paras só faltam os últimos minutos.";
 
+/* Ata account and sync */
+"Continue with email" = "Continuar com email";
+"We sent a 6-digit code to %@." = "Enviámos um código de 6 dígitos para %@.";
+"Code" = "Código";
+"Use another email" = "Usar outro email";
+"That doesn't look like an email address." = "Isso não parece um endereço de email.";
+"That code is wrong or has expired. Ask for a new one." = "Esse código está errado ou expirou. Pede um novo.";
+"Too many wrong codes. Ask for a new one." = "Demasiados códigos errados. Pede um novo.";
+"Too many tries in a row. Wait a few minutes and try again." = "Demasiadas tentativas seguidas. Espera uns minutos e tenta de novo.";
+"Apple could not sign you in. Try again, or use your email." = "A Apple não conseguiu iniciar a tua sessão. Tenta de novo ou usa o teu email.";
+"Ata could not reach its server. Check your connection and try again." = "A Ata não conseguiu contactar o servidor. Verifica a ligação e tenta de novo.";
+"Your session ended. Sign in again to keep syncing." = "A tua sessão terminou. Inicia sessão de novo para continuar a sincronizar.";
+"Signed in as %@" = "Sessão iniciada como %@";
+"Signed in with Apple" = "Sessão iniciada com a Apple";
+"Sign out" = "Terminar sessão";
+"Delete account…" = "Apagar conta…";
+"Delete your Ata account?" = "Apagar a tua conta Ata?";
+"Syncing %d of %d meetings…" = "A sincronizar %d de %d reuniões…";
+"%d meetings synced" = "%d reuniões sincronizadas";
+"1 meeting synced" = "1 reunião sincronizada";
+"Waiting for a connection…" = "À espera de ligação…";
+"1 meeting could not be synced. Ata will try again when it changes." = "Não foi possível sincronizar 1 reunião. A Ata tenta de novo quando ela mudar.";
+"%d meetings could not be synced. Ata will try again when they change." = "Não foi possível sincronizar %d reuniões. A Ata tenta de novo quando elas mudarem.";
+"Your Ata account is full. New meetings are not synced." = "A tua conta Ata está cheia. As reuniões novas não são sincronizadas.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "A Ata não conseguiu ler %@. O ficheiro não é JSON válido, por isso nada foi alterado.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "A Ata não encontrou o comando claude. Instala o Claude Code e tenta de novo.";
+"%@ did not accept the connection: %@" = "%@ não aceitou a ligação: %@";
+"Not installed" = "Não instalado";
+
+/* Settings: Connect AI */
+"Connect AI" = "Ligar IA";
+"Your AI apps" = "As tuas apps de IA";
+"Connect" = "Ligar";
+"Disconnect" = "Desligar";
+"Repair" = "Reparar";
+"Connected" = "Ligado";
+"Points to an old copy of Ata" = "Aponta para uma cópia antiga da Ata";
+"Quit %@ and open it again to finish." = "Fecha o %@ e volta a abri-lo para concluir.";
+"Test the connection" = "Testar a ligação";
+"Testing…" = "A testar…";
+"It works. Meetings visible: %d" = "Funciona. Reuniões visíveis: %d";
+"It works. Meetings visible: 100 or more" = "Funciona. Reuniões visíveis: 100 ou mais";
+"It works. No meetings recorded yet." = "Funciona. Ainda não há reuniões gravadas.";
+"The test failed: %@" = "O teste falhou: %@";
+"Ata did not answer." = "A Ata não respondeu.";
+"Set up another app by hand" = "Configurar outra app à mão";
+
+/* Connect AI: the account screen (WP-A4) */
+"Step %d of 3" = "Passo %d de 3";
+"Connect your AI" = "Liga a tua IA";
+"Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Pergunta ao Claude ou ao ChatGPT sobre qualquer reunião. A Ata guarda o texto das tuas reuniões na tua conta Ata, e a tua IA lê-o a partir daí.";
+"Your audio is never sent to Ata's servers." = "O teu áudio nunca é enviado para os servidores da Ata.";
+"Continue with Apple" = "Continuar com a Apple";
+"or" = "ou";
+"No password needed. Ata emails you a 6-digit code." = "Não precisas de palavra-passe. A Ata envia-te um código de 6 dígitos por email.";
+"Don't want an account? Connect an AI app on this Mac instead." = "Não queres uma conta? Liga antes uma app de IA neste Mac.";
+"Check your email" = "Vê o teu email";
+"It can take a minute, and it may land in spam. The code works for 10 minutes." = "Pode demorar um minuto e ir parar ao spam. O código funciona durante 10 minutos.";
+"Send a new code" = "Enviar um novo código";
+"Choose what your AI can read" = "Escolhe o que a tua IA pode ler";
+"All meetings" = "Todas as reuniões";
+"The ones you have and every new one." = "As que já tens e todas as novas.";
+"Only these categories" = "Só estas categorias";
+"Only meetings I choose" = "Só as reuniões que eu escolher";
+"Nothing is sent until you open a meeting and pick “Sync to my Ata account” in its ••• menu." = "Nada é enviado até abrires uma reunião e escolheres “Sincronizar com a minha conta Ata” no menu •••.";
+"What is sent: transcripts, summaries, your notes and people's names. Never audio, never voice fingerprints." = "O que é enviado: transcrições, resumos, as tuas notas e os nomes das pessoas. Nunca o áudio, nunca as impressões vocais.";
+"Where it goes: your Ata account, stored in the European Union. Only the AI apps you allow can read it." = "Para onde vai: a tua conta Ata, guardada na União Europeia. Só as apps de IA que autorizares a podem ler.";
+"Changed your mind? Change this or delete it all in Settings. Meetings you leave out are removed from your account." = "Mudaste de ideias? Altera isto ou apaga tudo nas Definições. As reuniões que deixares de fora são removidas da tua conta.";
+"Start syncing" = "Começar a sincronizar";
+"Which AI do you use?" = "Que IA usas?";
+"Another AI app" = "Outra app de IA";
+"Open Claude with the button below. It asks if you want to add Ata." = "Abre o Claude no botão abaixo. Ele pergunta se queres adicionar a Ata.";
+"Say yes: Continue if you see it, then Add. If Claude shows Connect, choose that too." = "Diz que sim: Continuar, se aparecer, e depois Adicionar. Se o Claude mostrar Ligar, escolhe também.";
+"Open Claude" = "Abrir o Claude";
+"If Claude doesn't ask about Ata on your iPhone, do this once on a computer. Claude on your iPhone can use it afterwards." = "Se o Claude não perguntar pela Ata no teu iPhone, faz isto uma vez num computador. Depois, o Claude no iPhone também a pode usar.";
+"A free Claude plan takes one added app like this. On a work plan, an owner may have to add it first." = "O plano gratuito do Claude aceita uma só app adicionada assim. Num plano de empresa, pode ter de ser um administrador a adicioná-la primeiro.";
+"Copy the link" = "Copiar a ligação";
+"OpenAI offers this on ChatGPT Business, Enterprise and Edu, in a web browser on a computer. On other plans the option may be missing." = "A OpenAI oferece isto no ChatGPT Business, Enterprise e Edu, no browser de um computador. Noutros planos, a opção pode não aparecer.";
+"On your computer, open chatgpt.com/plugins, press + and choose “Add custom MCP server”." = "No computador, abre chatgpt.com/plugins, carrega em + e escolhe “Add custom MCP server” (adicionar um servidor MCP).";
+"On the page that opens, press + and choose “Add custom MCP server”." = "Na página que se abre, carrega em + e escolhe “Add custom MCP server” (adicionar um servidor MCP).";
+"Call it Ata, paste the link and choose OAuth if it asks. Tick “I understand and want to continue”, then “Create as a plugin”." = "Chama-lhe Ata, cola a ligação e escolhe OAuth, se perguntar. Marca “I understand and want to continue” (compreendo e quero continuar) e depois “Create as a plugin” (criar como plugin).";
+"Send the link to your computer" = "Enviar a ligação para o computador";
+"Copy the link and open ChatGPT" = "Copiar a ligação e abrir o ChatGPT";
+"In your AI app, look for “Connectors” or “MCP servers” and add a new one." = "Na tua app de IA, procura “Conectores” ou “Servidores MCP” e adiciona um novo.";
+"Paste this link as its address." = "Cola esta ligação como endereço.";
+"Sign in with Apple, as you did here, and choose Allow." = "Inicia sessão com a Apple, como fizeste aqui, e escolhe Permitir.";
+"Sign in with the same email you used here and choose Allow." = "Inicia sessão com o mesmo email que usaste aqui e escolhe Permitir.";
+"This screen changes by itself once your AI is connected." = "Este ecrã muda sozinho quando a tua IA estiver ligada.";
+"%@ is connected" = "%@ já tem acesso";
+"Your AI apps are connected" = "As tuas apps de IA estão ligadas";
+"Try it: ask this in a new chat" = "Experimenta: pergunta isto numa conversa nova";
+"What did I commit to this week?" = "Com o que é que me comprometi esta semana?";
+"Copy the question" = "Copiar a pergunta";
+"Connect another AI" = "Ligar outra IA";
+"1 meeting available to your AI" = "1 reunião disponível para a tua IA";
+"%d meetings available to your AI" = "%d reuniões disponíveis para a tua IA";
+"No meetings in your account yet. They are sent once they are transcribed." = "Ainda não há reuniões na tua conta. São enviadas depois de transcritas.";
+"No meetings in your account yet. Open one and pick “Sync to my Ata account” in its ••• menu." = "Ainda não há reuniões na tua conta. Abre uma e escolhe “Sincronizar com a minha conta Ata” no menu •••.";
+"What syncs" = "O que é sincronizado";
+"Change" = "Alterar";
+"Signing out stops syncing on this device. What is already in your account stays, and your AI can still read it." = "Ao terminar sessão, a sincronização para neste dispositivo. O que já está na tua conta fica lá, e a tua IA continua a poder lê-lo.";
+"Your Ata account was deleted." = "A tua conta Ata foi apagada.";
+"The meetings on this device are still here." = "As reuniões neste dispositivo continuam aqui.";
+"This removes your account and every meeting text on Ata's server, and disconnects your AI. Backups are gone within 30 days. Meetings on this device are not touched." = "Isto remove a tua conta e todos os textos de reuniões no servidor da Ata, e desliga a tua IA. As cópias de segurança desaparecem no prazo de 30 dias. As reuniões neste dispositivo não são alteradas.";
+"Let Claude and other AI apps on this Mac read your meetings." = "Deixa o Claude e outras apps de IA neste Mac ler as tuas reuniões.";
+"Choose an app" = "Escolher uma app";
+"AI apps on this Mac" = "Apps de IA neste Mac";
+"Ask Claude or ChatGPT about your meetings." = "Pergunta ao Claude ou ao ChatGPT sobre as tuas reuniões.";
+"Sync to my Ata account" = "Sincronizar com a minha conta Ata";
 /* Damaged downloads */
 "The download arrived damaged. Try again." = "A transferência chegou danificada. Tenta outra vez.";
 /* Capture hardening — system audio permission taken away while recording */
@@ -924,11 +1033,9 @@
 "Could not save the file: %@" = "Não foi possível guardar o ficheiro: %@";
 
 /* Ata account and sync */
-"Create your Ata account" = "Cria a tua conta Ata";
 "Continue with email" = "Continuar com email";
 "We sent a 6-digit code to %@." = "Enviámos um código de 6 dígitos para %@.";
 "Code" = "Código";
-"Sign in" = "Iniciar sessão";
 "Use another email" = "Usar outro email";
 "That doesn't look like an email address." = "Isso não parece um endereço de email.";
 "That code is wrong or has expired. Ask for a new one." = "Esse código está errado ou expirou. Pede um novo.";
@@ -942,7 +1049,6 @@
 "Sign out" = "Terminar sessão";
 "Delete account…" = "Apagar conta…";
 "Delete your Ata account?" = "Apagar a tua conta Ata?";
-"This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched." = "Isto remove a tua conta e todos os textos de reuniões no servidor da Ata, e desliga a tua IA. As reuniões neste dispositivo não são alteradas.";
 "Syncing %d of %d meetings…" = "A sincronizar %d de %d reuniões…";
 "%d meetings synced" = "%d reuniões sincronizadas";
 "1 meeting synced" = "1 reunião sincronizada";
