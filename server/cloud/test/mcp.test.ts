@@ -22,6 +22,10 @@ describe("the MCP server", () => {
     expect(body.result.instructions).toContain("chose to sync");
   });
 
+  it("refuses an enormous call", async () => {
+    expect((await mcp(h, access, "tools/list", {}, { "Content-Length": "1000001" })).status).toBe(413);
+  });
+
   it("marks every tool read-only", async () => {
     const { body } = await mcp(h, access, "tools/list");
     for (const t of body.result.tools) expect(t.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });

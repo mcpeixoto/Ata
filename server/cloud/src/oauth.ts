@@ -37,6 +37,8 @@ export const mcpResource = new OAuthResourceServer<Env, { userId: string }>({
       if (!ctx.auth.scope.includes("meetings:read")) return insufficientScope(ctx.auth, ["meetings:read"]);
       // By person, not by IP: one AI company's servers call for everyone who uses it.
       if (env.LIMITER_USER && !(await env.LIMITER_USER.limit({ key: `m:${ctx.props.userId}` })).success) return fail("rate_limited", 429);
+      // A tool call is a few words. Nothing here needs a body anywhere near this.
+      if (Number(request.headers.get("Content-Length") ?? 0) > 1_000_000) return fail("payload_too_large", 413);
       return mcpHandler(request, env, ctx);
     },
   },
