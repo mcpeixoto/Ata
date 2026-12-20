@@ -12,6 +12,8 @@ struct ConnectAIView: View {
         /// Inside a step that has its own title bar: no step count, and the account is
         /// managed in Settings.
         case onboarding
+        /// Only the account: signing in, or who is signed in (`AtaAccountView`).
+        case account
     }
 
     var style: Style
@@ -139,121 +141,23 @@ struct ConnectAIContent: View {
                        detail: Text("The meetings on this device are still here."))
             }
             switch state.stage {
+            case .choose where style == .account, .connect where style == .account:
+                EmptyView()
             case .signIn:
-                SignInStep(state: state, localOption: localOption, act: act)
+                AccountSignIn(state: state, localOption: localOption, act: act)
             case .code(let email):
-                CodeStep(state: state, email: email, act: act)
+                AccountCode(state: state, email: email, act: act)
             case .choose:
                 ChooseStep(state: state, choice: state.choice, act: act)
             case .connect:
                 ConnectStep(state: state, opened: opened, act: act)
             }
-            if style == .settings, state.user != nil, !state.changing {
-                AccountSection(state: state, act: act)
+            if style != .onboarding, state.user != nil, !state.changing {
+                AccountManage(state: state, act: act)
             }
         }
         .frame(maxWidth: 560, alignment: .leading) // a readable line; narrower windows win
         .frame(maxWidth: .infinity, alignment: style == .settings ? .leading : .center)
-    }
-}
-
-// MARK: - 1. The account
-
-private struct SignInStep: View {
-    var state: ConnectAIState
-    var localOption: (() -> Void)?
-    var act: (ConnectAIAction) -> Void
-    @State private var email = ""
-
-    var body: some View {
-        Heading(title: L("Connect your AI"),
-                detail: L("Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there."))
-        AudioPromise()
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if state.apple {
-                AppleButton(act: act)
-                Text("or").connectCaption().frame(maxWidth: .infinity)
-            }
-            InputField(title: L("Your email"), text: $email, kind: .email, submit: send)
-            NoticeBanner(notice: state.notice)
-            if state.apple {
-                sendButton.buttonStyle(SecondaryButtonStyle())
-            } else {
-                sendButton.buttonStyle(PrimaryButtonStyle())
-            }
-            Text("No password needed. Ata emails you a 6-digit code.").connectCaption()
-        }
-        .disabled(state.busy)
-        if let localOption {
-            LinkButton(title: L("Don't want an account? Connect an AI app on this Mac instead."), action: localOption)
-        }
-    }
-
-    private var sendButton: some View {
-        Button(action: send) { BusyLabel(text: L("Continue with email"), busy: state.busy) }
-            .dimmed(email.isEmpty && !Snapshots.rendering)
-    }
-
-    private func send() {
-        guard !email.isEmpty else { return }
-        act(.sendCode(email))
-    }
-}
-
-private struct AppleButton: View {
-    var act: (ConnectAIAction) -> Void
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        if Snapshots.rendering {
-            // Apple's own button stays blank in an offscreen window.
-            Label("Continue with Apple", systemImage: "apple.logo")
-                .connectHeadline()
-                .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                .frame(maxWidth: .infinity, minHeight: PrimaryButtonStyle.height)
-                .background(Capsule().fill(scheme == .dark ? Color.white : Color.black))
-        } else {
-            SignInWithAppleButton(.continue) { act(.appleRequest($0)) } onCompletion: { act(.appleResult($0)) }
-                .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-                .frame(height: PrimaryButtonStyle.height)
-                .clipShape(Capsule())
-                // The button keeps the colours it was made with.
-                .id(scheme)
-        }
-    }
-}
-
-private struct CodeStep: View {
-    var state: ConnectAIState
-    var email: String
-    var act: (ConnectAIAction) -> Void
-    @State private var code = ""
-
-    var body: some View {
-        Heading(title: L("Check your email"), detail: L("We sent a 6-digit code to %@.", email))
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            InputField(title: L("Code"), text: $code, kind: .code, submit: verify)
-            NoticeBanner(notice: state.notice)
-            Button(action: verify) { BusyLabel(text: L("Continue"), busy: state.busy) }
-                .buttonStyle(PrimaryButtonStyle())
-                .dimmed(code.isEmpty && !Snapshots.rendering)
-            Text("It can take a minute, and it may land in spam. The code works for 10 minutes.").connectCaption()
-            LinkButton(title: L("Send a new code")) {
-                code = ""
-                act(.sendCode(email))
-            }
-            LinkButton(title: L("Use another email")) { act(.otherEmail) }
-        }
-        .disabled(state.busy)
-        // Pasted or filled in from the message: nothing left to press.
-        .onChange(of: code) { old, new in
-            if new.count == 6, old.count < 6, new.allSatisfy(\.isNumber) { verify() }
-        }
-    }
-
-    private func verify() {
-        guard !code.isEmpty, !state.busy else { return }
-        act(.verify(code))
     }
 }
 
@@ -271,7 +175,7 @@ private struct ChooseStep: View {
     }
 
     var body: some View {
-        Heading(title: L("Choose what your AI can read"), detail: nil)
+        ConnectHeading(title: L("Choose what your AI can read"), detail: nil)
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             option(CloudScope.all, L("All meetings"), L("The ones you have and every new one."))
             option(CloudScope.categories, L("Only these categories"), nil)
@@ -279,11 +183,11 @@ private struct ChooseStep: View {
                    L("Nothing is sent until you open a meeting and pick “Sync to my Ata account” in its ••• menu."))
         }
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Fact(symbol: "text.alignleft",
+            ConnectFact(symbol: "text.alignleft",
                  text: L("What is sent: transcripts, summaries, your notes and people's names. Never audio, never voice fingerprints."))
-            Fact(symbol: "lock.fill",
+            ConnectFact(symbol: "lock.fill",
                  text: L("Where it goes: your Ata account, stored in the European Union. Only the AI apps you allow can read it."))
-            Fact(symbol: "arrow.uturn.backward",
+            ConnectFact(symbol: "arrow.uturn.backward",
                  text: L("Changed your mind? Change this or delete it all in Settings. Meetings you leave out are removed from your account."))
         }
         Button { act(.choose(choice)) } label: {
@@ -292,7 +196,7 @@ private struct ChooseStep: View {
         .buttonStyle(PrimaryButtonStyle())
         .dimmed(!choice.isComplete)
         if state.changing {
-            LinkButton(title: L("Cancel")) { act(.keep) }
+            ConnectLink(title: L("Cancel")) { act(.keep) }
         }
     }
 
@@ -354,7 +258,7 @@ private struct ConnectStep: View {
 
     var body: some View {
         if state.connections.isEmpty {
-            Heading(title: L("Which AI do you use?"), detail: nil)
+            ConnectHeading(title: L("Which AI do you use?"), detail: nil)
             status
             apps
             if opened != nil {
@@ -386,7 +290,7 @@ private struct ConnectStep: View {
     }
 
     @ViewBuilder private var connected: some View {
-        Heading(title: state.connections.count == 1
+        ConnectHeading(title: state.connections.count == 1
                     ? L("%@ is connected", state.connections[0].clientName) : L("Your AI apps are connected"),
                 detail: nil)
         status
@@ -401,7 +305,7 @@ private struct ConnectStep: View {
                     Text(verbatim: copiedQuestion ? L("Copied.") : L("Copy the question")).connectHeadline()
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                .forget($copiedQuestion)
+                .clearsCopied($copiedQuestion)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -415,7 +319,7 @@ private struct ConnectStep: View {
                         if state.disconnecting == connection.id {
                             ProgressView().controlSize(.small)
                         } else {
-                            LinkButton(title: L("Disconnect")) { act(.disconnect(connection.id)) }
+                            ConnectLink(title: L("Disconnect")) { act(.disconnect(connection.id)) }
                                 .accessibilityLabel(Text(verbatim: L("Disconnect") + " " + connection.clientName))
                                 .disabled(state.disconnecting != nil)
                         }
@@ -426,7 +330,7 @@ private struct ConnectStep: View {
         if addingAnother {
             apps
         } else {
-            LinkButton(title: L("Connect another AI")) { addingAnother = true }
+            ConnectLink(title: L("Connect another AI")) { addingAnother = true }
         }
     }
 }
@@ -526,7 +430,7 @@ private struct AppCard: View {
             Text(verbatim: copied && copying ? L("Copied.") : title).connectHeadline()
         }
         .buttonStyle(PrimaryButtonStyle())
-        .forget($copied)
+        .clearsCopied($copied)
     }
 
     @ViewBuilder
@@ -539,61 +443,9 @@ private struct AppCard: View {
         if prominent {
             Button(action: copy) { Text(verbatim: title).connectHeadline() }
                 .buttonStyle(PrimaryButtonStyle())
-                .forget($copied)
+                .clearsCopied($copied)
         } else {
-            LinkButton(title: title, action: copy).forget($copied)
-        }
-    }
-}
-
-// MARK: - The account, once there is one
-
-private struct AccountSection: View {
-    var state: ConnectAIState
-    var act: (ConnectAIAction) -> Void
-    @State private var confirmingDelete = false
-
-    var body: some View {
-        Divider()
-        if state.stage == .connect {
-            row(L("What syncs"), choice) { LinkButton(title: L("Change")) { act(.change) } }
-        }
-        row(state.user?.emailHint.map { L("Signed in as %@", $0) } ?? L("Signed in with Apple"),
-            L("Signing out stops syncing on this device. What is already in your account stays, and your AI can still read it.")) {
-            LinkButton(title: L("Sign out")) { act(.signOut) }
-        }
-        NoticeBanner(notice: state.notice)
-        Button("Delete account…", role: .destructive) { confirmingDelete = true }
-            .buttonStyle(.plain)
-            .connectBody()
-            .foregroundStyle(Theme.danger)
-            .disabled(state.busy)
-            .confirmationDialog(Text("Delete your Ata account?"), isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) { act(.delete) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes your account and every meeting text on Ata's server, and disconnects your AI. Backups are gone within 30 days. Meetings on this device are not touched.")
-            }
-    }
-
-    private var choice: String {
-        switch state.choice.scope {
-        case CloudScope.all: return L("All meetings")
-        case CloudScope.categories:
-            let names = MeetingCategory.allCases.filter { state.choice.categories.contains($0.rawValue) }.map(\.name)
-            return (names + (state.choice.categories.contains("") ? [L("No category")] : [])).joined(separator: ", ")
-        default: return L("Only meetings I choose")
-        }
-    }
-
-    private func row<Trailing: View>(_ title: String, _ detail: String, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(verbatim: title).connectBody()
-                Text(verbatim: detail).connectCaption()
-            }
-            Spacer(minLength: Theme.Space.s)
-            trailing().disabled(state.busy)
+            ConnectLink(title: title, action: copy).clearsCopied($copied)
         }
     }
 }
@@ -604,7 +456,7 @@ private struct LocalOnly: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            Heading(title: L("Connect your AI"),
+            ConnectHeading(title: L("Connect your AI"),
                     detail: L("Let Claude and other AI apps on this Mac read your meetings."))
             Button(action: action) { Text("Choose an app").connectHeadline() }
                 .buttonStyle(PrimaryButtonStyle())
@@ -615,7 +467,7 @@ private struct LocalOnly: View {
 
 // MARK: - Pieces
 
-private struct Heading: View {
+struct ConnectHeading: View {
     var title: String
     var detail: String?
 
@@ -628,13 +480,13 @@ private struct Heading: View {
     }
 }
 
-private struct AudioPromise: View {
+struct AudioPromise: View {
     var body: some View {
-        Fact(symbol: "lock.fill", text: L("Your audio is never sent to Ata's servers."))
+        ConnectFact(symbol: "lock.fill", text: L("Your audio is never sent to Ata's servers."))
     }
 }
 
-private struct Fact: View {
+struct ConnectFact: View {
     var symbol: String
     var text: String
 
@@ -683,15 +535,15 @@ private struct SyncLine: View {
                 Text(verbatim: L("Syncing %d of %d meetings…", min(done + 1, total), total)).connectCaption()
             }
         case .waiting:
-            Fact(symbol: "wifi.slash", text: L("Waiting for a connection…"))
+            ConnectFact(symbol: "wifi.slash", text: L("Waiting for a connection…"))
         case .full:
             Banner(kind: .warning, mark: .symbol("exclamationmark.triangle.fill"),
                    title: Text("Your Ata account is full. New meetings are not synced."))
         case .idle(let failed):
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Fact(symbol: state.synced == 0 ? "tray" : "checkmark.circle.fill", text: available)
+                ConnectFact(symbol: state.synced == 0 ? "tray" : "checkmark.circle.fill", text: available)
                 if failed > 0 {
-                    Fact(symbol: "exclamationmark.triangle.fill",
+                    ConnectFact(symbol: "exclamationmark.triangle.fill",
                          text: failed == 1 ? L("1 meeting could not be synced. Ata will try again when it changes.")
                             : L("%d meetings could not be synced. Ata will try again when they change.", failed))
                 }
@@ -710,7 +562,7 @@ private struct SyncLine: View {
     }
 }
 
-private struct NoticeBanner: View {
+struct AccountNoticeBanner: View {
     var notice: AccountNotice?
 
     var body: some View {
@@ -720,7 +572,7 @@ private struct NoticeBanner: View {
     }
 }
 
-private struct InputField: View {
+struct ConnectField: View {
     enum Kind { case email, code }
 
     var title: String
@@ -752,7 +604,7 @@ private struct InputField: View {
     }
 }
 
-private struct LinkButton: View {
+struct ConnectLink: View {
     var title: String
     var action: () -> Void
 
@@ -768,7 +620,7 @@ private struct LinkButton: View {
     }
 }
 
-private struct BusyLabel: View {
+struct ConnectBusyLabel: View {
     var text: String
     var busy: Bool
 
@@ -781,12 +633,12 @@ private struct BusyLabel: View {
     }
 }
 
-private extension View {
+extension View {
     /// The capsule buttons do not show by themselves that they are off.
     func dimmed(_ off: Bool) -> some View { disabled(off).opacity(off ? 0.5 : 1) }
 
     /// "Copied." for three seconds.
-    func forget(_ copied: Binding<Bool>) -> some View {
+    func clearsCopied(_ copied: Binding<Bool>) -> some View {
         task(id: copied.wrappedValue) {
             guard copied.wrappedValue else { return }
             try? await Task.sleep(for: .seconds(3))

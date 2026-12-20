@@ -30,7 +30,7 @@ enum AccountNotice: Equatable {
         case "invalid_code", "code_expired": self = .wrongCode
         case "too_many_attempts": self = .tooManyCodes
         case "rate_limited": self = .slowDown
-        case "invalid_token": self = .appleFailed
+        case "invalid_token", "apple_unavailable": self = .appleFailed
         default: self = .unreachable
         }
     }
@@ -74,18 +74,18 @@ final class AtaAccount: ObservableObject {
     private let tokens: TokenStore
     private let fileURL: URL
     private let device: CloudDevice
-    private let defaults: UserDefaults
+    private let metrics: UserDefaults
     private var cachedToken: String?
     private var nonce: String?
 
     init(api: AtaCloudAPI = AtaCloudHTTP(), tokens: TokenStore = KeychainTokenStore(),
          fileURL: URL = Paths.supportDir.appendingPathComponent("account.json"), device: CloudDevice? = nil,
-         defaults: UserDefaults = Pref.d) {
+         metrics: UserDefaults = Pref.d) {
         self.api = api
         self.tokens = tokens
         self.fileURL = fileURL
         self.device = device ?? .current
-        self.defaults = defaults
+        self.metrics = metrics
     }
 
     /// Who was signed in, at launch. Never reads the token: on a Mac that can raise a
@@ -211,8 +211,8 @@ final class AtaAccount: ObservableObject {
             user = session.user
             pendingEmail = nil
             notice = nil
-            // The server doesn't say whether the account is new: the first sign-in on this install.
-            Funnel.countOnce(.accountCreated, defaults: defaults)
+            // A sign-in that just happened, never a session restored at launch.
+            Funnel.countOnce(.accountCreated, defaults: metrics)
             onChange?(.signedIn)
         } catch {
             notice = AccountNotice(error)

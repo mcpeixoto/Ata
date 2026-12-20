@@ -39,7 +39,7 @@ final class ConnectionsModelTests: XCTestCase {
         let suite = "ata-connections-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suite)
         account = AtaAccount(api: cloud, tokens: MemoryTokens(), fileURL: folder.appendingPathComponent("account.json"),
-                             device: CloudDevice(name: "Mac", platform: "mac"), defaults: defaults)
+                             device: CloudDevice(name: "Mac", platform: "mac"), metrics: defaults)
         model = ConnectionsModel(api: api, account: account, defaults: defaults)
     }
 
@@ -212,7 +212,7 @@ final class RemoteAICountTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         defer { try? FileManager.default.removeItem(at: folder) }
         let account = AtaAccount(api: FakeCloud(), tokens: MemoryTokens(), fileURL: folder.appendingPathComponent("account.json"),
-                                 device: CloudDevice(name: "Mac", platform: "mac"), defaults: defaults)
+                                 device: CloudDevice(name: "Mac", platform: "mac"), metrics: defaults)
         await account.startEmail("me@example.com")
         await account.verify(code: "123456")
         let api = CountingConnections()

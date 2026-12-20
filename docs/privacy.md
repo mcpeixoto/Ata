@@ -29,10 +29,10 @@ versions. Each device sends:
   also: what its ten-second sound test heard (both sides, one, or none), the
   restart that allowing Mac audio takes, a failed model download, which kind of
   AI app you connected (Claude, Cursor or another) and how many times it asked,
-  never what it asked. On both, if you use an Ata account: that you signed in
-  to it on this device, and which kind of AI app was connected to your Ata
-  account. These are numbers. They do not include a recording, a transcript, a
-  title or a name;
+  never what it asked. These are numbers. They do not include a recording, a
+  transcript, a title or a name;
+- whether an Ata account was created, and which kind of AI app was connected
+  to your Ata account;
 - on iPhone, the Apple Search Ads campaign id for this install, or the word
   "organic" when the install did not come from one of those ads. The id names
   the campaign, not you. Ata asks Apple once, after setup, and only if this
