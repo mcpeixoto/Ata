@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.2.0
+
+- **Connect your AI in one click.** Settings has a Connect AI page: press Connect next to Claude, Claude Code or Cursor and Ata adds itself to that app, keeping a copy of its old settings. Test the connection says how many meetings the app can see.
+- **Repair after moving Ata.** If the app moved, Connect AI says so and fixes the link.
+- **Ready-made prompts** for your AI: a daily brief, preparing for a meeting, and open action items.
+- **Ask Claude about this meeting** and **Copy for ChatGPT**, in a meeting's Copy menu. Copy for ChatGPT is on the iPhone too.
+- **Export as text (.txt) or subtitles (.srt)**, free.
+- **Usage stats wait for your answer.** Nothing is sent until you have answered the stats question in setup, and saying no deletes what was counted.
+
 ## 4.1.2
 
 - **Downloads try again.** When GitHub or the model's server has a bad moment, Ata retries for about a minute instead of giving up, and an update can also come by a second route. The Whisper model is checked when it arrives, so a damaged download is never installed.
