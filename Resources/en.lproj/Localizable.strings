@@ -904,3 +904,31 @@
 "Text file saved." = "Text file saved.";
 "Subtitles saved." = "Subtitles saved.";
 "Could not save the file: %@" = "Could not save the file: %@";
+
+/* Ata account and sync */
+"Create your Ata account" = "Create your Ata account";
+"Continue with email" = "Continue with email";
+"We sent a 6-digit code to %@." = "We sent a 6-digit code to %@.";
+"Code" = "Code";
+"Sign in" = "Sign in";
+"Use another email" = "Use another email";
+"That doesn't look like an email address." = "That doesn't look like an email address.";
+"That code is wrong or has expired. Ask for a new one." = "That code is wrong or has expired. Ask for a new one.";
+"Too many wrong codes. Ask for a new one." = "Too many wrong codes. Ask for a new one.";
+"Too many tries in a row. Wait a few minutes and try again." = "Too many tries in a row. Wait a few minutes and try again.";
+"Apple could not sign you in. Try again, or use your email." = "Apple could not sign you in. Try again, or use your email.";
+"Ata could not reach its server. Check your connection and try again." = "Ata could not reach its server. Check your connection and try again.";
+"Your session ended. Sign in again to keep syncing." = "Your session ended. Sign in again to keep syncing.";
+"Signed in as %@" = "Signed in as %@";
+"Signed in with Apple" = "Signed in with Apple";
+"Sign out" = "Sign out";
+"Delete account…" = "Delete account…";
+"Delete your Ata account?" = "Delete your Ata account?";
+"This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched." = "This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched.";
+"Syncing %d of %d meetings…" = "Syncing %d of %d meetings…";
+"%d meetings synced" = "%d meetings synced";
+"1 meeting synced" = "1 meeting synced";
+"Waiting for a connection…" = "Waiting for a connection…";
+"1 meeting could not be synced. Ata will try again when it changes." = "1 meeting could not be synced. Ata will try again when it changes.";
+"%d meetings could not be synced. Ata will try again when they change." = "%d meetings could not be synced. Ata will try again when they change.";
+"Your Ata account is full. New meetings are not synced." = "Your Ata account is full. New meetings are not synced.";

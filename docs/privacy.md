@@ -31,6 +31,7 @@ versions. Each device sends:
   AI app you connected (Claude, Cursor or another) and how many times it asked,
   never what it asked. These are numbers. They do not include a recording, a
   transcript, a title or a name;
+- whether an Ata account was created;
 - on iPhone, the Apple Search Ads campaign id for this install, or the word
   "organic" when the install did not come from one of those ads. The id names
   the campaign, not you. Ata asks Apple once, after setup, and only if this

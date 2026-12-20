@@ -178,6 +178,7 @@ final class AppStore: ObservableObject {
         Task {
             let all = await Task.detached(priority: .userInitiated) { Library.loadAll() }.value
             meetings = all
+            CloudUpload.shared.libraryChanged(all)
             updateQuota()
             reloading = false
             // It reads `meetings`, which the callers that asked for it before
@@ -687,6 +688,7 @@ final class AppStore: ObservableObject {
         // Its voices go only with it: a meeting still there keeps them.
         if Library.trash(m) {
             SampleMeeting.noteDeleted(m)
+            CloudUpload.shared.deleted(m.id)
             PeopleModel.shared.removeMeeting(m.id)
         } else {
             lastError = L("Could not delete this meeting.")

@@ -904,3 +904,31 @@
 "Text file saved." = "Ficheiro de texto guardado.";
 "Subtitles saved." = "Legendas guardadas.";
 "Could not save the file: %@" = "Não foi possível guardar o ficheiro: %@";
+
+/* Ata account and sync */
+"Create your Ata account" = "Cria a tua conta Ata";
+"Continue with email" = "Continuar com email";
+"We sent a 6-digit code to %@." = "Enviámos um código de 6 dígitos para %@.";
+"Code" = "Código";
+"Sign in" = "Iniciar sessão";
+"Use another email" = "Usar outro email";
+"That doesn't look like an email address." = "Isso não parece um endereço de email.";
+"That code is wrong or has expired. Ask for a new one." = "Esse código está errado ou expirou. Pede um novo.";
+"Too many wrong codes. Ask for a new one." = "Demasiados códigos errados. Pede um novo.";
+"Too many tries in a row. Wait a few minutes and try again." = "Demasiadas tentativas seguidas. Espera uns minutos e tenta de novo.";
+"Apple could not sign you in. Try again, or use your email." = "A Apple não conseguiu iniciar a tua sessão. Tenta de novo ou usa o teu email.";
+"Ata could not reach its server. Check your connection and try again." = "A Ata não conseguiu contactar o servidor. Verifica a ligação e tenta de novo.";
+"Your session ended. Sign in again to keep syncing." = "A tua sessão terminou. Inicia sessão de novo para continuar a sincronizar.";
+"Signed in as %@" = "Sessão iniciada como %@";
+"Signed in with Apple" = "Sessão iniciada com a Apple";
+"Sign out" = "Terminar sessão";
+"Delete account…" = "Apagar conta…";
+"Delete your Ata account?" = "Apagar a tua conta Ata?";
+"This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched." = "Isto remove a tua conta e todos os textos de reuniões no servidor da Ata, e desliga a tua IA. As reuniões neste dispositivo não são alteradas.";
+"Syncing %d of %d meetings…" = "A sincronizar %d de %d reuniões…";
+"%d meetings synced" = "%d reuniões sincronizadas";
+"1 meeting synced" = "1 reunião sincronizada";
+"Waiting for a connection…" = "À espera de ligação…";
+"1 meeting could not be synced. Ata will try again when it changes." = "Não foi possível sincronizar 1 reunião. A Ata tenta de novo quando ela mudar.";
+"%d meetings could not be synced. Ata will try again when they change." = "Não foi possível sincronizar %d reuniões. A Ata tenta de novo quando elas mudarem.";
+"Your Ata account is full. New meetings are not synced." = "A tua conta Ata está cheia. As reuniões novas não são sincronizadas.";

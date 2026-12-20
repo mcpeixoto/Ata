@@ -53,6 +53,9 @@ struct Meeting: Codable, Identifiable, Equatable {
     /// The bundled example. It never counts toward the free minutes and is not
     /// copied into iCloud. Nil on every meeting a person actually recorded.
     var isSample: Bool? = nil
+    /// Whether this meeting goes to the Ata account, when the user chose for it alone.
+    /// Nil follows the setting; see `CloudScope`.
+    var cloud: CloudTag? = nil
 
     var isPlaceholder: Bool { cloudPlaceholder == true }
 
@@ -304,6 +307,13 @@ struct Meeting: Codable, Identifiable, Equatable {
     }
 }
 
+/// The user's choice for one meeting, about sending its text to the Ata account, and when
+/// it was made, so a copy held since before can't put the old choice back.
+struct CloudTag: Codable, Equatable {
+    var on: Bool?
+    var at: Date
+}
+
 /// A device saying it is transcribing a meeting, and since when.
 struct Claim: Codable, Equatable {
     var device: DeviceRef
@@ -376,8 +386,13 @@ enum Library {
         var m = m
         // A copy held since before the user changed the category (a recording
         // being stopped, a transcript being finished) must not put the old one back.
-        if let disk = diskCategory(m), disk.at > (m.category?.at ?? .distantPast) {
-            m.category = disk
+        // The same for whether it goes to the Ata account.
+        let disk = diskTags(m)
+        if let category = disk?.category, category.at > (m.category?.at ?? .distantPast) {
+            m.category = category
+        }
+        if let cloud = disk?.cloud, cloud.at > (m.cloud?.at ?? .distantPast) {
+            m.cloud = cloud
         }
         do {
             try FileManager.default.createDirectory(at: m.dir, withIntermediateDirectories: true)
@@ -387,14 +402,18 @@ enum Library {
         }
     }
 
-    /// The category in meeting.json as it is now, when it can be read without
+    private struct DiskTags: Decodable {
+        var category: CategoryTag?
+        var cloud: CloudTag?
+    }
+
+    /// What the user picked in meeting.json as it is now, when it can be read without
     /// waiting on iCloud.
-    private static func diskCategory(_ m: Meeting) -> CategoryTag? {
+    private static func diskTags(_ m: Meeting) -> DiskTags? {
         let meta = m.metaURL
         if CloudLibrary.isActive, CloudFiles.state(of: meta) == .inCloud { return nil }
         guard let data = try? Data(contentsOf: meta) else { return nil }
-        struct Only: Decodable { var category: CategoryTag? }
-        return (try? decoder.decode(Only.self, from: data))?.category
+        return try? decoder.decode(DiskTags.self, from: data)
     }
 
     /// Every meeting: the meetings folder, plus whatever is still in staging
