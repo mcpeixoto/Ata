@@ -74,15 +74,18 @@ final class AtaAccount: ObservableObject {
     private let tokens: TokenStore
     private let fileURL: URL
     private let device: CloudDevice
+    private let defaults: UserDefaults
     private var cachedToken: String?
     private var nonce: String?
 
     init(api: AtaCloudAPI = AtaCloudHTTP(), tokens: TokenStore = KeychainTokenStore(),
-         fileURL: URL = Paths.supportDir.appendingPathComponent("account.json"), device: CloudDevice? = nil) {
+         fileURL: URL = Paths.supportDir.appendingPathComponent("account.json"), device: CloudDevice? = nil,
+         defaults: UserDefaults = Pref.d) {
         self.api = api
         self.tokens = tokens
         self.fileURL = fileURL
         self.device = device ?? .current
+        self.defaults = defaults
     }
 
     /// Who was signed in, at launch. Never reads the token: on a Mac that can raise a
@@ -208,6 +211,8 @@ final class AtaAccount: ObservableObject {
             user = session.user
             pendingEmail = nil
             notice = nil
+            // The server doesn't say whether the account is new: the first sign-in on this install.
+            Funnel.countOnce(.accountCreated, defaults: defaults)
             onChange?(.signedIn)
         } catch {
             notice = AccountNotice(error)

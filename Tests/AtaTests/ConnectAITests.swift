@@ -27,6 +27,7 @@ final class ConnectionsModelTests: XCTestCase {
     private var api: FakeConnections!
     private var account: AtaAccount!
     private var model: ConnectionsModel!
+    private var defaults: UserDefaults!
     private let claude = CloudConnection(id: "g1", clientName: "Claude")
     private let chatGPT = CloudConnection(id: "g2", clientName: "ChatGPT")
 
@@ -35,9 +36,11 @@ final class ConnectionsModelTests: XCTestCase {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("ata-connections-\(UUID().uuidString)")
         cloud = FakeCloud()
         api = FakeConnections()
+        let suite = "ata-connections-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)
         account = AtaAccount(api: cloud, tokens: MemoryTokens(), fileURL: folder.appendingPathComponent("account.json"),
-                             device: CloudDevice(name: "Mac", platform: "mac"))
-        model = ConnectionsModel(api: api, account: account)
+                             device: CloudDevice(name: "Mac", platform: "mac"), defaults: defaults)
+        model = ConnectionsModel(api: api, account: account, defaults: defaults)
     }
 
     override func tearDown() async throws {
@@ -188,4 +191,44 @@ final class ConnectAIStateTests: XCTestCase {
         XCTAssertFalse(text.localizedCaseInsensitiveContains("leaves your"))
         XCTAssertFalse(text.localizedCaseInsensitiveContains("leaves this"))
     }
+}
+
+@MainActor
+final class RemoteAICountTests: XCTestCase {
+    func testTheKindOfAppComesFromItsName() {
+        XCTAssertEqual(ConnectionsModel.kind("Claude"), .remoteClaude)
+        XCTAssertEqual(ConnectionsModel.kind("claude.ai"), .remoteClaude)
+        XCTAssertEqual(ConnectionsModel.kind("ChatGPT"), .remoteChatGPT)
+        XCTAssertEqual(ConnectionsModel.kind("OpenAI Connector"), .remoteChatGPT)
+        XCTAssertEqual(ConnectionsModel.kind("Le Chat"), .other)
+    }
+
+    func testAConnectionIsCountedOnce() async throws {
+        FilesTests.setUp()
+        let suite = "ata-connections-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: Pref.shareUsage)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let account = AtaAccount(api: FakeCloud(), tokens: MemoryTokens(), fileURL: folder.appendingPathComponent("account.json"),
+                                 device: CloudDevice(name: "Mac", platform: "mac"), defaults: defaults)
+        await account.startEmail("me@example.com")
+        await account.verify(code: "123456")
+        let api = CountingConnections()
+        let model = ConnectionsModel(api: api, account: account, defaults: defaults)
+        await model.refresh()
+        await model.refresh()
+        XCTAssertEqual(defaults.integer(forKey: Funnel.aiConnected(.remoteClaude).storageKey), 1)
+        XCTAssertEqual(defaults.integer(forKey: Funnel.aiConnected(.other).storageKey), 1)
+        XCTAssertEqual(defaults.object(forKey: Funnel.aiConnected(.remoteChatGPT).storageKey) as? Int, nil)
+        XCTAssertEqual(defaults.integer(forKey: Funnel.accountCreated.storageKey), 1)
+    }
+}
+
+private final class CountingConnections: CloudConnectionsAPI {
+    func connections(token: String) async throws -> [CloudConnection] {
+        [CloudConnection(id: "1", clientName: "Claude"), CloudConnection(id: "2", clientName: "Mistral")]
+    }
+    func deleteConnection(id: String, token: String) async throws {}
 }

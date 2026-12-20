@@ -14,10 +14,12 @@ final class ConnectionsModel: ObservableObject {
     /// Goes up when an answer already on its way would be out of date.
     private var generation = 0
     private var user: String?
+    private let defaults: UserDefaults
 
-    init(api: CloudConnectionsAPI = AtaCloudHTTP(), account: AtaAccount? = nil) {
+    init(api: CloudConnectionsAPI = AtaCloudHTTP(), account: AtaAccount? = nil, defaults: UserDefaults = Pref.d) {
         self.api = api
         self.account = account ?? .shared
+        self.defaults = defaults
     }
 
     func refresh() async {
@@ -35,6 +37,7 @@ final class ConnectionsModel: ObservableObject {
             guard asked == generation else { return }
             unreachable = false
             if found != connections { connections = found }
+            for connection in found { Funnel.countOnce(.aiConnected(Self.kind(connection.clientName)), defaults: defaults) }
         } catch CloudError.refused(401, _, _) {
             account.sessionExpired(token: token)
         } catch is CancellationError {
@@ -59,6 +62,14 @@ final class ConnectionsModel: ObservableObject {
         } catch {
             unreachable = true
         }
+    }
+
+    /// Which kind of app, for the usage count. The name is the app's own and never sent.
+    nonisolated static func kind(_ name: String) -> Funnel.AIClient {
+        let name = name.lowercased()
+        if name.contains("claude") { return .remoteClaude }
+        if name.contains("chatgpt") || name.contains("openai") { return .remoteChatGPT }
+        return .other
     }
 
     /// Seconds until the next look. Quick while someone is likely to be in the middle of
