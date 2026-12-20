@@ -366,7 +366,9 @@ final class CloudUploadTests: XCTestCase {
         let m = try meeting()
         await sync(upload, [m])
         upload.deleted(m.id)
+        // Only the deletion hangs; the logout after it answers at once.
         api.during = { [api] in
+            api?.during = nil
             try? await Task.sleep(for: .seconds(30))
             if Task.isCancelled { api?.answers = [CancellationError()] }
         }
