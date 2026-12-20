@@ -849,3 +849,5 @@
 
 /* Damaged downloads */
 "The download arrived damaged. Try again." = "The download arrived damaged. Try again.";
+/* Capture hardening — system audio permission taken away while recording */
+"Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.";

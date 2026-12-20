@@ -465,7 +465,8 @@ private struct RecordingContent: View {
                     if Recorder.warningIsRetry(w) {
                         ProgressView().controlSize(.mini)
                     }
-                    Text(w).ataCaption().foregroundStyle(Theme.warning).lineLimit(2)
+                    // Four lines: the lost-access sentence ends with what to do about it.
+                    Text(w).ataCaption().foregroundStyle(Theme.warning).lineLimit(4)
                     Spacer()
                 }
             }
