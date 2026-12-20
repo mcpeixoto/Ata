@@ -58,8 +58,22 @@ final class PhoneStore: ObservableObject {
     private var background: ContinuedWork?
     /// iOS ended the background work: wait until Ata is in front before trying again.
     private var queuePaused = false
+    private var reloadGate = Coalesced()
+    private var pumpGate = Coalesced()
+    /// The stop and the queue's search in progress, for the Lock Screen's Stop to wait on.
+    private var stopTask: Task<Void, Never>?
+    private var pumpTask: Task<Void, Never>?
+    /// Ata was out of sight at some point of the current run; see `BackgroundRun`.
+    private var runSawBackground = false
+    /// In memory on purpose: a new launch starts counting again.
+    private var backgroundRequeues: [String: Int] = [:]
+    /// False until Ata has been in front or a recording has ended. While it is
+    /// launching, a queue that can't start yet is no reason for a notification.
+    private var announcesWaiting = false
+    /// Deleted while a reload was reading: that reload may still list them.
+    private var trashed: Set<String> = []
     private var mergeTasks: [String: Task<Void, Never>] = [:]
-    private var searchCache: [String: (stamp: Date?, text: String)] = [:]
+    private var searchCache: SearchCache = [:]
     private var bootstrapped = false
     private var drainingInbox = false
     /// The inbox paywall was already presented this launch. Later returns to
@@ -71,6 +85,7 @@ final class PhoneStore: ObservableObject {
     private var lastStallRestart = Date.distantPast
     private var lastActivityRefresh = Date.distantPast
     private var terminateObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
 
     private init() {}
 
@@ -104,6 +119,13 @@ final class PhoneStore: ObservableObject {
                 store.stopRecording()
             }
         }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let store = PhoneStore.shared
+                if store.job != nil { store.runSawBackground = true }
+            }
+        }
         recoverInterrupted()
         MeetingSharing.cleanUp()
         reload()
@@ -121,6 +143,8 @@ final class PhoneStore: ObservableObject {
     func becameActive() {
         clearMicrophoneDenialIfGranted()
         queuePaused = false
+        announcesWaiting = true
+        Notifier.shared.clear("waiting")
         // An interruption that never handed the microphone back stays paused
         // until Ata is in front. Resuming in the background would fight the
         // app that still holds it.
@@ -144,15 +168,33 @@ final class PhoneStore: ObservableObject {
         Library.recoverStaged()
         // Only this iPhone's own work: with the meetings in iCloud, the Mac's
         // "transcribing" may be running right now.
-        for m in Library.loadAll() where m.status == .transcribing {
-            if let fixed = m.recovered() { Library.save(fixed) }
+        let all = Library.loadAll().map { m -> Meeting in
+            guard m.status == .transcribing, let fixed = m.recovered() else { return m }
+            Library.save(fixed)
+            return fixed
         }
+        // Already read, so the list is not empty, nor the free minutes miscounted,
+        // while the first `reload()` runs.
+        meetings = all
+        updateQuota()
     }
 
+    /// Reads the library off the main thread, one read at a time: with a long
+    /// history it held the screen still. `meetings` is not current on the line
+    /// after this call.
     func reload() {
-        meetings = Library.loadAll()
-        updateQuota()
-        updateWidgets()
+        guard reloadGate.begin() else { return }
+        Task {
+            let all = await Task.detached(priority: .userInitiated) { Library.loadAll() }.value
+            meetings = all.filter { !trashed.contains($0.id) }
+            updateQuota()
+            updateWidgets()
+            if reloadGate.end() {
+                reload()
+            } else {
+                trashed.removeAll()
+            }
+        }
     }
 
     /// Counted again before every start too: the month may have turned since.
@@ -212,6 +254,9 @@ final class PhoneStore: ObservableObject {
     }
 
     var isApplicationActive: Bool { UIApplication.shared.applicationState == .active }
+    /// On screen, or on its way there: launching and under Control Center are
+    /// `.inactive`, and iOS suspends neither.
+    private var isInFront: Bool { UIApplication.shared.applicationState != .background }
 
     /// Shows the paywall or the microphone message only when Ata is in front, or
     /// this request is bringing it there. Otherwise the sheet would wait until
@@ -313,7 +358,7 @@ final class PhoneStore: ObservableObject {
             finishStop(bookmarks: marks)
             return
         }
-        Task { @MainActor in
+        stopTask = Task { @MainActor in
             await live?.stop()
             self.finishStop(bookmarks: marks)
         }
@@ -331,8 +376,16 @@ final class PhoneStore: ObservableObject {
             lastError = L("The recording could not be moved into your meetings. It is safe and will be tried again next time Ata opens.")
         }
         phase = .idle
+        // Here and now, not when the reload lands: on termination, or stopped from
+        // the Lock Screen, this process may not run that long.
+        if let m = finished?.meeting {
+            meetings.removeAll { $0.id == m.id }
+            meetings.insert(m, at: 0)
+        }
+        updateWidgets()
         // The queue was paused for the recording. It can take the next meeting.
         applyQueue(.recordingStopped)
+        announcesWaiting = true
         reload()
         // Wherever the folder is now: one left in staging moves with its meeting.mp3.
         if let m = finished?.meeting, m.status == .pending {
@@ -351,8 +404,12 @@ final class PhoneStore: ObservableObject {
         liveTranscriber = transcriber
     }
 
+    /// Returns once the meeting is filed and the queue has decided what to do with
+    /// it: stopped from the Lock Screen, iOS may suspend Ata as soon as this returns.
     func stopFromIntent() async {
         stopRecording()
+        await stopTask?.value
+        while let search = pumpTask { await search.value }
     }
 
     func resumeRecording() {
@@ -501,6 +558,8 @@ final class PhoneStore: ObservableObject {
         SampleMeeting.noteDeleted(m)
         deleteError = nil
         PeopleModel.shared.removeMeeting(m.id)
+        trashed.insert(m.id)
+        meetings.removeAll { $0.id == m.id }
         reload()
         return true
     }
@@ -514,18 +573,40 @@ final class PhoneStore: ObservableObject {
 
     static var microphoneDenial: String { L("Allow Ata to use the microphone in Settings to record.") }
 
-    /// Title, date, category and transcript in one lowercased string, for the
-    /// search field. Transcripts are read once and again only when they change;
-    /// the category is added after the cache, since it changes without them.
-    func searchText(for m: Meeting) -> String {
-        let category = m.categoryValue.map { "\n" + $0.name.lowercased() } ?? ""
-        let url = m.existingTranscriptURL
-        let stamp = url.flatMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
-        if let cached = searchCache[m.id], cached.stamp == stamp { return cached.text + category }
-        let transcript = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        let text = [m.title, m.subtitle, transcript].joined(separator: "\n").lowercased()
-        searchCache[m.id] = (stamp, text)
-        return text + category
+    private typealias SearchCache = [String: (stamp: Date?, text: String)]
+
+    /// Title, date, category and transcript in one lowercased string per meeting,
+    /// for the search field. Transcripts are read off the main thread, once, and
+    /// again only when they change; the category is added after the cache, since
+    /// it changes without them.
+    func searchTexts(for meetings: [Meeting]) async -> [String: String] {
+        let cache = searchCache
+        let read = Task.detached(priority: .userInitiated) { Self.readSearchTexts(for: meetings, cache: cache) }
+        // A newer query stops this read. What it got through stays in the cache.
+        let found = await withTaskCancellationHandler { await read.value } onCancel: { read.cancel() }
+        searchCache.merge(found) { $1 }
+        var texts: [String: String] = [:]
+        for m in meetings {
+            guard let text = found[m.id]?.text else { continue }
+            texts[m.id] = text + (m.categoryValue.map { "\n" + $0.name.lowercased() } ?? "")
+        }
+        return texts
+    }
+
+    nonisolated private static func readSearchTexts(for meetings: [Meeting], cache: SearchCache) -> SearchCache {
+        var found: SearchCache = [:]
+        for m in meetings {
+            if Task.isCancelled { break }
+            let url = m.existingTranscriptURL
+            let stamp = url.flatMap { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
+            if let cached = cache[m.id], cached.stamp == stamp {
+                found[m.id] = cached
+                continue
+            }
+            let transcript = url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+            found[m.id] = (stamp, [m.title, m.subtitle, transcript].joined(separator: "\n").lowercased())
+        }
+        return found
     }
 
     // MARK: Import
@@ -610,6 +691,8 @@ final class PhoneStore: ObservableObject {
             importing -= entries.count
             drainingInbox = false
             inboxWaiting = ShareInbox.pending(in: folder).count
+            // From the ledger the drain wrote: the reload has not landed yet.
+            updateQuota()
             reload()
             offerProIfOverLimit()
             pump()
@@ -619,7 +702,7 @@ final class PhoneStore: ObservableObject {
     // MARK: Transcription queue
 
     /// The phone's engine needs nothing installed first.
-    var queueReason: String? { nil }
+    func queueReason(for m: Meeting) -> String? { nil }
 
     /// Whether this iPhone can run the engine a job asks for. Apple speech runs
     /// on the device. whisper-cli is a Mac program, so a meeting that asks for
@@ -631,14 +714,38 @@ final class PhoneStore: ObservableObject {
 
     /// Transcribes the next pending meeting (oldest first), one at a time, never
     /// while recording: the microphone and the engine would compete for the phone.
+    /// The search runs off the main thread, as `reload()` does.
     private func pump() {
-        guard transcribingID == nil, !isRecording, phase == .idle, !queuePaused, !CloudSync.shared.copying else { return }
-        // With the meetings in iCloud, one the Mac has claimed is skipped, and so is
-        // one of the Mac's that this iPhone has no engine for: the Mac will do it.
-        let now = Date()
-        let waiting = Library.loadAll().filter { RunEnd.awaits($0, now: now) && ($0.isMine || $0.hasAudio) }
-        guard var m = waiting.last(where: { $0.isMine || Self.canRun(TranscribeOptions.current(for: $0)) }) else {
+        guard queueIsFree, pumpGate.begin() else { return }
+        pumpTask = Task {
+            // With the meetings in iCloud, one the Mac has claimed is skipped, and so is
+            // one of the Mac's that this iPhone has no engine for: the Mac will do it.
+            let waiting = await Task.detached(priority: .userInitiated) {
+                let now = Date()
+                return Library.loadAll().filter { RunEnd.awaits($0, now: now) && ($0.isMine || $0.hasAudio) }
+            }.value
+            let again = pumpGate.end()
+            pumpTask = nil
+            // A recording may have started, or the library begun to move, meanwhile.
+            if queueIsFree { startNext(from: waiting) }
+            if again { pump() }
+        }
+    }
+
+    /// Nothing is recording, transcribing, paused or moving to iCloud.
+    private var queueIsFree: Bool {
+        transcribingID == nil && !isRecording && phase == .idle && !queuePaused && !CloudSync.shared.copying
+    }
+
+    private func startNext(from waiting: [Meeting]) {
+        guard let found = waiting.last(where: { $0.isMine || Self.canRun(TranscribeOptions.current(for: $0)) }) else {
             waitingForEngine = false
+            return
+        }
+        // Deleted, or taken by the Mac, since the list was read: saving that copy
+        // would bring it back. The next read leaves it out.
+        guard var m = Library.load(found.id), RunEnd.awaits(m) else {
+            pump()
             return
         }
         var options = TranscribeOptions.current(for: m)
@@ -646,9 +753,20 @@ final class PhoneStore: ObservableObject {
             waitingForEngine = true
             return
         }
+        waitingForEngine = false
+        // Asked for before the meeting is marked as transcribing. Out of sight and
+        // refused, iOS would suspend the run part-way: it waits, still pending.
+        let inFront = isInFront
+        let continued = ContinuedWork(title: L("Transcribing"), subtitle: m.title) { [weak self] in
+            self?.applyQueue(.backgroundExpired)
+        }
+        guard BackgroundRun.mayStart(appActive: inFront, hasContinuedWork: continued != nil) else {
+            queuePaused = true
+            if announcesWaiting { Notifier.shared.transcriptWaiting(m) }
+            return
+        }
         if LiveReuse.declined(m.id) { options.useLiveState = false }
         LiveReuse.forget(m.id)
-        waitingForEngine = false
 
         transcribingID = m.id
         transcribeProgress = 0
@@ -661,9 +779,8 @@ final class PhoneStore: ObservableObject {
         reload()
         let queued = m
 
-        background = ContinuedWork(title: L("Transcribing"), subtitle: m.title) { [weak self] in
-            self?.applyQueue(.backgroundExpired)
-        }
+        background = continued
+        runSawBackground = !inFront
         job = Task {
             let heartbeat = renewClaim(of: queued.id)
             defer { heartbeat.cancel() }
@@ -691,6 +808,7 @@ final class PhoneStore: ObservableObject {
                     ProPromptCenter.shared.noteTranscript(m.id)
                     noteSuccessfulTranscript()
                 }
+                backgroundRequeues[queued.id] = nil
                 background?.finish(success: true)
             } catch let error where Self.shouldRequeue(error) {
                 // Stopped, not failed: back in the queue with its audio untouched. Audio
@@ -713,7 +831,21 @@ final class PhoneStore: ObservableObject {
                     _ = await RunEnd.save(queued.id, as: .pending)
                 }
                 background?.finish(success: false)
+            } catch where BackgroundRun.requeues(sawBackground: runSawBackground,
+                                                 requeuesSoFar: backgroundRequeues[queued.id] ?? 0) {
+                // Most likely iOS suspending Ata, not the file: back in the queue.
+                NSLog("Ata: transcription of \(queued.id) failed in the background, queued again: \(error)")
+                backgroundRequeues[queued.id, default: 0] += 1
+                let saved = await RunEnd.save(queued.id, as: .pending) { $0.claim = nil }
+                // Only out of sight. The error often surfaces as Ata comes back to the
+                // front, and a pause set then would hold the queue until the next time.
+                if !isInFront {
+                    queuePaused = true
+                    if let saved { Notifier.shared.transcriptWaiting(saved) }
+                }
+                background?.finish(success: false)
             } catch {
+                backgroundRequeues[queued.id] = nil
                 let message = error.localizedDescription
                 if let m = await RunEnd.save(queued.id, as: .failed, apply: { m in
                     m.error = message

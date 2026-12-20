@@ -846,3 +846,23 @@
 "Transcribe during the meeting" = "Transcrever durante a reunião";
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, com prioridade baixa para não abrandar a chamada, e quando paras só faltam os últimos minutos.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "Quando pode, a Ata transcreve enquanto gravas, e quando paras só faltam os últimos minutos.";
+
+/* Damaged downloads */
+"The download arrived damaged. Try again." = "A transferência chegou danificada. Tenta outra vez.";
+/* Capture hardening — system audio permission taken away while recording */
+"Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "A Ata perdeu o acesso ao áudio do sistema. O teu microfone continua a ser gravado. Volta a permitir nas Definições do Sistema e depois reinicia a Ata.";
+/* WP-0.3 — apps that are never a meeting */
+"Never for this app" = "Nunca para esta app";
+"Ata never offers to record these apps:" = "A Ata nunca propõe gravar estas apps:";
+"Remove %@" = "Remover %@";
+
+/* WP-0.5, WP-0.7 — live transcription default, why a meeting is queued */
+"Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call." = "Desligado por omissão neste Mac: com menos de 16 GB de memória, o Whisper Large competia com a tua chamada.";
+"Waiting for your call to end." = "À espera que a tua chamada termine.";
+"Checking this recording's audio first." = "A verificar primeiro o áudio desta gravação.";
+"Waiting for the move to iCloud to finish." = "À espera que a mudança para o iCloud termine.";
+"%@ is transcribing this meeting." = "%@ está a transcrever esta reunião.";
+"Waiting for the audio to arrive from iCloud." = "À espera que o áudio chegue do iCloud.";
+"Waiting for another meeting to finish." = "À espera que outra reunião termine.";
+/* iPhone: a transcription waiting for Ata to be opened */
+"Open Ata to transcribe this meeting." = "Abre a Ata para transcrever esta reunião.";

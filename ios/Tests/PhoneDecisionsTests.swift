@@ -202,6 +202,60 @@ final class PhoneDecisionsTests: XCTestCase {
     }
 }
 
+final class CoalescedTests: XCTestCase {
+    func testASecondReloadWhileOneRunsFoldsIntoOneMore() {
+        var gate = Coalesced()
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.begin(), "one read at a time")
+        XCTAssertTrue(gate.end(), "the call that landed meanwhile is owed a pass")
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.end())
+    }
+
+    func testThreeCallsMeanwhileStillMakeOnlyOneMorePass() {
+        var gate = Coalesced()
+        var passes = 0
+        XCTAssertTrue(gate.begin())
+        for _ in 0..<3 { XCTAssertFalse(gate.begin()) }
+        repeat { passes += 1 } while gate.end() && gate.begin()
+        XCTAssertEqual(passes, 2)
+        XCTAssertFalse(gate.running)
+    }
+
+    func testAFinishedPassWithNothingAskedDoesNotRunAgain() {
+        var gate = Coalesced()
+        XCTAssertTrue(gate.begin())
+        XCTAssertFalse(gate.end())
+        XCTAssertFalse(gate.running)
+        XCTAssertFalse(gate.again)
+    }
+}
+
+final class BackgroundRunTests: XCTestCase {
+    func testNothingStartsInTheBackgroundWithoutContinuedWork() {
+        XCTAssertFalse(BackgroundRun.mayStart(appActive: false, hasContinuedWork: false))
+    }
+
+    func testItStartsInFrontOrWithContinuedWork() {
+        XCTAssertTrue(BackgroundRun.mayStart(appActive: true, hasContinuedWork: false))
+        XCTAssertTrue(BackgroundRun.mayStart(appActive: false, hasContinuedWork: true))
+        XCTAssertTrue(BackgroundRun.mayStart(appActive: true, hasContinuedWork: true))
+    }
+
+    func testAFailureWhileBackgroundedGoesBackInTheQueue() {
+        XCTAssertTrue(BackgroundRun.requeues(sawBackground: true, requeuesSoFar: 0))
+        XCTAssertTrue(BackgroundRun.requeues(sawBackground: true, requeuesSoFar: 1))
+    }
+
+    func testAFailureInFrontIsARealFailure() {
+        XCTAssertFalse(BackgroundRun.requeues(sawBackground: false, requeuesSoFar: 0))
+    }
+
+    func testTheThirdBackgroundFailureIsReal() {
+        XCTAssertFalse(BackgroundRun.requeues(sawBackground: true, requeuesSoFar: 2))
+    }
+}
+
 final class WidgetRecordingFaceTests: XCTestCase {
     func testTheWidgetFreezesWhilePausedAndContinuesAfterResume() {
         let now = Date(timeIntervalSince1970: 1_700_000_000)

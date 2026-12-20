@@ -12,15 +12,17 @@ struct MeetingsList: View {
     /// Not Insights' filter: choosing Work there used to hide meetings here, with
     /// no control on this screen unless a search was open.
     @AppStorage(Pref.meetingsCategoryFilter) private var categoryFilter = ""
-    /// Search hits, recomputed when the query or the library changes — not on
-    /// every transcription tick, which would stat every transcript again.
-    @State private var searched: [Meeting] = []
+    /// The ids a search found, recomputed when the query or the library changes —
+    /// not on every transcription tick, which would stat every transcript again.
+    /// Ids, so a deleted meeting leaves the results at once. Nil until a search lands.
+    @State private var hits: Set<String>?
+    @State private var searchTask: Task<Void, Never>?
 
     private var shown: [Meeting] {
         let inCategory = store.meetings.filter { MeetingCategory.matches($0, filter: categoryFilter) }
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return inCategory }
-        return searched
+        guard !q.isEmpty, let hits else { return inCategory }
+        return inCategory.filter { hits.contains($0.id) }
     }
 
     var body: some View {
@@ -172,9 +174,17 @@ struct MeetingsList: View {
 
     private func refreshSearch() {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        searchTask?.cancel()
+        guard !q.isEmpty else { hits = nil; return }
         let inCategory = store.meetings.filter { MeetingCategory.matches($0, filter: categoryFilter) }
-        guard !q.isEmpty else { searched = inCategory; return }
-        searched = inCategory.filter { store.searchText(for: $0).contains(q) }
+        searchTask = Task {
+            // Typing: wait for a pause rather than search for every letter.
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            let texts = await store.searchTexts(for: inCategory)
+            guard !Task.isCancelled else { return }
+            hits = Set(texts.filter { $0.value.contains(q) }.keys)
+        }
     }
 
     private var deleting: Binding<Bool> {

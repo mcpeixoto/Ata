@@ -276,3 +276,42 @@ enum RecordingQueue {
         }
     }
 }
+
+/// One read at a time; calls that land meanwhile fold into one more.
+struct Coalesced {
+    private(set) var running = false
+    private(set) var again = false
+
+    /// False when a pass is already running; that pass then owes one more.
+    mutating func begin() -> Bool {
+        if running {
+            again = true
+            return false
+        }
+        running = true
+        return true
+    }
+
+    /// True when another pass was asked for meanwhile.
+    mutating func end() -> Bool {
+        running = false
+        defer { again = false }
+        return again
+    }
+}
+
+/// What a transcription may do while Ata is out of sight.
+enum BackgroundRun {
+    static let maxRequeues = 2
+
+    /// Out of sight with no continued-processing task, iOS suspends the run part-way.
+    static func mayStart(appActive: Bool, hasContinuedWork: Bool) -> Bool {
+        appActive || hasContinuedWork
+    }
+
+    /// A run that fails after Ata was in the background most likely failed because
+    /// iOS suspended it, so it is tried again. After `maxRequeues`, it is the file.
+    static func requeues(sawBackground: Bool, requeuesSoFar: Int) -> Bool {
+        sawBackground && requeuesSoFar < maxRequeues
+    }
+}

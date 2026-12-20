@@ -428,6 +428,83 @@ final class AgentServerTests: XCTestCase {
         XCTAssertEqual(empty, "Say which words to search for.")
     }
 
+    /// The file keeps the language Ata had when it was written.
+    func testAPortugueseTranscriptStillHasItsSummaryAndPeople() throws {
+        let meeting = try makeMeeting(id: "agent-pt", title: "agentpt reunião", at: date("2025-07-01T12:00:00Z"))
+        try """
+        # agentpt reunião — 1 de julho de 2025
+
+        Duração: 10 min · Participantes: Alex, Rita
+
+        ## Resumo
+
+        Ficou decidido comprar a impressora.
+
+        ---
+
+        **[00:10] Rita:** Olá
+        """.write(to: meeting.transcriptURL, atomically: true, encoding: .utf8)
+
+        let row = try callTool("list_meetings", ["query": "agentpt"]).text
+        XCTAssertTrue(row.contains("Alex, Rita"), row)
+        XCTAssertFalse(row.contains("No summary"), row)
+        XCTAssertTrue(row.contains("Summary"), row)
+        let hit = try callTool("search_meetings", ["query": "impressora"]).text
+        XCTAssertTrue(hit.contains("agent-pt"), hit)
+        XCTAssertTrue(hit.contains("- Ficou decidido comprar a impressora."), hit)
+        let full = try callTool("get_meeting", ["id": "agent-pt"]).text
+        XCTAssertTrue(full.contains("Participants: Alex, Rita"), full)
+        XCTAssertTrue(full.contains("## Summary\n\nFicou decidido comprar a impressora."), full)
+    }
+
+    func testTheSummaryComesFromTranscriptJSONWhenTheMarkdownDisagrees() throws {
+        let meeting = try makeMeeting(id: "agent-two", title: "agenttwo", at: date("2025-07-02T12:00:00Z"))
+        try "# agenttwo\n\n## Summary\n\nThe oldanswer.\n\n---\n"
+            .write(to: meeting.transcriptURL, atomically: true, encoding: .utf8)
+        try store("The newanswer.", speakers: [Speakers.me], for: meeting)
+
+        XCTAssertFalse(try callTool("list_meetings", ["query": "agenttwo"]).text.contains("No summary"))
+        XCTAssertEqual(lines(try callTool("list_meetings", ["query": "newanswer"]).text).count, 1)
+        XCTAssertTrue(try callTool("search_meetings", ["query": "newanswer"]).text.contains("- The newanswer."))
+        let full = try callTool("get_meeting", ["id": "agent-two"]).text
+        XCTAssertTrue(full.contains("The newanswer."))
+        XCTAssertFalse(full.contains("The oldanswer."))
+    }
+
+    /// `Ata --mcp` outlives a transcript: a new one has to replace what was kept.
+    func testARewrittenTranscriptReplacesTheSummaryInMemory() throws {
+        let meeting = try makeMeeting(id: "agent-again", title: "agentagain", at: date("2025-07-03T12:00:00Z"))
+        try store("First version.", speakers: [Speakers.me], for: meeting)
+        XCTAssertTrue(try callTool("get_meeting", ["id": "agent-again"]).text.contains("First version."))
+        try store("Second version.", speakers: [Speakers.me], for: meeting)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(5)],
+                                              ofItemAtPath: meeting.storedTranscriptURL.path)
+        XCTAssertTrue(try callTool("get_meeting", ["id": "agent-again"]).text.contains("Second version."))
+    }
+
+    func testPeopleComeFromTheStoredTranscriptWithoutSpeakersJSON() throws {
+        let meeting = try makeMeeting(id: "agent-nomap", title: "agentnomap", at: date("2025-07-04T12:00:00Z"))
+        try store(nil, speakers: ["S2", Speakers.me, "S1", "S2"], for: meeting)
+        let row = try callTool("list_meetings", ["query": "agentnomap"]).text
+        XCTAssertTrue(row.contains("Alex, Speaker 2, Speaker 1 —"), row)
+        XCTAssertTrue(row.contains("No summary"), row)
+
+        // Only you spoke: the other side is still named, as in the transcript's header.
+        let alone = try makeMeeting(id: "agent-alone", title: "agentalone", at: date("2025-07-05T12:00:00Z"))
+        try store(nil, speakers: [Speakers.me], for: alone)
+        XCTAssertTrue(try callTool("list_meetings", ["query": "agentalone"]).text.contains("Alex, Others —"))
+    }
+
+    /// A translation that changes here leaves older files unreadable: add to the
+    /// lists, don't replace.
+    func testTheLegacyHeadingsMatchTheTables() throws {
+        let table = try portugueseTable()
+        XCTAssertTrue(table.contains("\"Summary\" = \"Resumo\";"))
+        XCTAssertTrue(table.contains("\"Participants: %@\" = \"Participantes: %@\";"))
+        XCTAssertEqual(AgentLegacyText.summaryHeadings, ["## Summary", "## Resumo"])
+        XCTAssertEqual(AgentLegacyText.participantPrefixes, ["Participants: ", "Participantes: "])
+    }
+
     func testListPeopleNamesAndCounts() throws {
         let (text, isError, _) = try callTool("list_people")
         XCTAssertFalse(isError)
@@ -534,6 +611,15 @@ final class AgentServerTests: XCTestCase {
         Library.save(meeting)
         made.append(meeting.dir)
         return meeting
+    }
+
+    /// A `transcript.json` with one line per label, ten seconds apart.
+    private func store(_ summary: String?, speakers: [String], for meeting: Meeting) throws {
+        let segments = speakers.enumerated().map { i, label in
+            StoredTranscript.Line(start: i * 10_000, end: i * 10_000 + 2_000, text: "Line \(i)", speaker: label)
+        }
+        try StoredTranscript(segments: segments, coarse: false, summary: summary, engine: "local", model: "large-v3")
+            .save(to: meeting.storedTranscriptURL)
     }
 
     private func removeLimitMeetings() {
