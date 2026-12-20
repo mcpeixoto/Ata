@@ -40,9 +40,9 @@ final class CloudUploadTests: XCTestCase {
         api.calls = []
     }
 
-    private func make() -> CloudUpload {
+    private func make(signOutLimit: TimeInterval = 10) -> CloudUpload {
         let upload = CloudUpload(api: api, account: account, file: queueFile, defaults: defaults, spacing: 0,
-                                 now: { [unowned self] in clock })
+                                 now: { [unowned self] in clock }, signOutLimit: signOutLimit)
         upload.activate()
         return upload
     }
@@ -167,12 +167,13 @@ final class CloudUploadTests: XCTestCase {
         XCTAssertEqual(upload.syncedCount, 1)
     }
 
-    func testADeletionInAtaIsSentAndOnlyForWhatWasSent() async throws {
+    func testADeletionInAtaIsAlwaysSentWhileSignedIn() async throws {
         let upload = make()
         let m = try meeting()
-        upload.deleted("never sent")
+        // Sent from another device, or before this one kept a queue: still deleted there.
+        upload.deleted("2026-01-01 10.00 Zoom")
         await upload.drain()
-        XCTAssertEqual(api.calls, [])
+        XCTAssertEqual(api.calls, ["delete 2026-01-01 10.00 Zoom"])
 
         await sync(upload, [m])
         defaults.set(false, forKey: Pref.cloudSync)
@@ -342,9 +343,71 @@ final class CloudUploadTests: XCTestCase {
         await signIn()
         XCTAssertFalse(defaults.bool(forKey: Pref.cloudSync))
         XCTAssertEqual(upload.syncedCount, 0)
+        // Their own deletion goes to their own account.
         upload.deleted(a.id)
         await upload.drain()
-        XCTAssertEqual(api.calls, [])
+        XCTAssertEqual(api.calls, ["delete \(a.id)"])
+        XCTAssertEqual(api.deleteTokens, ["ata_dt_u2"])
+    }
+
+    func testSigningOutSendsTheQueuedDeletionsFirst() async throws {
+        let upload = make()
+        let m = try meeting()
+        await sync(upload, [m])
+        upload.deleted(m.id)
+        api.calls = []
+        await account.signOut()
+        XCTAssertEqual(api.calls, ["delete \(m.id)", "logout ata_dt_u1"])
+        XCTAssertEqual(try pending(), [])
+    }
+
+    func testSigningOutWaitsForTheDeletionsOnlySoLong() async throws {
+        let upload = make(signOutLimit: 0.3)
+        let m = try meeting()
+        await sync(upload, [m])
+        upload.deleted(m.id)
+        api.during = { [api] in
+            try? await Task.sleep(for: .seconds(30))
+            if Task.isCancelled { api?.answers = [CancellationError()] }
+        }
+        let started = Date()
+        await account.signOut()
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+        XCTAssertNil(account.user)
+        XCTAssertEqual(try pending().map(\.id), [m.id], "kept for the next sign-in")
+    }
+
+    func testAnAccountsDeletionsWaitForItAndGoNowhereElse() async throws {
+        let upload = make()
+        let m = try meeting()
+        await sync(upload, [m])
+        upload.deleted(m.id)
+        // Offline while signing out: the deletion can't go now.
+        api.answers = [CloudError.unreachable]
+        await account.signOut()
+        api.calls = []
+
+        api.userID = "u2"
+        await signIn()
+        defaults.set(true, forKey: Pref.cloudSync)
+        await upload.drain()
+        XCTAssertEqual(api.calls.filter { $0.hasPrefix("delete") }, [], "never to another account")
+        await account.signOut()
+
+        api.userID = "u1"
+        await signIn()
+        await upload.drain()
+        XCTAssertEqual(api.calls.filter { $0.hasPrefix("delete") }, ["delete \(m.id)"])
+        XCTAssertEqual(api.deleteTokens, ["ata_dt_u1"])
+
+        // And a queue that went through all of that still reads after a quit.
+        XCTAssertNoThrow(try JSONDecoder().decode(CloudQueueFile.self, from: Data(contentsOf: queueFile)))
+    }
+
+    func testAQueueFromBeforeParkingStillReads() throws {
+        let old = #"{"user":"u1","choice":"","askedAt":0,"uploaded":{},"signatures":{},"pending":[],"failed":[],"withdrawn":[]}"#
+        let decoded = try JSONDecoder().decode(CloudQueueFile.self, from: Data(old.utf8))
+        XCTAssertNil(decoded.parked)
     }
 
     func testTheQueueSurvivesAQuitAndAResetRemovesIt() async throws {

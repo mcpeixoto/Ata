@@ -35,7 +35,7 @@ export const iso = (t: number) => new Date(t).toISOString();
 
 /** Children first: the tables reference users. */
 const TABLES = ["meeting_search", "meeting_text", "meetings", "people", "web_sessions", "devices", "users",
-  "email_codes", "web_flows", "apple_token_uses"];
+  "email_codes", "email_limits", "email_sends", "email_failures", "web_flows", "apple_token_uses"];
 
 export const rows = (table: string) =>
   env.DB.prepare(`SELECT * FROM ${table}`).all<Record<string, any>>().then((r) => r.results);
@@ -61,13 +61,16 @@ export async function identityToken(over: JWTPayload = {}, opts: { key?: CryptoK
   }).setProtectedHeader({ alg: "RS256", kid: "apple-1" }).sign(opts.key ?? appleKeys.privateKey);
 }
 
-export function harness(envOver: Partial<Env> = {}) {
+/** `mail`: "none" is a deployment with no sender; "failing" one whose relay refuses every mail. */
+export function harness(envOver: Partial<Env> = {}, opts: { mail?: "ok" | "none" | "failing"; ip?: string } = {}) {
   const mails: Mail[] = [];
   const clock = { now: NOW };
   const appleCalls: { path: string; form: Record<string, string> }[] = [];
   const handler = createHandler({
     now: () => clock.now,
-    email: () => ({ send: async (m) => void mails.push(m) }),
+    email: () => opts.mail === "none" ? null
+      : opts.mail === "failing" ? { send: async () => { throw new Error("SMTP RCPT failed: 550"); } }
+      : { send: async (m) => void mails.push(m) },
     appleKeys: () => appleJWKS,
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (h.appleDown) throw new TypeError("network");
@@ -90,7 +93,7 @@ export function harness(envOver: Partial<Env> = {}) {
   async function call(method: string, path: string, opts: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
     const res = await raw(path, {
       method,
-      headers: { ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
+      headers: { "CF-Connecting-IP": h.ip, ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), ...opts.headers },
       body: opts.body === undefined ? undefined
         : typeof opts.body === "string" || opts.body instanceof ReadableStream ? opts.body : JSON.stringify(opts.body),
     });
@@ -109,7 +112,7 @@ export function harness(envOver: Partial<Env> = {}) {
 
   const scheduled = () => handler.scheduled({} as ScheduledController, testEnv);
 
-  const h = { appleDown: false, mails, clock, appleCalls, raw, fetch: call, lastCode, signIn, scheduled, env: testEnv };
+  const h = { appleDown: false, ip: opts.ip ?? "192.0.2.1", mails, clock, appleCalls, raw, fetch: call, lastCode, signIn, scheduled, env: testEnv };
   return h;
 }
 

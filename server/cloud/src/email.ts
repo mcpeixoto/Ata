@@ -1,4 +1,4 @@
-// /v1/recover emails the buyer their licence keys.
+// Mails the six-digit sign-in codes (src/auth/email-code.ts). Nothing else is sent.
 //
 // senderFor picks whichever sender this deployment can actually use:
 // - The Cloudflare Email Sending binding, when `EMAIL` and `EMAIL_FROM` are
@@ -6,7 +6,8 @@
 // - SMTP when `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` are
 //   all set. SMTP2GO is implicit TLS on port 465: Workers block outbound
 //   port 25, so this cannot be a cleartext relay.
-// With neither configured, recover still answers 200 and nothing is sent.
+// With neither configured it returns null: email sign-in then answers 503
+// `email_unavailable` instead of pretending a code is on its way.
 
 import { connect } from "cloudflare:sockets";
 
@@ -27,8 +28,6 @@ export type Dial = (host: string, port: number) => {
   writable: WritableStream<Uint8Array>;
   close(): Promise<void> | void;
 };
-
-export const noopSender: EmailSender = { send: async () => {} };
 
 export function cloudflareSender(binding: SendEmail, from: string): EmailSender {
   return {
@@ -92,7 +91,7 @@ export function senderFor(env: {
   SMTP_PORT?: string;
   SMTP_USER?: string;
   SMTP_PASSWORD?: string;
-}): EmailSender {
+}): EmailSender | null {
   if (env.EMAIL && env.EMAIL_FROM) return cloudflareSender(env.EMAIL, env.EMAIL_FROM);
   if (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.EMAIL_FROM) {
     return smtpSender({
@@ -104,7 +103,7 @@ export function senderFor(env: {
       fromName: "Ata",
     });
   }
-  return noopSender;
+  return null;
 }
 
 async function exchange(socket: ReturnType<Dial>, opts: SmtpOpts, mail: Mail): Promise<void> {
@@ -114,7 +113,7 @@ async function exchange(socket: ReturnType<Dial>, opts: SmtpOpts, mail: Mail): P
   const write = (line: string) => writer.write(encode.encode(line));
   try {
     await expectCode(reader, "greeting", 220);
-    await write("EHLO ata-licence\r\n");
+    await write("EHLO ata-cloud\r\n");
     await expectCode(reader, "EHLO", 250);
     // AUTH PLAIN is UTF-8, not a binary string: btoa() throws on non-ASCII.
     await write(`AUTH PLAIN ${base64Bytes(encode.encode(`\0${opts.user}\0${opts.password}`))}\r\n`);

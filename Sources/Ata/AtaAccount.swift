@@ -7,6 +7,8 @@ enum AccountNotice: Equatable {
     case badEmail
     case wrongCode
     case tooManyCodes
+    case addressLocked
+    case emailUnavailable
     case slowDown
     case appleFailed
     case unreachable
@@ -17,6 +19,8 @@ enum AccountNotice: Equatable {
         case .badEmail: return L("That doesn't look like an email address.")
         case .wrongCode: return L("That code is wrong or has expired. Ask for a new one.")
         case .tooManyCodes: return L("Too many wrong codes. Ask for a new one.")
+        case .addressLocked: return L("Too many wrong codes for this address. Try again tomorrow.")
+        case .emailUnavailable: return L("Signing in by email isn't available right now. Try again later.")
         case .slowDown: return L("Too many tries in a row. Wait a few minutes and try again.")
         case .appleFailed: return L("Apple could not sign you in. Try again, or use your email.")
         case .unreachable: return L("Ata could not reach its server. Check your connection and try again.")
@@ -30,6 +34,7 @@ enum AccountNotice: Equatable {
         case "invalid_code", "code_expired": self = .wrongCode
         case "too_many_attempts": self = .tooManyCodes
         case "rate_limited": self = .slowDown
+        case "email_unavailable": self = .emailUnavailable
         case "invalid_token", "apple_unavailable": self = .appleFailed
         default: self = .unreachable
         }
@@ -45,9 +50,13 @@ protocol TokenStore: AnyObject {
 }
 
 final class KeychainTokenStore: TokenStore {
-    private let account = "ata-cloud-token"
+    static let account = "ata-cloud-token"
+    /// The token is the key to the account. Never in a backup that could be restored onto
+    /// another device: each device signs in for itself.
+    static let accessible = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    private var account: String { Self.account }
 
-    func save(_ token: String) { Keychain.set(token, for: account) }
+    func save(_ token: String) { Keychain.set(token, for: account, accessible: Self.accessible) }
     func read() -> String? { Keychain.get(account) }
     var exists: Bool { Keychain.has(account) }
     func clear() { Keychain.set(nil, for: account) }
@@ -69,6 +78,9 @@ final class AtaAccount: ObservableObject {
 
     /// `CloudUpload` listens here.
     var onChange: ((Change) -> Void)?
+    /// Given the token just before signing out, while it still works. `CloudUpload` sends the
+    /// deletions it holds, so they don't wait for this person to sign in again.
+    var beforeSignOut: ((String) async -> Void)?
 
     private let api: AtaCloudAPI
     private let tokens: TokenStore
@@ -91,9 +103,17 @@ final class AtaAccount: ObservableObject {
     /// Who was signed in, at launch. Never reads the token: on a Mac that can raise a
     /// prompt. An iPhone's keychain outlives the app, so the file has to be there too.
     func applySaved() {
-        guard let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(CloudUser.self, from: data),
-              tokens.exists else {
+        guard let data = try? Data(contentsOf: fileURL), let saved = try? JSONDecoder().decode(CloudUser.self, from: data) else {
             user = nil
+            return
+        }
+        guard tokens.exists else {
+            // account.json came back from a backup or a restore, and the token didn't: it is
+            // kept on the device it was made on. Signed out, and asked to sign in again.
+            try? FileManager.default.removeItem(at: fileURL)
+            cachedToken = nil
+            user = nil
+            notice = .sessionEnded
             return
         }
         user = saved
@@ -179,7 +199,9 @@ final class AtaAccount: ObservableObject {
             notice = nil
             pendingEmail = email
         } catch {
-            notice = AccountNotice(error)
+            // Asking for a code, this means the address is closed for a day, not "ask again".
+            let notice = AccountNotice(error)
+            self.notice = notice == .tooManyCodes ? .addressLocked : notice
         }
     }
 
@@ -219,8 +241,16 @@ final class AtaAccount: ObservableObject {
         }
     }
 
-    /// Signed out here at once, even offline. The server is told if it can be.
+    /// Signed out here, even offline, after a few seconds at most for the deletions still
+    /// queued. The server is told if it can be.
     func signOut() async {
+        guard !busy else { return }
+        if let token = token(), let beforeSignOut {
+            busy = true
+            await beforeSignOut(token)
+            busy = false
+        }
+        // The session may have ended while the deletions were sent.
         let token = token()
         end(.signedOut)
         if let token { try? await api.logout(token: token) }

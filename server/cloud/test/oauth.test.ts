@@ -115,6 +115,36 @@ describe("connecting an AI app", () => {
   });
 });
 
+describe("email sign-in on the page when it can't work", () => {
+  it("says so when no mail can be sent, instead of asking for a code", async () => {
+    const h = harness({}, { mail: "none" });
+    const browser = new Browser(h);
+    const flow = field(await text(await browser.get(await authorizePath(await registerApp(h)))), "flow");
+    const res = await browser.post("/auth/email/start", { flow, email: EMAIL });
+    const page = await text(res);
+    expect(res.status).toBe(503);
+    expect(page).toContain("Signing in by email isn't available right now.");
+    expect(page).not.toContain("six-digit code");
+  });
+
+  it("says when to come back after too many wrong codes", async () => {
+    const h = harness();
+    for (let round = 0; round < 6; round++) {
+      await h.fetch("POST", "/v1/auth/email/start", { body: { email: EMAIL } });
+      const wrong = h.lastCode() === "000000" ? "000001" : "000000";
+      for (let i = 0; i < 5; i++) {
+        await h.fetch("POST", "/v1/auth/email/verify", { body: { email: EMAIL, code: wrong, device_name: "Mac", platform: "mac" } });
+      }
+      h.clock.now += 16 * MINUTE;
+    }
+    const browser = new Browser(h, "pt-PT");
+    const flow = field(await text(await browser.get(await authorizePath(await registerApp(h)))), "flow");
+    const res = await browser.post("/auth/email/start", { flow, email: EMAIL });
+    expect(res.status).toBe(429);
+    expect(await text(res)).toContain("Tenta outra vez amanhã");
+  });
+});
+
 describe("what /authorize refuses", () => {
   it("an app or an address it doesn't know, without redirecting there", async () => {
     const h = harness();

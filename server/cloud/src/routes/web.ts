@@ -7,7 +7,7 @@ import { appleAvailable, refreshToken, verifyIdentityToken } from "../auth/apple
 import { checkEmailCode, normaliseEmail, startEmailCode } from "../auth/email-code";
 import { newSecret, sha256Hex } from "../auth/tokens";
 import type { Deps, Env } from "../env";
-import { HttpError } from "../http";
+import { clientIP, HttpError } from "../http";
 import { authorizationServer, revokeAllGrants, SCOPES } from "../oauth";
 import { codePage, consentPage, errorPage, signInPage, stringsFor, type PageError } from "../pages";
 
@@ -151,7 +151,7 @@ async function appleReturn(request: Request, env: Env, deps: Deps, ctx: Executio
   return finishFlow(env, deps.now(), flow, userId);
 }
 
-const PAGE_ERRORS = new Set(["invalid_code", "code_expired", "too_many_attempts", "rate_limited"]);
+const PAGE_ERRORS = new Set(["invalid_code", "code_expired", "too_many_attempts", "rate_limited", "email_unavailable"]);
 function pageError(e: unknown): { error: PageError; status: number } {
   if (e instanceof HttpError && PAGE_ERRORS.has(e.code)) return { error: e.code as PageError, status: e.status };
   throw e;
@@ -166,10 +166,12 @@ async function emailStart(request: Request, env: Env, deps: Deps, ctx: Execution
   const email = normaliseEmail(typed);
   if (!email) return html(signInPage(t, flow.state, appleAvailable(env), "email"), 400);
   try {
-    await startEmailCode(env, deps, ctx, email);
+    await startEmailCode(env, deps, ctx, email, clientIP(request));
   } catch (e) {
     const { error, status } = pageError(e);
-    return html(signInPage(t, flow.state, appleAvailable(env), error), status);
+    // Refused before any code was sent: "ask for a new one" would be the wrong advice.
+    const shown: PageError = error === "too_many_attempts" ? "locked" : error;
+    return html(signInPage(t, flow.state, appleAvailable(env), shown), status);
   }
   return html(codePage(t, flow.state, email));
 }

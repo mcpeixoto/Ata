@@ -1,7 +1,7 @@
 // Users and their devices. Meetings and people are in store.ts.
 
 import type { AppleIdentity } from "./auth/apple";
-import { DAY, normaliseEmail } from "./auth/email-code";
+import { DAY, normaliseEmail, WEEK } from "./auth/email-code";
 import { deviceToken, newDeviceToken, newUserId, open, seal, sha256Hex } from "./auth/tokens";
 import type { Env } from "./env";
 import { HttpError } from "./http";
@@ -130,6 +130,8 @@ export const userExists = async (env: Env, userId: string) =>
 export async function deleteUser(env: Env, userId: string): Promise<void> {
   const own = [
     "DELETE FROM email_codes WHERE email_hash = (SELECT email_hash FROM users WHERE id = ?1)",
+    "DELETE FROM email_limits WHERE email_hash = (SELECT email_hash FROM users WHERE id = ?1)",
+    "DELETE FROM email_sends WHERE email_hash = (SELECT email_hash FROM users WHERE id = ?1)",
     "DELETE FROM web_sessions WHERE user_id = ?1",
     "DELETE FROM devices WHERE user_id = ?1",
     "DELETE FROM users WHERE id = ?1",
@@ -140,8 +142,13 @@ export async function deleteUser(env: Env, userId: string): Promise<void> {
 /** The nightly clean-up of what has expired. */
 export async function purgeExpired(env: Env, now: number): Promise<void> {
   await env.DB.batch([
-    // The row also holds the daily send count, so it outlives the code itself.
-    env.DB.prepare("DELETE FROM email_codes WHERE expires_at <= ?1 AND day_start <= ?2").bind(now, now - DAY),
+    env.DB.prepare("DELETE FROM email_codes WHERE expires_at <= ?1").bind(now),
+    env.DB.prepare("DELETE FROM email_sends WHERE day_start <= ?1").bind(now - DAY),
+    // Kept while any of its three counts still matters.
+    env.DB.prepare("DELETE FROM email_limits WHERE window_start <= ?1 AND failed_start <= ?2 AND locked_until <= ?3")
+      .bind(now - 15 * 60_000, now - WEEK, now),
+    // Ninety days is enough to see a pattern; the day is the key, so a string compares in order.
+    env.DB.prepare("DELETE FROM email_failures WHERE day < ?1").bind(new Date(now - 90 * DAY).toISOString().slice(0, 10)),
     env.DB.prepare("DELETE FROM web_sessions WHERE expires_at <= ?1").bind(now),
     env.DB.prepare("DELETE FROM web_flows WHERE expires_at <= ?1").bind(now),
     env.DB.prepare("DELETE FROM apple_token_uses WHERE expires_at <= ?1").bind(now),

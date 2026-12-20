@@ -48,8 +48,14 @@ Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in 
 - `devices` holds `{id, name, platform, last_used_at, current}`.
 - `nonce` is the raw value, 16 to 256 characters. Give Apple its SHA-256 in lowercase hex.
   An identity token works once.
-- Codes have six digits, last 10 minutes and allow five tries. An address gets three codes in
-  15 minutes and ten a day.
+- Codes have six digits, last 10 minutes and allow five tries. Asking for a new one doesn't
+  stop the last one: the two newest work. An address gets five codes in 15 minutes, and ten a
+  day from each IP address, so someone asking for another person's codes only uses up their
+  own day. Signing in starts those counts over. After 30 wrong codes in a week, the address gets
+  no new code for 24 hours.
+- With no mail sender configured, `email/start` answers 503 `email_unavailable` and counts
+  nothing. `GET /health` says `email: true|false`. Mail the relay refused is counted by UTC day
+  in `email_failures`, without the address.
 - A device token has no expiry, but stops after 180 days without use.
 - Signing in with Apple joins an existing email account when Apple says it verified the same
   address.
@@ -117,8 +123,9 @@ Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in 
 | 413 | `payload_too_large` | the body, or its searchable copy, is too big |
 | 413 | `quota_exceeded` | the account is full |
 | 503 | `apple_unavailable` | Sign in with Apple is not set up on this server; use the emailed code |
+| 503 | `email_unavailable` | this server can't send mail; nothing was counted |
 | 429 | `rate_limited` | 5 sign-in calls a minute per IP address, 120 calls a minute per account, or too many codes asked for |
-| 429 | `too_many_attempts` | five wrong codes; ask for a new one |
+| 429 | `too_many_attempts` | from `verify`: five wrong tries of the live codes, ask for a new one; from `start`: 30 wrong codes this week, no new code for 24 hours |
 | 500 | `internal_error` | ours; try again |
 
 ## For AI apps

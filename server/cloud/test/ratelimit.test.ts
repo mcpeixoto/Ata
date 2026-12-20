@@ -18,9 +18,10 @@ describe("limits", () => {
   it("sign-in: five a minute from one address", async () => {
     const start = (ip: string, i = 0) => from(ip, "/v1/auth/email/start", { method: "POST", body: JSON.stringify({ email: `p${i}@example.com` }) });
     let i = 0;
-    expect(await times(6, () => start("198.51.100.1", i++))).toEqual([200, 200, 200, 200, 200, 429]);
+    // The test Worker has no mail sender, so every call the limiter lets through is a 503.
+    expect(await times(6, () => start("198.51.100.1", i++))).toEqual([503, 503, 503, 503, 503, 429]);
     expect(await (await start("198.51.100.1")).json()).toEqual({ ok: false, error: "rate_limited" });
-    expect((await start("198.51.100.2", 9)).status).toBe(200);
+    expect((await start("198.51.100.2", 9)).status).toBe(503);
   });
 
   it("guessing device tokens: thirty a minute from one address", async () => {

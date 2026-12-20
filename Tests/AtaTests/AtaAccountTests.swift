@@ -15,6 +15,7 @@ final class MemoryTokens: TokenStore {
 final class FakeCloud: AtaCloudAPI {
     struct Put { var id: String; var meeting: CloudMeeting }
     var calls: [String] = []
+    var deleteTokens: [String] = []
     var puts: [Put] = []
     var people: [CloudPeople] = []
     var nonce: String?
@@ -50,7 +51,10 @@ final class FakeCloud: AtaCloudAPI {
         try await answer("put \(id)")
         puts.append(Put(id: id, meeting: try JSONDecoder().decode(CloudMeeting.self, from: body)))
     }
-    func deleteMeeting(id: String, token: String) async throws { try await answer("delete \(id)") }
+    func deleteMeeting(id: String, token: String) async throws {
+        try await answer("delete \(id)")
+        deleteTokens.append(token)
+    }
     func putPeople(_ body: Data, token: String) async throws {
         try await answer("people")
         people.append(try JSONDecoder().decode(CloudPeople.self, from: body))
@@ -130,6 +134,52 @@ final class AtaAccountTests: XCTestCase {
         next.applySaved()
         XCTAssertNil(next.user)
         XCTAssertNil(next.token())
+    }
+
+    func testAccountFileWithoutItsTokenSignsOutCleanly() async {
+        await signIn()
+        // As after a restore onto another device: the file came back, the token didn't.
+        tokens.token = nil
+        let next = make()
+        next.applySaved()
+        XCTAssertNil(next.user)
+        XCTAssertEqual(next.notice, .sessionEnded)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        next.applySaved()
+        XCTAssertNil(next.user)
+    }
+
+    func testTheTokenNeverLeavesThisDevice() throws {
+        XCTAssertEqual(KeychainTokenStore.account, "ata-cloud-token")
+        let token = try XCTUnwrap(Keychain.addQuery("t", for: KeychainTokenStore.account, accessible: KeychainTokenStore.accessible))
+        XCTAssertEqual(token[kSecAttrAccessible as String] as? String, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+        // Every other item keeps what it had.
+        let other = try XCTUnwrap(Keychain.addQuery("k", for: "something-else", accessible: kSecAttrAccessibleAfterFirstUnlock))
+        XCTAssertEqual(other[kSecAttrAccessible as String] as? String, kSecAttrAccessibleAfterFirstUnlock as String)
+        XCTAssertNil(Keychain.addQuery("", for: "x", accessible: kSecAttrAccessibleAfterFirstUnlock))
+    }
+
+    func testAskingForACodeSaysWhyItCantBeSent() async {
+        api.answers = [CloudError.refused(status: 503, code: "email_unavailable")]
+        await account.startEmail("me@example.com")
+        XCTAssertEqual(account.notice, .emailUnavailable)
+        XCTAssertNil(account.pendingEmail)
+
+        api.answers = [CloudError.refused(status: 429, code: "too_many_attempts")]
+        await account.startEmail("me@example.com")
+        XCTAssertEqual(account.notice, .addressLocked, "not \"ask for a new one\": that is what was refused")
+    }
+
+    func testSignOutSendsWhatIsWaitingFirst() async {
+        await signIn()
+        var order: [String] = []
+        account.beforeSignOut = { [api] token in
+            order.append("before \(token), \(api?.calls.last ?? "")")
+        }
+        await account.signOut()
+        XCTAssertEqual(order, ["before ata_dt_u1, verify me@example.com 123456"])
+        XCTAssertEqual(api.calls.last, "logout ata_dt_u1")
+        XCTAssertNil(account.user)
     }
 
     func testSignOutClearsEverythingEvenOffline() async {
