@@ -128,7 +128,10 @@ signs in with Apple or an emailed code, sees what the app will be able to read, 
 or not. An access token lasts an hour; a connection ends after 90 days without use.
 
 The four tools and three prompts are those of the Mac's local server
-(`Sources/Ata/AgentServer.swift`), ported so that both give the same answers. One known
+(`Sources/Ata/AgentServer.swift`), ported so that both give the same answers.
+`Tests/Fixtures/agent-contract.json` holds them to it: the Swift tests and these run the same
+calls and expect the same text, and the Swift side decides (`AgentContractTests.swift` says how
+to write its answers into the file). One known
 difference: the Mac searches its whole `transcript.md`, so a search there can also match that
 file's own words, such as "Participants" or the month in its date. This one searches titles,
 names, notes, summaries and what was said.

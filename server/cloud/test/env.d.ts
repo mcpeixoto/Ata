@@ -5,5 +5,6 @@ declare namespace Cloudflare {
     TEST_MIGRATIONS: import("@cloudflare/vitest-plugin").D1Migration[];
     /** src/, path to content. */
     SOURCES: Record<string, string>;
+    CONTRACT_FIXTURES: string;
   }
 }

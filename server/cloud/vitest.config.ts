@@ -18,6 +18,7 @@ export default defineConfig({
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, "migrations")),
           SOURCES: sources,
+          CONTRACT_FIXTURES: fs.readFileSync(path.join(import.meta.dirname, "../../Tests/Fixtures/agent-contract.json"), "utf8"),
           // wrangler.toml carries placeholders and deploy values; tests pin their own.
           ISSUER: "https://cloud.test",
           MCP_RESOURCE: "https://cloud.test/mcp",
