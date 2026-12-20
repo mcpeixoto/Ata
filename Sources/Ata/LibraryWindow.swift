@@ -78,6 +78,44 @@ enum LibrarySections {
     }
 }
 
+/// The one line above the meeting list: what is worth saying to someone who has
+/// just finished setup. One at a time, the most pressing first.
+enum LibraryNotice: Equatable {
+    case downloading(Double)
+    case downloadFailed(String)
+    /// Where Ata is once its windows are closed.
+    case menuBar
+    case appleIntelligence
+    case calendar
+
+    struct State {
+        var modelReady = true
+        var downloadProgress: Double?
+        var downloadError: String?
+        /// Meetings of their own, not the example.
+        var hasMeetings = false
+        var menuBarIcon = true
+        var menuBarTipDismissed = false
+        var wantsSummaries = true
+        var appleIsOff = false
+        var appleDismissed = false
+        var calendarPrompt = false
+        var calendarDismissed = false
+    }
+
+    static func choose(_ s: State) -> LibraryNotice? {
+        if !s.modelReady {
+            if let error = s.downloadError { return .downloadFailed(error) }
+            if let progress = s.downloadProgress { return .downloading(progress) }
+        }
+        if !s.hasMeetings, s.menuBarIcon, !s.menuBarTipDismissed { return .menuBar }
+        if s.wantsSummaries, s.appleIsOff, !s.appleDismissed { return .appleIntelligence }
+        // Once there is a transcript to show for it, not before.
+        if s.hasMeetings, !s.calendarPrompt, !s.calendarDismissed { return .calendar }
+        return nil
+    }
+}
+
 /// Which pane the library window is showing. The menu's "See all" and the
 /// voices chip set it, including when the window is already open.
 @MainActor
@@ -151,6 +189,11 @@ struct LibraryWindow: View {
     @ObservedObject private var navigation = LibraryNavigation.shared
     @ObservedObject private var access = ProAccess.shared
     @AppStorage(Pref.categoryFilter) private var categoryFilter = ""
+    @AppStorage(Pref.summarize) private var summarize = true
+    @AppStorage(Pref.appleBannerDismissed) private var appleBannerDismissed = false
+    @AppStorage(Pref.menuBarTipDismissed) private var menuBarTipDismissed = false
+    @AppStorage(Pref.calendarPrompt) private var calendarPrompt = false
+    @AppStorage(Pref.calendarOfferDismissed) private var calendarOfferDismissed = false
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var query = ""
     @State private var selectedID: String?
@@ -162,8 +205,11 @@ struct LibraryWindow: View {
     private let openPerson: PeopleList.Row?
     /// The voice "Same person as" is choosing for, for the screenshots.
     private let mergingPerson: Voice?
+    /// The notice above the list, for the screenshots; they show none otherwise.
+    private let previewNotice: LibraryNotice?
 
-    init(openPerson: PeopleList.Row? = nil, mergingPerson: Voice? = nil) {
+    init(openPerson: PeopleList.Row? = nil, mergingPerson: Voice? = nil, previewNotice: LibraryNotice? = nil) {
+        self.previewNotice = previewNotice
         self.openPerson = openPerson
         self.mergingPerson = mergingPerson
     }
@@ -337,6 +383,12 @@ struct LibraryWindow: View {
             }
             .padding(Theme.Space.l)
 
+            if let notice {
+                noticeBanner(notice)
+                    .padding(.horizontal, Theme.Space.l)
+                    .padding(.bottom, Theme.Space.m)
+            }
+
             if meetings.isEmpty {
                 FirstMeetingsCard()
                     .padding(.horizontal, Theme.Space.l)
@@ -368,6 +420,55 @@ struct LibraryWindow: View {
                     guard !searchFocused, selectedID != nil else { return .ignored }
                     openSelected()
                     return .handled
+                }
+            }
+        }
+    }
+
+    // MARK: Notice
+
+    private var notice: LibraryNotice? {
+        if Snapshots.rendering { return previewNotice }
+        return LibraryNotice.choose(.init(
+            modelReady: setup.model, downloadProgress: setup.downloadProgress, downloadError: setup.downloadError,
+            hasMeetings: store.meetings.contains { $0.isSample != true && $0.status == .done },
+            menuBarIcon: Presence.showsMenuBarIcon, menuBarTipDismissed: menuBarTipDismissed,
+            wantsSummaries: summarize, appleIsOff: AppleModel.state == .off, appleDismissed: appleBannerDismissed,
+            calendarPrompt: calendarPrompt, calendarDismissed: calendarOfferDismissed))
+    }
+
+    @ViewBuilder private func noticeBanner(_ notice: LibraryNotice) -> some View {
+        switch notice {
+        case .downloading(let progress):
+            Banner(kind: .info, mark: .symbol("arrow.down.circle.fill"),
+                   title: Text(verbatim: L("Downloading Ata's transcription model, %d%%", Int(progress * 100))),
+                   detail: Text("You can record already. Ata writes it up once this has arrived.")) {
+                ThinBar(fraction: progress).frame(width: 120).padding(.top, Theme.Space.s)
+            }
+        case .downloadFailed(let error):
+            Banner(kind: .danger, mark: .symbol("exclamationmark.triangle.fill"), title: Text(verbatim: error)) {
+                Button("Try again") { setup.downloadModels() }
+            }
+        case .menuBar:
+            Banner(kind: .info, mark: .symbol("waveform"),
+                   title: Text("Ata stays in your menu bar"),
+                   detail: Text("Look for the waveform at the top right of your screen. Ata asks there when it notices a meeting."),
+                   dismiss: { menuBarTipDismissed = true }, dismissLabel: L("Don't show this again"))
+        case .appleIntelligence:
+            Banner(kind: .info, mark: .symbol("sparkles"),
+                   title: Text("Turn on Apple Intelligence"),
+                   detail: Text("It writes your summaries, on this Mac."),
+                   dismiss: { appleBannerDismissed = true }, dismissLabel: L("Don't show this again")) {
+                Button("Open Settings") { SetupModel.openAppleIntelligence() }
+            }
+        case .calendar:
+            Banner(kind: .info, mark: .symbol("calendar"),
+                   title: Text("Record the meetings on your calendar?"),
+                   detail: Text("Ata offers to record a minute before each one starts."),
+                   dismiss: { calendarOfferDismissed = true }, dismissLabel: L("Don't show this again")) {
+                Button("Turn on") {
+                    calendarPrompt = true
+                    if setup.calendar { store.calendarChanged() } else { setup.requestCalendar() }
                 }
             }
         }

@@ -72,7 +72,6 @@
 "Detect meetings automatically" = "Detect meetings automatically";
 "When a meeting is detected" = "When a meeting is detected";
 "Start recording" = "Start recording";
-"Open Ata at login" = "Open Ata at login";
 "Try again" = "Try again";
 "Save" = "Save";
 "Checking…" = "Checking…";
@@ -534,7 +533,6 @@
 
 /* 3.2: menu bar home, Whisper Large, Apple Intelligence. */
 "Turn on Apple Intelligence" = "Turn on Apple Intelligence";
-"Summaries" = "Summaries";
 "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once." = "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once.";
 "Quit Ata" = "Quit Ata";
 "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there." = "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there.";
@@ -565,26 +563,14 @@
 "Apple Intelligence could not write notes for this meeting. Try again." = "Apple Intelligence could not write notes for this meeting. Try again.";
 "Ata records your microphone and the sound your Mac plays, never your screen." = "Ata records your microphone and the sound your Mac plays, never your screen.";
 "Turn on Ata under Microphone in the settings that open." = "Turn on Ata under Microphone in the settings that open.";
-"Apple Intelligence is still getting ready. Your summaries will be written once it is." = "Apple Intelligence is still getting ready. Your summaries will be written once it is.";
-"Turn it on in System Settings. Meetings you record before then get their summary afterwards." = "Turn it on in System Settings. Meetings you record before then get their summary afterwards.";
-"Later" = "Later";
 "Continue" = "Continue";
 "You're set" = "You're set";
-"Ata is the waveform at the top right of your screen. It stays there when you close this window, and asks when it notices a meeting." = "Ata is the waveform at the top right of your screen. It stays there when you close this window, and asks when it notices a meeting.";
-"Record from anywhere with %@." = "Record from anywhere with %@.";
-"This Mac can't write summaries, because they need Apple Intelligence. Transcripts work the same." = "This Mac can't write summaries, because they need Apple Intelligence. Transcripts work the same.";
-"Try a 10-second test" = "Try a 10-second test";
 "This Mac" = "This Mac";
-"Ata heard you and your Mac. The test was not saved." = "Ata heard you and your Mac. The test was not saved.";
-"Ata heard you. Nothing was playing on your Mac. The test was not saved." = "Ata heard you. Nothing was playing on your Mac. The test was not saved.";
 "Ata didn't hear your microphone. Check it isn't muted, and try again." = "Ata didn't hear your microphone. Check it isn't muted, and try again.";
 "Ata needs to be in Applications to open at login and to update itself." = "Ata needs to be in Applications to open at login and to update itself.";
 "Move to Applications" = "Move to Applications";
 "There is already an Ata in Applications. Open that one, or replace it in the Finder." = "There is already an Ata in Applications. Open that one, or replace it in the Finder.";
 "Ata could not move itself. Drag it into Applications in the Finder, and open it from there." = "Ata could not move itself. Drag it into Applications in the Finder, and open it from there.";
-"Whisper Large is ready" = "Whisper Large is ready";
-"Downloading Whisper Large, %d%%" = "Downloading Whisper Large, %d%%";
-"Whisper Large (%@) downloads after this step." = "Whisper Large (%@) downloads after this step.";
 "It writes your summaries, on this Mac." = "It writes your summaries, on this Mac.";
 "Don't show this again" = "Don't show this again";
 "Ata can't hear your microphone — check it isn't muted" = "Ata can't hear your microphone — check it isn't muted";
@@ -611,7 +597,6 @@
 "Back" = "Back";
 "Add an AI summary with the key points" = "Add an AI summary with the key points";
 "No summary yet. Ata can write one, with the key points." = "No summary yet. Ata can write one, with the key points.";
-"Apple Intelligence writes each meeting's key points, on this Mac. Nothing leaves it." = "Apple Intelligence writes each meeting's key points, on this Mac. Nothing leaves it.";
 "Key points" = "Key points";
 "Part of this conversation could not be summarized." = "Part of this conversation could not be summarized.";
 "Share anonymous usage stats" = "Share anonymous usage stats";
@@ -654,22 +639,13 @@
 "%d of %d free minutes" = "%d of %d free minutes";
 
 /* Track 6 */
-"Meet Ata" = "Meet Ata";
-"Records your calls and writes them up, on this Mac." = "Records your calls and writes them up, on this Mac.";
-"Zoom, Meet, Teams or any other app" = "Zoom, Meet, Teams or any other app";
-"Tells you and the others apart" = "Tells you and the others apart";
-"Transcribed on this Mac, not on a server" = "Transcribed on this Mac, not on a server";
 "Get started" = "Get started";
 "Let Ata record your meetings" = "Let Ata record your meetings";
 "Your side of the call." = "Your side of the call.";
 "Mac audio" = "Mac audio";
 "The others, from whichever app the call is in." = "The others, from whichever app the call is in.";
 "Optional. Ata tells you when it notices a meeting." = "Optional. Ata tells you when it notices a meeting.";
-"Ata restarts once after you allow Mac audio. That is expected." = "Ata restarts once after you allow Mac audio. That is expected.";
 "Continue without Mac audio" = "Continue without Mac audio";
-"A few choices" = "A few choices";
-"Allow calendar" = "Allow calendar";
-"Say a few words and play something on your Mac. Nothing is saved." = "Say a few words and play something on your Mac. Nothing is saved.";
 "Skip" = "Skip";
 /* Track 4 */
 "What will you record most?" = "What will you record most?";
@@ -888,3 +864,45 @@
 "The test failed: %@" = "The test failed: %@";
 "Ata did not answer." = "Ata did not answer.";
 "Set up another app by hand" = "Set up another app by hand";
+
+/* Onboarding v2 (Mac) */
+"Every meeting, remembered." = "Every meeting, remembered.";
+"Ata records your calls in Zoom, Meet, Teams or any other app, and writes them up on this Mac." = "Ata records your calls in Zoom, Meet, Teams or any other app, and writes them up on this Mac.";
+"What did we agree about the launch?" = "What did we agree about the launch?";
+"Launch is on Friday. Rita finishes the onboarding copy by Wednesday, and QA gets two days." = "Launch is on Friday. Rita finishes the onboarding copy by Wednesday, and QA gets two days.";
+"Allow microphone" = "Allow microphone";
+"Allow Mac audio" = "Allow Mac audio";
+"Optional. Ata is ready when a meeting starts." = "Optional. Ata is ready when a meeting starts.";
+"Turn on" = "Turn on";
+"Ata will restart now" = "Ata will restart now";
+"macOS only lets Ata hear your Mac after a restart. It takes a second, and this window comes back." = "macOS only lets Ata hear your Mac after a restart. It takes a second, and this window comes back.";
+"Allowed. It works once Ata has restarted." = "Allowed. It works once Ata has restarted.";
+"Restart Ata" = "Restart Ata";
+"Ata restarts as soon as it finishes the transcript it is writing." = "Ata restarts as soon as it finishes the transcript it is writing.";
+"Try it with your own voice" = "Try it with your own voice";
+"Say a few words, or play something on your Mac. Nothing is saved." = "Say a few words, or play something on your Mac. Nothing is saved.";
+"Say a few words. Ata records only your microphone, because Mac audio is off. Nothing is saved." = "Say a few words. Ata records only your microphone, because Mac audio is off. Nothing is saved.";
+"Read this aloud, or say anything" = "Read this aloud, or say anything";
+"The launch is on Friday. I'll send the copy on Wednesday, and we look at the numbers on Thursday." = "The launch is on Friday. I'll send the copy on Wednesday, and we look at the numbers on Thursday.";
+"Record 10 seconds" = "Record 10 seconds";
+"Writing down what you said…" = "Writing down what you said…";
+"Ata heard you. Your words appear here when the download finishes (%d%%)." = "Ata heard you. Your words appear here when the download finishes (%d%%).";
+"Ata heard you, but could not make out any words. Try again, closer to the microphone." = "Ata heard you, but could not make out any words. Try again, closer to the microphone.";
+"Ata could not start recording. Try again." = "Ata could not start recording. Try again.";
+"Your words, written down" = "Your words, written down";
+"Your meetings are written down the same way, with everyone's name. This test was not saved." = "Your meetings are written down the same way, with everyone's name. This test was not saved.";
+"Connect your AI" = "Connect your AI";
+"Then ask it about any meeting, in your own words." = "Then ask it about any meeting, in your own words.";
+"Then ask" = "Then ask";
+"Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything.";
+"None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI." = "None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI.";
+"Pick up where you left off." = "Pick up where you left off.";
+"You can record already. Ata writes it up once this has arrived." = "You can record already. Ata writes it up once this has arrived.";
+"Ata stays in your menu bar" = "Ata stays in your menu bar";
+"Look for the waveform at the top right of your screen. Ata asks there when it notices a meeting." = "Look for the waveform at the top right of your screen. Ata asks there when it notices a meeting.";
+"Record the meetings on your calendar?" = "Record the meetings on your calendar?";
+"Ata offers to record a minute before each one starts." = "Ata offers to record a minute before each one starts.";
+"Ask your AI about any of them." = "Ask your AI about any of them.";
+"Your AI" = "Your AI";
+"Downloading Ata's transcription model, %d%%" = "Downloading Ata's transcription model, %d%%";
+"Start without connecting" = "Start without connecting";

@@ -198,12 +198,13 @@ enum Metrics {
     }
 
     /// At launch, before the setup window can open. `onboarded` alone can't
-    /// stand for an answer from here on: closing the Mac's setup window sets it
-    /// too, without the question having been seen. So what an older build
+    /// stand for an answer from here on: closing the Mac's setup window used
+    /// to set it too, without the question having been seen. So what an older build
     /// recorded is written down once, as a yes-they-answered or a not-yet.
     static func settleEarlierChoice(defaults: UserDefaults = Pref.d) {
         guard defaults.object(forKey: Pref.usageChoiceMade) == nil else { return }
-        // The question is step 3 of both setups, `you`.
+        // The question was step 3 of both setups, `you`. On the Mac these are the
+        // old numbers: `OnboardingMigration` runs after this.
         let passed = defaults.integer(forKey: Pref.onboardingStep) > 3
         let onboarded = defaults.bool(forKey: Pref.onboarded)
         defaults.set(onboarded || passed, forKey: Pref.usageChoiceMade)

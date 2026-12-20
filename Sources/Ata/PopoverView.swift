@@ -121,6 +121,7 @@ struct PopoverView: View {
     @State private var dropping = false
     @AppStorage(Pref.categoryFilter) private var categoryFilter = ""
     @AppStorage(Pref.summarize) private var summarize = true
+    @AppStorage(Pref.onboarded) private var onboarded = false
     @AppStorage(Pref.appleBannerDismissed) private var appleBannerDismissed = false
 
     private var meetings: [Meeting] {
@@ -130,7 +131,11 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             header
-            if let missing = setup.missingSummary { setupBanner(missing) }
+            if let missing = setup.missingSummary {
+                setupBanner(missing)
+            } else if !onboarded {
+                setupBanner(L("Pick up where you left off."))
+            }
             UpdateBanner(style: .banner)
             if let err = store.lastError { errorBanner(err) }
             recordCard

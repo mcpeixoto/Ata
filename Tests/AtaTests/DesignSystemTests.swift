@@ -23,6 +23,7 @@ final class DesignSystemTests: XCTestCase {
         "Sources/AtaiOS/PhoneOnboarding.swift": 0,
         "Sources/AtaiOS/Paywall.swift": 0,
         "Sources/Ata/OnboardingView.swift": 0,
+        "Sources/Ata/OnboardingProof.swift": 0,
     ]
 
     func testSharedViewsAddNoLiteralFontSizes() throws {
@@ -59,5 +60,6 @@ final class DesignSystemTests: XCTestCase {
         "Sources/AtaiOS/PhoneOnboarding.swift": 0,
         "Sources/AtaiOS/Paywall.swift": 0,
         "Sources/Ata/OnboardingView.swift": 0,
+        "Sources/Ata/OnboardingProof.swift": 0,
     ]
 }

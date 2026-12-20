@@ -88,6 +88,7 @@ final class AppStore: ObservableObject {
 
         recoverInterrupted()
         if SampleMeeting.installIfNeeded() { reload() }
+        TrialClip.sweep()
         removeLeftoverLanguagePieces()
         repairCorruptedSystemTracks()
         pruneOldAudio()
@@ -387,15 +388,22 @@ final class AppStore: ObservableObject {
         setup.refresh()
         guard setup.mic || AVAuthorization.micUndetermined else {
             lastError = L("Grant microphone access to record.")
-            WindowManager.shared.showOnboarding()
+            WindowManager.shared.showOnboarding(at: .permissions)
             started?(false)
             return
         }
         // Asked here, during a call, the grant would only count after a restart:
         // the other side of this meeting would never be captured.
+        // Allowed a moment ago, and still waiting for the restart that makes it
+        // count. The welcome window is open on exactly that.
+        guard !setup.restartNeeded else {
+            WindowManager.shared.showOnboarding()
+            started?(false)
+            return
+        }
         guard !setup.systemAudioMissing else {
             lastError = L("Allow system audio first, or Ata can't hear the other side.")
-            WindowManager.shared.showOnboarding()
+            WindowManager.shared.showOnboarding(at: .permissions)
             started?(false)
             return
         }
@@ -437,7 +445,7 @@ final class AppStore: ObservableObject {
                 lastError = error.localizedDescription
                 setup.refresh()
                 // Only a refused permission is something the welcome window can fix.
-                if let e = error as? RecorderError, e.isPermission { WindowManager.shared.showOnboarding() }
+                if let e = error as? RecorderError, e.isPermission { WindowManager.shared.showOnboarding(at: .permissions) }
                 reload()
                 started?(false)
             }
@@ -543,6 +551,56 @@ final class AppStore: ObservableObject {
         }
     }
 
+    // MARK: - Setup's try-out
+
+    /// The folder of the try-out being recorded. While it is set `current` is
+    /// nil, so nothing that files, bookmarks or stops a meeting can act on it.
+    private var trialDir: URL?
+
+    /// A few seconds for the welcome window. It is never a meeting: no folder
+    /// in staging for a crash to recover, no free minutes, no usage numbers,
+    /// no live transcription and no notification. `micOnly` when Mac audio was
+    /// refused, so there is still something to try.
+    func startTrial(micOnly: Bool, started: @escaping @MainActor (Bool) -> Void) {
+        guard phase == .idle else { started(false); return }
+        pendingAutoStop = false
+        phase = .starting
+        Task {
+            await finishing.wait()
+            var made: URL?
+            do {
+                let dir = try TrialClip.makeFolder()
+                made = dir
+                try await recorder.start(in: dir, systemAudio: !micOnly)
+                trialDir = dir
+                startedAt = Date()
+                live.now = Date()
+                lastSystemSoundAt = Date()
+                phase = .recording
+                startTicker()
+                started(true)
+            } catch {
+                if let made { TrialClip.remove(made) }
+                phase = .idle
+                lastError = error.localizedDescription
+                setup.refresh()
+                started(false)
+            }
+        }
+    }
+
+    /// Stops the try-out and hands over its folder, which the caller deletes.
+    func endTrial() async -> URL? {
+        guard phase == .recording, let dir = trialDir else { return nil }
+        trialDir = nil
+        stopTicker()
+        endSession()
+        finishing.run { [unowned self] in _ = await self.recorder.stop() }
+        await finishing.wait()
+        warning = nil
+        return dir
+    }
+
     /// The recording is over as far as the UI is concerned.
     private func endSession() {
         current = nil
@@ -559,6 +617,11 @@ final class AppStore: ObservableObject {
         await finishing.wait()
         await liveTranscriber?.stop()
         liveTranscriber = nil
+        if let dir = trialDir {
+            trialDir = nil
+            _ = await recorder.stop()
+            TrialClip.remove(dir)
+        }
         if phase == .recording, var m = current {
             let duration = await recorder.stop()
             m = RecordingEnd.closed(m, duration: duration, endedAt: Date())

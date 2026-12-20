@@ -91,9 +91,18 @@ final class SetupModel: ObservableObject {
     /// Everything installed and granted, for the snapshot renderer.
     func applySnapshotFixture() {
         mic = true; systemAudio = true; systemAudioStatus = .authorized; whisper = true; model = true
+        downloadProgress = nil
         notifications = true; launchAtLogin = true
         calendar = true; calendarStatus = .authorized
         Self.frozen = true
+    }
+
+    /// The middle of a first run: the microphone allowed, Mac audio next, and
+    /// Whisper Large a third of the way down.
+    func applySnapshotFirstRun() {
+        systemAudio = false; systemAudioStatus = .unknown
+        notifications = false; launchAtLogin = false
+        model = false; downloadProgress = 0.34
     }
 
     // MARK: Permissions
@@ -171,6 +180,20 @@ final class SetupModel: ObservableObject {
         systemAudioAtLaunch != .authorized && systemAudioStatus == .authorized
     }
 
+    /// The welcome window is open. A restart then waits for its button, so Ata
+    /// never vanishes while someone is reading it.
+    var holdsRestart = false
+    /// Granted while the welcome window is open: it asks for the restart.
+    @Published private(set) var restartNeeded = false
+
+    enum RestartAction: Equatable { case none, ask, wait, restart }
+
+    static func restartAction(justGranted: Bool, holds: Bool, mayRestart: Bool) -> RestartAction {
+        guard justGranted else { return .none }
+        if holds { return .ask }
+        return mayRestart ? .restart : .wait
+    }
+
     /// Idle, and nothing is being transcribed. A restart otherwise kills the run;
     /// `deferred` means try again once the queue has finished.
     static func mayRestart(idle: Bool, transcribing: Bool) -> Bool {
@@ -180,19 +203,43 @@ final class SetupModel: ObservableObject {
     /// Set when system audio was granted during a recording or a transcription.
     private var restartDeferred = false
 
-    /// Restarts Ata once, by itself, right after system audio was granted —
-    /// never during a recording or a transcription. Called from `refresh`, and
-    /// again when the queue goes idle if it had to wait.
-    private func restartIfAudioWasJustGranted() {
-        guard systemAudioAtLaunch != .authorized, systemAudioStatus == .authorized,
-              !Self.restarting else { return }
+    /// Nothing is recording or transcribing, so a restart would lose nothing.
+    var canRestartNow: Bool {
         let store = AppStore.shared
-        guard Self.mayRestart(idle: store.phase == .idle, transcribing: store.transcribingID != nil) else {
+        return Self.mayRestart(idle: store.phase == .idle, transcribing: store.transcribingID != nil)
+    }
+
+    /// Restarts Ata once, right after system audio was granted — never during a
+    /// recording or a transcription. Called from `refresh`, and again when the
+    /// queue goes idle if it had to wait. With the welcome window open it only
+    /// raises `restartNeeded`, and the window's button does the rest.
+    private func restartIfAudioWasJustGranted() {
+        guard !Self.restarting else { return }
+        let action = Self.restartAction(justGranted: restartPending, holds: holdsRestart, mayRestart: canRestartNow)
+        let asks = action == .ask
+        if restartNeeded != asks { restartNeeded = asks }
+        switch action {
+        case .none, .ask: return
+        case .wait: restartDeferred = true
+        case .restart: restart()
+        }
+    }
+
+    /// "Restart Ata". Waits its turn if something is still being transcribed.
+    func restartNow() {
+        guard restartPending, !Self.restarting else { return }
+        guard canRestartNow else {
             restartDeferred = true
             return
         }
+        restart()
+    }
+
+    private func restart() {
         restartDeferred = false
         Self.restarting = true
+        // Only a restart that interrupts the welcome window brings it back.
+        Pref.d.set(WindowManager.shared.isOnboardingOpen, forKey: Pref.onboardingResume)
         Pref.d.set(true, forKey: Pref.audioRestartPending)
         Funnel.count(.restartStarted)
         NSLog("Ata: system audio was just allowed; restarting so capture can use it")
@@ -207,7 +254,8 @@ final class SetupModel: ObservableObject {
     /// The queue found nothing to transcribe. A restart that had to wait runs now.
     func retryDeferredRestart() {
         guard restartDeferred else { return }
-        restartIfAudioWasJustGranted()
+        // Someone pressed the button and is waiting; don't ask again.
+        restartNow()
     }
 
     private static var restarting = false

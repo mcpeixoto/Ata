@@ -103,7 +103,7 @@ final class MetricsTests: XCTestCase {
         XCTAssertNotNil(Metrics.due(now: monday, defaults: defaults))
     }
 
-    /// Closing the Mac's setup window marks it done. That is not an answer.
+    /// Closing the Mac's setup window used to mark it done. That is not an answer.
     func testClosingSetupBeforeTheQuestionIsNotAChoice() {
         defaults.set(false, forKey: Pref.onboarded)
         Metrics.settleEarlierChoice(defaults: defaults)
@@ -115,9 +115,7 @@ final class MetricsTests: XCTestCase {
 
     /// Updated in the middle of setup: only someone past the question has answered it.
     func testUpdateDuringSetupKeepsAnAnswerAlreadyGiven() {
-        #if os(macOS)
-        XCTAssertEqual(OnboardingStep.you.rawValue, 3, "settleEarlierChoice compares with this")
-        #endif
+        // The old numbers, which `OnboardingMigration` translates right after.
         defaults.set(false, forKey: Pref.onboarded)
         defaults.set(3, forKey: Pref.onboardingStep)
         Metrics.settleEarlierChoice(defaults: defaults)

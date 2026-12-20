@@ -37,6 +37,8 @@ struct ThemeTokens {
     static let recordingSolid = RGB(hex: 0xF0365A)
     static let moment = RGB(hex: 0xE8A200)
     static let brandShadow = RGB(hex: 0xA552F3)
+    static let raisedLight = RGB(hex: 0xFFFFFF)
+    static let raisedDark = RGB(hex: 0x29262F)
 }
 
 /// Colour, corner radii and spacing for the Mac and the iPhone.
@@ -48,6 +50,9 @@ enum Theme {
     static let accent = dynamic(ThemeTokens.accentLight, ThemeTokens.accentDark)
     /// Text drawn on an accent fill.
     static let accentInk = dynamic(ThemeTokens.accentInkLight, ThemeTokens.accentInkDark)
+
+    /// A card that sits on a coloured surface. On a plain window `Card` is a tint.
+    static let raised = dynamic(ThemeTokens.raisedLight, ThemeTokens.raisedDark)
 
     /// The record button's gradient, top to bottom.
     static let recording = LinearGradient(
