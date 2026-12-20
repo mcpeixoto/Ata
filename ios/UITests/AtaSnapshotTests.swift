@@ -15,7 +15,7 @@ final class AtaSnapshotTests: XCTestCase {
     private static let screens = [
         "record-idle", "record-recording", "record-first-run", "record-transcribing", "meetings", "meeting-notes", "meeting-transcript",
         "people", "insights", "settings", "onboarding", "onboarding-usecase", "onboarding-permissions",
-        "onboarding-you", "onboarding-try", "onboarding-pro",
+        "onboarding-try", "onboarding-connect", "onboarding-pro",
         // The screens people pay on and the one that explains iCloud: reviewed like the rest.
         "paywall", "paywall-limit", "paywall-monthly", "icloud-help",
         // Empty states, each at the XXL text size.
@@ -121,11 +121,11 @@ final class AtaSnapshotTests: XCTestCase {
         case "people": return app.navigationBars["People"]
         case "insights": return app.navigationBars["Insights"]
         case "settings": return app.navigationBars["Settings"]
-        case "onboarding": return app.staticTexts["Record it. Ata writes it up."]
+        case "onboarding": return app.staticTexts["Every meeting, remembered."]
         case "onboarding-usecase": return app.staticTexts["What will you record most?"]
         case "onboarding-permissions": return app.staticTexts["Let Ata hear the room"]
-        case "onboarding-you": return app.staticTexts["Two questions"]
         case "onboarding-try": return app.staticTexts["Try it: say a sentence"]
+        case "onboarding-connect": return app.staticTexts["Connect your AI"]
         case "onboarding-pro": return app.staticTexts["You're set"]
         case "paywall", "paywall-monthly": return app.staticTexts["Every meeting, written up."]
         case "paywall-limit": return app.staticTexts["This month's free minutes are used."]

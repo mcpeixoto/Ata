@@ -24,6 +24,9 @@ struct OnboardingView: View {
     /// Only the snapshot renderer sets these.
     private let previewStep: OnboardingStep?
     private let previewRestart: Bool
+    private let previewCloud: ConnectAIState.Fixture?
+    /// With an account on offer, the AI apps on this Mac are its alternative.
+    @State private var showsLocalApps = false
 
     static let size = NSSize(width: 840, height: 560)
     private static let sideWidth: CGFloat = 320
@@ -33,10 +36,12 @@ struct OnboardingView: View {
 
     init(startStep: OnboardingStep? = nil, previewStep: OnboardingStep? = nil,
          previewTrial: TrialRecording.Phase = .idle, previewRestart: Bool = false,
-         previewClients: [AgentClient: ConnectionState]? = nil) {
+         previewClients: [AgentClient: ConnectionState]? = nil,
+         previewCloud: ConnectAIState.Fixture? = nil) {
         self.startStep = startStep
         self.previewStep = previewStep
         self.previewRestart = previewRestart
+        self.previewCloud = previewCloud
         _trial = StateObject(wrappedValue: TrialRecording(phase: previewTrial))
         _connections = StateObject(wrappedValue: AgentConnections(preview: previewClients))
     }
@@ -361,11 +366,20 @@ struct OnboardingView: View {
         }
     }
 
-    /// The Ata account goes here. When its screen exists (sign in, then a link
-    /// for claude.ai and ChatGPT), it comes first and `LocalAgentsProof` becomes
-    /// its "prefer no cloud?" alternative. Nothing else in this file changes.
-    private var connectProof: some View {
-        LocalAgentsProof(connections: connections)
+    /// With an Ata account on offer, its screen comes first and the AI apps on
+    /// this Mac are the "no account" alternative. A build without `AtaCloudURL`
+    /// only has the local apps.
+    @ViewBuilder private var connectProof: some View {
+        let showLocal = { showsLocalApps = true }
+        if showsLocalApps {
+            LocalAgentsProof(connections: connections)
+        } else if let previewCloud {
+            ConnectAIView(fixture: previewCloud, style: .onboarding, localOption: showLocal)
+        } else if AtaCloud.isConfigured, previewStep == nil {
+            ConnectAIView(style: .onboarding, localOption: showLocal)
+        } else {
+            LocalAgentsProof(connections: connections)
+        }
     }
 
     private var writesSummaries: Bool {

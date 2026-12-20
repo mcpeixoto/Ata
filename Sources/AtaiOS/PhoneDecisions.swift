@@ -60,38 +60,44 @@ enum MeetingsPlaceholder {
 /// The iPhone's first-run steps, in the order the dots show them.
 /// Raw values are stored in `Pref.onboardingStep`, so the order is the storage.
 enum OnboardingFlow {
+    /// The raw value is what `Pref.onboardingStep` stores and what `Funnel`
+    /// counts: never renumber without a new pass in `OnboardingMigration`.
     enum Step: Int, CaseIterable, Equatable {
-        case welcome, useCase, permissions, you, tryIt, pro
+        case welcome, useCase, permissions, tryIt, connect, pro
     }
 
     /// The step after `from`, or nil when onboarding is over.
     ///
     /// Saying a sentence is skipped until the microphone is granted: there is
-    /// nothing to record. A product that failed to load does not skip the last
-    /// step; that step just has nothing to sell.
-    static func next(from step: Step, micGranted: Bool, productLoaded: Bool) -> Step? {
+    /// nothing to record. Connecting an AI is skipped in a build without an Ata
+    /// account to connect it to.
+    static func next(from step: Step, micGranted: Bool, accountAvailable: Bool) -> Step? {
         switch step {
         case .welcome: return .useCase
         case .useCase: return .permissions
-        case .permissions: return .you
-        case .you: return micGranted ? .tryIt : .pro
-        case .tryIt: return .pro
-        case .pro:
-            if productLoaded { return nil }
-            return nil
+        case .permissions: return micGranted ? .tryIt : afterTrying(accountAvailable)
+        case .tryIt: return afterTrying(accountAvailable)
+        case .connect: return .pro
+        case .pro: return nil
         }
     }
 
-    /// Back, skipping the try-it step the same way `next` does.
-    static func previous(from step: Step, micGranted: Bool) -> Step? {
+    /// Back, skipping the same steps `next` does.
+    static func previous(from step: Step, micGranted: Bool, accountAvailable: Bool) -> Step? {
         switch step {
         case .welcome: return nil
         case .useCase: return .welcome
         case .permissions: return .useCase
-        case .you: return .permissions
-        case .tryIt: return .you
-        case .pro: return micGranted ? .tryIt : .you
+        case .tryIt: return .permissions
+        case .connect: return micGranted ? .tryIt : .permissions
+        case .pro:
+            if accountAvailable { return .connect }
+            return micGranted ? .tryIt : .permissions
         }
+    }
+
+    private static func afterTrying(_ accountAvailable: Bool) -> Step {
+        accountAvailable ? .connect : .pro
     }
 }
 

@@ -22,7 +22,7 @@ final class OnboardingPermissionUITests: XCTestCase {
         ]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Record it. Ata writes it up."].waitForExistence(timeout: 30),
+        XCTAssertTrue(app.staticTexts["Every meeting, remembered."].waitForExistence(timeout: 30),
                       "the onboarding did not come up")
         let next = app.buttons["onboarding-next"]
         XCTAssertTrue(next.waitForExistence(timeout: 10))

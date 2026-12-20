@@ -252,6 +252,8 @@ enum Snapshots {
             .claudeDesktop: .notConnected, .claudeCode: .notConnected, .cursor: .notInstalled,
         ]), "onboarding-connect")
         shoot(OnboardingView(previewStep: .connect), "onboarding-connected")
+        // A build with `AtaCloudURL`: the account first, the local apps behind a link.
+        shoot(OnboardingView(previewStep: .connect, previewCloud: .signIn), "onboarding-connect-cloud")
     }
 
     // MARK: - Rendering
