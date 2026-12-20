@@ -2,6 +2,9 @@ import AVFoundation
 import Combine
 import Foundation
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 /// Where playback is in the transcript: the line being heard and its word.
 struct PlaybackCursor: Equatable {
@@ -671,6 +674,62 @@ final class MeetingModel: ObservableObject {
         copy(FollowUp.draft(summary: summary, meetingTitle: meeting.title, myName: Pref.myNameOrDefault))
         say(L("Follow-up draft copied — paste it into your email."))
     }
+
+    /// There is something to hand to an AI app: a transcript still in iCloud is not it yet.
+    var hasDigest: Bool { !lines.isEmpty || markdown != nil || summary != nil }
+
+    /// This meeting as plain text, as the agent reads it.
+    func digest() -> MeetingDigest? {
+        guard let meeting else { return nil }
+        var digest = MeetingDigest(
+            title: meeting.title, stamp: MeetingDigest.stamp(meeting.startedAt),
+            durationMinutes: meeting.duration.map(MeetingDigest.minutes),
+            participants: participants, summary: summary ?? "",
+            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines))
+        if !lines.isEmpty {
+            digest.transcriptHeading = true
+            digest.rows = lines.map {
+                let time = Transcriber.timestamp($0.start)
+                return .init(time: time, line: "[\(time)] \($0.name): \($0.text)")
+            }
+        } else if let markdown {
+            // Only transcript.md, as early versions wrote: it goes as it is, with
+            // its own people and summary.
+            digest.participants = []
+            digest.transcriptHeading = true
+            digest.rows = [.init(time: "", line: markdown)]
+        }
+        return digest
+    }
+
+    /// Nothing is sent: ChatGPT gets it when you paste it there.
+    func copyForChatGPT() {
+        guard let digest = digest() else { return }
+        copy(MeetingPrompt.pasted(digest))
+        say(L("Copied. Paste it into ChatGPT."))
+    }
+
+    #if os(macOS)
+    /// Opens a new chat in the Claude app with the question typed in, for you to send.
+    /// `connected`: Claude can read this Mac's meetings through `Ata --mcp`.
+    func askClaude(connected: Bool) {
+        guard let digest = digest() else { return }
+        let prompt = MeetingPrompt.claude(digest: digest, meetingID: id, connected: connected)
+        guard NSWorkspace.shared.urlForApplication(toOpen: prompt.url) != nil else {
+            // No Claude app. The meeting never goes into a web address, which the
+            // browser would keep in its history.
+            copy(MeetingPrompt.pasted(digest))
+            NSWorkspace.shared.open(URL(string: "https://claude.ai/new")!)
+            say(L("Copied. Paste it into Claude."), for: 6)
+            return
+        }
+        if let whole = prompt.clipboard {
+            copy(whole)
+            say(L("The full meeting is on the clipboard. Paste it into Claude if you need the whole transcript."), for: 6)
+        }
+        NSWorkspace.shared.open(prompt.url)
+    }
+    #endif
 
     private func copy(_ text: String) {
         Platform.actions.copy(text)

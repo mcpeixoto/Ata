@@ -518,9 +518,8 @@ private struct AgentRead {
     let myName: String
     /// When set, every answer from the library gains the iCloud note.
     let cloudNote: Bool
-    /// `yyyy-MM-dd HH:mm` in local time. `en_US_POSIX` keeps the hour cycle and
-    /// the separators from following the Mac's language.
-    let stampFormatter: DateFormatter
+    /// Kept, because listing a whole library stamps every meeting.
+    let stampFormatter = MeetingDigest.stampFormatter()
 
     init(cloudNote: Bool = false) {
         self.cloudNote = cloudNote
@@ -528,12 +527,6 @@ private struct AgentRead {
         // rewritten just because an agent asked who was in a meeting.
         library = VoiceLibrary(persist: false)
         myName = Pref.myNameOrDefault
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        stampFormatter = formatter
     }
 
     func stamp(_ date: Date) -> String { stampFormatter.string(from: date) }
@@ -622,7 +615,7 @@ private struct AgentRead {
         let hasTranscript = markdown != nil || CloudFiles.state(of: meeting.storedTranscriptURL) == .local
         let minutes: String
         if let duration = meeting.duration {
-            minutes = agentEnglish("%d min", max(1, Int((duration / 60).rounded())))
+            minutes = agentEnglish("%d min", MeetingDigest.minutes(duration))
         } else {
             minutes = "—"
         }
@@ -646,56 +639,28 @@ private struct AgentRead {
         let stored = loadStored(meeting)
         let markdown = markdown(of: meeting)
 
-        var header: [String] = ["# \(meeting.title)", "", stamp(meeting.startedAt)]
-        if let duration = meeting.duration {
-            header.append(agentEnglish("Duration: %d min", max(1, Int((duration / 60).rounded()))))
-        }
-        let people = participants(of: meeting)
-        if !people.isEmpty {
-            header.append(agentEnglish("Participants: %@", people.joined(separator: ", ")))
-        }
-        let summary = summaryText(of: meeting, markdown: markdown)
-        if !summary.isEmpty {
-            header.append("")
-            header.append("## Summary")
-            header.append("")
-            header.append(summary)
-        }
-        let notes = notes(of: meeting).trimmingCharacters(in: .whitespacesAndNewlines)
-        if !notes.isEmpty {
-            header.append("")
-            header.append("## Notes")
-            header.append("")
-            header.append(notes)
-        }
-
-        var rows: [(time: String, line: String)] = []
+        var digest = MeetingDigest(
+            title: meeting.title, stamp: stamp(meeting.startedAt),
+            durationMinutes: meeting.duration.map(MeetingDigest.minutes),
+            participants: participants(of: meeting),
+            summary: summaryText(of: meeting, markdown: markdown),
+            notes: notes(of: meeting).trimmingCharacters(in: .whitespacesAndNewlines))
         if let stored {
             let blocks = Transcriber.blocks(stored.excluding(excluded))
-            if let moments = momentsText(meeting.bookmarks ?? [], blocks: blocks, names: names) {
-                header.append("")
-                header.append(moments)
-            }
+            digest.moments = momentsText(meeting.bookmarks ?? [], blocks: blocks, names: names)
             if transcript {
-                header.append("")
-                header.append("## Transcript")
-                for block in blocks {
+                digest.transcriptHeading = true
+                digest.rows = blocks.map { block in
                     let time = Transcriber.timestamp(block.start)
-                    rows.append((time, "[\(time)] \(names(block.speaker)): \(block.text)"))
+                    return .init(time: time, line: "[\(time)] \(names(block.speaker)): \(block.text)")
                 }
             }
         } else if transcript {
-            let parsed = transcriptRows(of: meeting)
-            if !parsed.isEmpty {
-                header.append("")
-                header.append("## Transcript")
-                for row in parsed {
-                    rows.append((row.time, "[\(row.time)] \(row.name): \(row.text)"))
-                }
-            }
+            digest.rows = transcriptRows(of: meeting).map { .init(time: $0.time, line: "[\($0.time)] \($0.name): \($0.text)") }
+            digest.transcriptHeading = !digest.rows.isEmpty
         }
 
-        return capped(header.joined(separator: "\n"), rows: rows, cloud: inCloud(meeting))
+        return capped(digest.header(), rows: digest.rows.map { ($0.time, $0.line) }, cloud: inCloud(meeting))
     }
 
     func excerpts(_ meeting: Meeting, words: [String]) -> [String] {

@@ -187,6 +187,11 @@ struct MeetingView: View {
                     Button("Copy notes") { model.copyNotes() }
                         .disabled(model.summary == nil && model.notes.isEmpty)
                     Divider()
+                    Button("Ask Claude about this meeting") { model.askClaude(connected: false) }
+                        .disabled(!model.hasDigest)
+                    Button("Copy for ChatGPT") { model.copyForChatGPT() }
+                        .disabled(!model.hasDigest)
+                    Divider()
                     documentExportButtons()
                 } label: {
                     Image(systemName: "doc.on.doc")
@@ -213,6 +218,8 @@ struct MeetingView: View {
                         .disabled(meeting.existingTranscriptURL == nil)
                     Button("Copy notes", systemImage: "note.text") { model.copyNotes() }
                         .disabled(model.summary == nil && model.notes.isEmpty)
+                    Button("Copy for ChatGPT", systemImage: "doc.on.clipboard") { model.copyForChatGPT() }
+                        .disabled(!model.hasDigest)
                     documentExportButtons()
                     Button(L("Save as MP3…"), systemImage: "arrow.down.doc") { model.exportMP3() }
                         .disabled(!(meeting.hasAudio || meeting.hasMergedAudio) || model.exporting)
