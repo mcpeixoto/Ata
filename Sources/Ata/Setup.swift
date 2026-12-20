@@ -394,6 +394,9 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     private var routes: [URLRequest] = []
     private var retriesUsed = 0
     private var failedStatus: Int?
+    /// The running task carries on from resume data, which holds a signed CDN
+    /// link that expires (about 23 h for Hugging Face). Cleared once used.
+    private var resuming = false
 
     /// Measured on 2026-11-08: GitHub's release links answered 504 for most of an hour
     /// while the API route to the same file kept working, so with a `fallback` the tries
@@ -450,6 +453,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
         // Used once: if it no longer works, the next try starts clean.
         try? FileManager.default.removeItem(at: resumeFile)
         let t = saved.map { s.downloadTask(withResumeData: $0) } ?? s.downloadTask(with: url)
+        resuming = saved != nil
         task = t
         t.resume()
     }
@@ -493,7 +497,30 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
         }
     }
 
+    /// A resumed download that the server refuses (the link in the resume data
+    /// expired: 403) or that cannot carry on from the saved bytes is worth one
+    /// clean start. A cancel is the user or a quit, and an error with fresh resume
+    /// data is the network, which the next try resumes from.
+    static func restartsClean(resumed: Bool, status: Int?, error: Error?) -> Bool {
+        guard resumed else { return false }
+        if let error = error as NSError? {
+            if error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled { return false }
+            return error.userInfo[NSURLSessionDownloadTaskResumeData] == nil
+        }
+        return status.map { (400..<500).contains($0) } ?? false
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        let resumed = resuming
+        resuming = false
+        if Self.restartsClean(resumed: resumed, status: failedStatus, error: error), let first = routes.first {
+            failedStatus = nil
+            moveError = nil
+            let t = session.downloadTask(with: first)
+            self.task = t
+            t.resume()
+            return
+        }
         if let data = (error as NSError?)?.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             try? data.write(to: resumeFile, options: .atomic)
         }

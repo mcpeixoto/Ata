@@ -323,6 +323,8 @@ final class AppStore: ObservableObject {
     func ignoreMeetingApp(bundle: String, name: String) {
         guard !bundle.isEmpty else { return }
         MeetingApps.ignore(bundle: bundle, name: name)
+        guard MeetingApps.forgetsDetection(ignored: bundle, activeBundle: detector.activeBundle,
+                                           recording: phase != .idle) else { return }
         detector.forget()
         detectedApp = nil
         Notifier.shared.clear("detected")

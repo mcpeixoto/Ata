@@ -320,16 +320,20 @@ final class WavWriter: @unchecked Sendable {
         return nil
     }
 
-    /// RMS of the first channel, mapped to a 0…1 scale (≈ -50 dB … 0 dB).
-    private static func meterLevel(_ buffer: AVAudioPCMBuffer) -> Float {
+    /// RMS across every channel, mapped to a 0…1 scale (≈ -50 dB … 0 dB). Not
+    /// the first channel alone: with three capsules the voice can sit on another
+    /// one, and a flat meter then raised "can't hear your microphone" mid-call.
+    static func meterLevel(_ buffer: AVAudioPCMBuffer) -> Float {
         guard let read = sampleReader(buffer) else { return 0 }
-        let n = Int(buffer.frameLength)
+        let n = Int(buffer.frameLength), channels = Int(buffer.format.channelCount)
         var sum: Float = 0
-        for i in 0..<n {
-            let v = read(0, i)
-            sum += v * v
+        for c in 0..<channels {
+            for i in 0..<n {
+                let v = read(c, i)
+                sum += v * v
+            }
         }
-        let rms = sqrt(sum / Float(max(n, 1)))
+        let rms = sqrt(sum / Float(max(n * channels, 1)))
         let db = 20 * log10(max(rms, 1e-6))
         return min(1, max(0, (db + 50) / 50))
     }
