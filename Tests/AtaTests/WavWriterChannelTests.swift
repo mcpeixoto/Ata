@@ -101,12 +101,15 @@ final class WavWriterChannelTests: XCTestCase {
         let layout = try XCTUnwrap(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels))
         let format = AVAudioFormat(commonFormat: common, sampleRate: 48_000, interleaved: interleaved,
                                    channelLayout: layout)
-        return try (0..<buffers).map { block in
-            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
+        // Spelled out: the CI compiler gives up on working these types out by itself.
+        let step: Double = 2 * Double.pi * 440 / 48_000
+        return try (0..<buffers).map { (block: Int) throws -> AVAudioPCMBuffer in
+            let buffer: AVAudioPCMBuffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096))
             buffer.frameLength = 4_096
             for c in 0..<Int(channels) {
                 for i in 0..<4_096 {
-                    let v = sin(2 * .pi * 440 * Double(block * 4_096 + i) / 48_000) * 0.5
+                    let frame: Int = block * 4_096 + i
+                    let v: Double = sin(step * Double(frame)) * 0.5
                     let plane = interleaved ? 0 : c
                     let index = interleaved ? i * Int(channels) + c : i
                     if common == .pcmFormatInt16 {
