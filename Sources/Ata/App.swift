@@ -74,6 +74,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Before anything reads a setting: the shortcut below has a default.
         Pref.registerDefaults()
+        Metrics.settleEarlierChoice()
+        Funnel.finishRestart(authorized: SystemAudioPermission.status == .authorized)
         Notifier.shared.setUp()
         ProAccess.shared.start()
         LicenceStore.shared.applySaved()
@@ -141,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls { openLicence(url) }
+        for url in urls { route(url) }
     }
 
     /// `ata://licence?key=` from the page shown after Stripe checkout. The Apple
@@ -149,7 +151,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func handleGetURL(_ event: NSAppleEventDescriptor, withReplyEvent: NSAppleEventDescriptor) {
         guard let raw = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
               let url = URL(string: raw) else { return }
-        openLicence(url)
+        route(url)
+    }
+
+    /// `ata://campaign?c=` from the download page only leaves a note for the
+    /// daily count. Everything else is for the licence, as it always was.
+    private func route(_ url: URL) {
+        if url.host?.lowercased() == "campaign" {
+            CampaignLink.apply(url)
+        } else {
+            openLicence(url)
+        }
     }
 
     private var lastLicenceURL = ""
@@ -254,7 +266,12 @@ final class WindowManager {
             Pref.d.set(true, forKey: Pref.onboarded)
             // Drop the view, the way a meeting window does. The welcome screen's
             // poll otherwise keeps firing after the window is gone.
-            MainActor.assumeIsolated { WindowManager.shared.forgetOnboarding() }
+            MainActor.assumeIsolated {
+                WindowManager.shared.forgetOnboarding()
+                // How far setup got, for anyone who said yes in it. The next
+                // regular try is six hours away.
+                Metrics.sendIfDue()
+            }
         }
     }
 

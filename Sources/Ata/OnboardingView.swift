@@ -106,7 +106,11 @@ struct OnboardingView: View {
         return { go(to: previous) }
     }
 
-    private func advance() { go(to: step.next(apple: apple)) }
+    private func advance() {
+        // Leaving the step with the switch is the answer, whichever way it is set.
+        if step == .you, !Snapshots.rendering { Metrics.choose(shareUsage) }
+        go(to: step.next(apple: apple))
+    }
 
     /// A menu bar app that is not open at login is easy to lose. On by default,
     /// once, on the step that shows the switch, so turning it off stays off.
@@ -118,6 +122,7 @@ struct OnboardingView: View {
 
     private func finish() {
         onboarded = true
+        Funnel.countOnce(.onboardingDone)
         store.setupChanged()
         WindowManager.shared.closeOnboarding()
     }
@@ -610,6 +615,7 @@ final class TrialRecording: ObservableObject {
         }
         store.discardRecording()
         let heard = TrialResult(peakMic: peakMic, peakMac: peakMac)
+        Funnel.count(.testRecording(Funnel.TestOutcome(heard)))
         phase = .finished(heardMic: heard.heardMic, heardMac: heard.heardMac)
     }
 }
