@@ -3,6 +3,7 @@
 #
 #   ./scripts/snapshots.sh
 #   ./scripts/snapshots.sh --site [outdir]    # website shots, default build/site-shots
+#   ./scripts/snapshots.sh --connect-ai <outdir> [en|pt]   # every state of Connect AI, for review
 #
 # Everything the screenshots show is made up here: a throwaway meetings folder
 # and argument-domain preferences, which override your own settings for this
@@ -16,6 +17,15 @@ if [[ "${1:-}" == "--site" ]]; then
   SITE=1
   OUT="${2:-build/site-shots}"
 fi
+REVIEW=0
+LANGUAGE=en
+if [[ "${1:-}" == "--connect-ai" ]]; then
+  REVIEW=1
+  OUT="${2:?usage: snapshots.sh --connect-ai <outdir> [en|pt]}"
+  LANGUAGE="${3:-en}"
+fi
+LOCALE=en_US
+[[ "$LANGUAGE" == pt ]] && LOCALE=pt_PT
 
 FIXTURES=$(mktemp -d)
 trap 'rm -rf "$FIXTURES"' EXIT
@@ -48,12 +58,15 @@ ARGS=(--snapshots "$RENDER")
 if [[ "$SITE" == 1 ]]; then
   ARGS+=(--site)
 fi
+if [[ "$REVIEW" == 1 ]]; then
+  ARGS+=(--connect-ai)
+fi
 open -n -W build/Ata.app \
   --env ATA_MEETINGS_DIR="$FIXTURES" \
   --env ATA_SUPPORT_DIR="$FIXTURES/support" \
   --stdout "$LOG" --stderr "$LOG" \
   --args "${ARGS[@]}" \
-  -AppleLanguages '(en)' -AppleLocale en_US \
+  -AppleLanguages "($LANGUAGE)" -AppleLocale "$LOCALE" \
   -myName Alex -language auto -engine local -dockIcon NO -menuBarIcon YES \
   -summarize YES -keepAudio YES -compressAudio YES -audioRetentionDays 90 \
   -categoryFilter "" -autoDetect YES -autoStart NO -autoStop YES -autoUpdate YES -onboarded YES -recogniseVoices YES \

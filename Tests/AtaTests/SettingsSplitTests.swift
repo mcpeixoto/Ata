@@ -12,8 +12,8 @@ final class SettingsSplitTests: XCTestCase {
     func testGeneralKeepsTheOldSnapshotName() {
         XCTAssertEqual(SettingsPane.general.snapshotName, "settings")
         let names = SettingsPane.allCases.map(\.snapshotName)
-        XCTAssertEqual(names.count, 8)
-        XCTAssertEqual(Set(names).count, 8, "each pane needs its own screenshot")
+        XCTAssertEqual(names.count, 9)
+        XCTAssertEqual(Set(names).count, 9, "each pane needs its own screenshot")
         XCTAssertEqual(SettingsPane.allCases.filter { $0.snapshotName == "settings" }, [.general])
     }
 

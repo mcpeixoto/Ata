@@ -7,6 +7,8 @@ struct MeetingView: View {
     @StateObject private var model: MeetingModel
     @StateObject private var people = PeopleModel.shared
     @ObservedObject private var proAccess = ProAccess.shared
+    @ObservedObject private var account = AtaAccount.shared
+    @AppStorage(Pref.cloudSync) private var cloudSync = false
 
     enum Tab: Hashable { case notes, transcript, people }
     @State private var tab: Tab
@@ -227,6 +229,7 @@ struct MeetingView: View {
                     if FileManager.default.fileExists(atPath: meeting.versionsDir.path) {
                         Button("Show earlier versions") { Platform.actions.open(meeting.versionsDir) }
                     }
+                    cloudToggle(meeting)
                     Divider()
                     Button("Delete…", role: .destructive) { confirmDelete = true }
                         .disabled(!store.canDelete(meeting))
@@ -262,6 +265,22 @@ struct MeetingView: View {
                 Text(invited)
                     .ataFont(11).ataFaint().lineLimit(2)
             }
+        }
+    }
+
+    /// This one meeting in or out of the account, whatever the setting says.
+    @ViewBuilder
+    private func cloudToggle(_ meeting: Meeting) -> some View {
+        if AtaCloud.isConfigured, account.user != nil, cloudSync, CloudMeetingPayload.eligible(meeting) {
+            Toggle("Sync to my Ata account", isOn: Binding(
+                get: {
+                    CloudScope.includes(meeting, scope: Pref.d.string(forKey: Pref.cloudScope) ?? CloudScope.all,
+                                        categories: Pref.d.stringArray(forKey: Pref.cloudCategories) ?? [])
+                },
+                set: { on in
+                    model.setCloud(on)
+                    store.reload()
+                }))
         }
     }
 

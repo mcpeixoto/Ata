@@ -8,6 +8,8 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
     case transcription
     case storage
     case pro
+    /// The Ata account. Only in the sidebar of a build with `AtaCloudURL`.
+    case cloud
     case agent
     case advanced
     case about
