@@ -10,9 +10,11 @@ struct SettingsView: View {
 
     @State private var selection: SettingsPane
     @EnvironmentObject private var setup: SetupModel
+    let showsCloud: Bool
 
     init(pane: SettingsPane = .general) {
         _selection = State(initialValue: pane)
+        showsCloud = AtaCloud.isConfigured || (Snapshots.rendering && pane == .cloud)
     }
 
     var body: some View {
@@ -37,7 +39,12 @@ struct SettingsView: View {
             Label("Transcription", systemImage: "waveform").tag(SettingsPane.transcription)
             Label("Storage", systemImage: "internaldrive").tag(SettingsPane.storage)
             Label("Ata Pro", systemImage: "sparkles").tag(SettingsPane.pro)
-            Label("Connect AI", systemImage: "link").tag(SettingsPane.agent)
+            if showsCloud {
+                Label("Connect AI", systemImage: "bubble.left.and.text.bubble.right").tag(SettingsPane.cloud)
+                Label("AI apps on this Mac", systemImage: "link").tag(SettingsPane.agent)
+            } else {
+                Label("Connect AI", systemImage: "link").tag(SettingsPane.agent)
+            }
             Label("Advanced", systemImage: "slider.horizontal.3").tag(SettingsPane.advanced)
             Label("About", systemImage: "info.circle").tag(SettingsPane.about)
         }
@@ -71,6 +78,15 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
+    private var cloud: some View {
+        if Snapshots.rendering {
+            ConnectAIView(fixture: .connected, localOption: { selection = .agent })
+        } else {
+            ConnectAIView(style: .settings, localOption: { selection = .agent })
+        }
+    }
+
+    @ViewBuilder
     private var pane: some View {
         switch selection {
         case .general: SettingsGeneralPane()
@@ -78,6 +94,7 @@ struct SettingsView: View {
         case .transcription: SettingsTranscriptionPane()
         case .storage: SettingsStoragePane()
         case .pro: SettingsProPane()
+        case .cloud: cloud.padding(Theme.Space.xl)
         case .agent: SettingsAgentPane()
         case .advanced: SettingsAdvancedPane()
         case .about: SettingsAboutPane()

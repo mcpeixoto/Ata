@@ -269,7 +269,6 @@
 "Also save the whole meeting as one MP3" = "Also save the whole meeting as one MP3";
 "Could not prepare the audio for sharing: %@" = "Could not prepare the audio for sharing: %@";
 "Audio (MP3)" = "Audio (MP3)";
-"Preparing the audio…" = "Preparing the audio…";
 "Audio and transcript" = "Audio and transcript";
 "Share" = "Share";
 "Drag the MP3 into another app" = "Drag the MP3 into another app";
@@ -498,7 +497,6 @@
 "Ata Pro" = "Ata Pro";
 "%d of %d free minutes left this month" = "%d of %d free minutes left this month";
 "Terms of Use" = "Terms of Use";
-"Privacy Policy" = "Privacy Policy";
 "Unavailable right now" = "Unavailable right now";
 "Restore Purchases" = "Restore Purchases";
 "The App Store could not confirm this purchase." = "The App Store could not confirm this purchase.";
@@ -821,6 +819,117 @@
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, so only the last minutes are left when you stop.";
 
+/* Ata account and sync */
+"Continue with email" = "Continue with email";
+"We sent a 6-digit code to %@." = "We sent a 6-digit code to %@.";
+"Code" = "Code";
+"Use another email" = "Use another email";
+"That doesn't look like an email address." = "That doesn't look like an email address.";
+"That code is wrong or has expired. Ask for a new one." = "That code is wrong or has expired. Ask for a new one.";
+"Too many wrong codes. Ask for a new one." = "Too many wrong codes. Ask for a new one.";
+"Too many tries in a row. Wait a few minutes and try again." = "Too many tries in a row. Wait a few minutes and try again.";
+"Apple could not sign you in. Try again, or use your email." = "Apple could not sign you in. Try again, or use your email.";
+"Ata could not reach its server. Check your connection and try again." = "Ata could not reach its server. Check your connection and try again.";
+"Your session ended. Sign in again to keep syncing." = "Your session ended. Sign in again to keep syncing.";
+"Signed in as %@" = "Signed in as %@";
+"Signed in with Apple" = "Signed in with Apple";
+"Sign out" = "Sign out";
+"Delete account…" = "Delete account…";
+"Delete your Ata account?" = "Delete your Ata account?";
+"Syncing %d of %d meetings…" = "Syncing %d of %d meetings…";
+"%d meetings synced" = "%d meetings synced";
+"1 meeting synced" = "1 meeting synced";
+"Waiting for a connection…" = "Waiting for a connection…";
+"1 meeting could not be synced. Ata will try again when it changes." = "1 meeting could not be synced. Ata will try again when it changes.";
+"%d meetings could not be synced. Ata will try again when they change." = "%d meetings could not be synced. Ata will try again when they change.";
+"Your Ata account is full. New meetings are not synced." = "Your Ata account is full. New meetings are not synced.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "Ata could not read %@. The file is not valid JSON, so nothing was changed.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "Ata could not find the claude command. Install Claude Code, then try again.";
+"%@ did not accept the connection: %@" = "%@ did not accept the connection: %@";
+"Not installed" = "Not installed";
+
+/* Settings: Connect AI */
+"Connect AI" = "Connect AI";
+"Your AI apps" = "Your AI apps";
+"Connect" = "Connect";
+"Disconnect" = "Disconnect";
+"Repair" = "Repair";
+"Connected" = "Connected";
+"Points to an old copy of Ata" = "Points to an old copy of Ata";
+"Quit %@ and open it again to finish." = "Quit %@ and open it again to finish.";
+"Test the connection" = "Test the connection";
+"Testing…" = "Testing…";
+"It works. Meetings visible: %d" = "It works. Meetings visible: %d";
+"It works. Meetings visible: 100 or more" = "It works. Meetings visible: 100 or more";
+"It works. No meetings recorded yet." = "It works. No meetings recorded yet.";
+"The test failed: %@" = "The test failed: %@";
+"Ata did not answer." = "Ata did not answer.";
+"Set up another app by hand" = "Set up another app by hand";
+
+/* Connect AI: the account screen (WP-A4) */
+"Step %d of 3" = "Step %d of 3";
+"Connect your AI" = "Connect your AI";
+"Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there.";
+"Your audio is never sent to Ata's servers." = "Your audio is never sent to Ata's servers.";
+"Continue with Apple" = "Continue with Apple";
+"or" = "or";
+"No password needed. Ata emails you a 6-digit code." = "No password needed. Ata emails you a 6-digit code.";
+"Don't want an account? Connect an AI app on this Mac instead." = "Don't want an account? Connect an AI app on this Mac instead.";
+"Check your email" = "Check your email";
+"It can take a minute, and it may land in spam. The code works for 10 minutes." = "It can take a minute, and it may land in spam. The code works for 10 minutes.";
+"Send a new code" = "Send a new code";
+"Choose what your AI can read" = "Choose what your AI can read";
+"All meetings" = "All meetings";
+"The ones you have and every new one." = "The ones you have and every new one.";
+"Only these categories" = "Only these categories";
+"Only meetings I choose" = "Only meetings I choose";
+"Nothing is sent until you open a meeting and pick “Sync to my Ata account” in its ••• menu." = "Nothing is sent until you open a meeting and pick “Sync to my Ata account” in its ••• menu.";
+"What is sent: transcripts, summaries, your notes and people's names. Never audio, never voice fingerprints." = "What is sent: transcripts, summaries, your notes and people's names. Never audio, never voice fingerprints.";
+"Where it goes: your Ata account, stored in the European Union. Only the AI apps you allow can read it." = "Where it goes: your Ata account, stored in the European Union. Only the AI apps you allow can read it.";
+"Changed your mind? Change this or delete it all in Settings. Meetings you leave out are removed from your account." = "Changed your mind? Change this or delete it all in Settings. Meetings you leave out are removed from your account.";
+"Start syncing" = "Start syncing";
+"Which AI do you use?" = "Which AI do you use?";
+"Another AI app" = "Another AI app";
+"Open Claude with the button below. It asks if you want to add Ata." = "Open Claude with the button below. It asks if you want to add Ata.";
+"Say yes: Continue if you see it, then Add. If Claude shows Connect, choose that too." = "Say yes: Continue if you see it, then Add. If Claude shows Connect, choose that too.";
+"Open Claude" = "Open Claude";
+"If Claude doesn't ask about Ata on your iPhone, do this once on a computer. Claude on your iPhone can use it afterwards." = "If Claude doesn't ask about Ata on your iPhone, do this once on a computer. Claude on your iPhone can use it afterwards.";
+"A free Claude plan takes one added app like this. On a work plan, an owner may have to add it first." = "A free Claude plan takes one added app like this. On a work plan, an owner may have to add it first.";
+"Copy the link" = "Copy the link";
+"OpenAI offers this on ChatGPT Business, Enterprise and Edu, in a web browser on a computer. On other plans the option may be missing." = "OpenAI offers this on ChatGPT Business, Enterprise and Edu, in a web browser on a computer. On other plans the option may be missing.";
+"On your computer, open chatgpt.com/plugins, press + and choose “Add custom MCP server”." = "On your computer, open chatgpt.com/plugins, press + and choose “Add custom MCP server”.";
+"On the page that opens, press + and choose “Add custom MCP server”." = "On the page that opens, press + and choose “Add custom MCP server”.";
+"Call it Ata, paste the link and choose OAuth if it asks. Tick “I understand and want to continue”, then “Create as a plugin”." = "Call it Ata, paste the link and choose OAuth if it asks. Tick “I understand and want to continue”, then “Create as a plugin”.";
+"Send the link to your computer" = "Send the link to your computer";
+"Copy the link and open ChatGPT" = "Copy the link and open ChatGPT";
+"In your AI app, look for “Connectors” or “MCP servers” and add a new one." = "In your AI app, look for “Connectors” or “MCP servers” and add a new one.";
+"Paste this link as its address." = "Paste this link as its address.";
+"Sign in with Apple, as you did here, and choose Allow." = "Sign in with Apple, as you did here, and choose Allow.";
+"Sign in with the same email you used here and choose Allow." = "Sign in with the same email you used here and choose Allow.";
+"This screen changes by itself once your AI is connected." = "This screen changes by itself once your AI is connected.";
+"%@ is connected" = "%@ is connected";
+"Your AI apps are connected" = "Your AI apps are connected";
+"Try it: ask this in a new chat" = "Try it: ask this in a new chat";
+"What did I commit to this week?" = "What did I commit to this week?";
+"Copy the question" = "Copy the question";
+"Connect another AI" = "Connect another AI";
+"1 meeting available to your AI" = "1 meeting available to your AI";
+"%d meetings available to your AI" = "%d meetings available to your AI";
+"No meetings in your account yet. They are sent once they are transcribed." = "No meetings in your account yet. They are sent once they are transcribed.";
+"No meetings in your account yet. Open one and pick “Sync to my Ata account” in its ••• menu." = "No meetings in your account yet. Open one and pick “Sync to my Ata account” in its ••• menu.";
+"What syncs" = "What syncs";
+"Change" = "Change";
+"Signing out stops syncing on this device. What is already in your account stays, and your AI can still read it." = "Signing out stops syncing on this device. What is already in your account stays, and your AI can still read it.";
+"Your Ata account was deleted." = "Your Ata account was deleted.";
+"The meetings on this device are still here." = "The meetings on this device are still here.";
+"This removes your account and every meeting text on Ata's server, and disconnects your AI. Backups are gone within 30 days. Meetings on this device are not touched." = "This removes your account and every meeting text on Ata's server, and disconnects your AI. Backups are gone within 30 days. Meetings on this device are not touched.";
+"Let Claude and other AI apps on this Mac read your meetings." = "Let Claude and other AI apps on this Mac read your meetings.";
+"Choose an app" = "Choose an app";
+"AI apps on this Mac" = "AI apps on this Mac";
+"Ask Claude or ChatGPT about your meetings." = "Ask Claude or ChatGPT about your meetings.";
+"Sync to my Ata account" = "Sync to my Ata account";
 /* Damaged downloads */
 "The download arrived damaged. Try again." = "The download arrived damaged. Try again.";
 /* Capture hardening — system audio permission taken away while recording */
@@ -924,11 +1033,9 @@
 "Could not save the file: %@" = "Could not save the file: %@";
 
 /* Ata account and sync */
-"Create your Ata account" = "Create your Ata account";
 "Continue with email" = "Continue with email";
 "We sent a 6-digit code to %@." = "We sent a 6-digit code to %@.";
 "Code" = "Code";
-"Sign in" = "Sign in";
 "Use another email" = "Use another email";
 "That doesn't look like an email address." = "That doesn't look like an email address.";
 "That code is wrong or has expired. Ask for a new one." = "That code is wrong or has expired. Ask for a new one.";
@@ -942,7 +1049,6 @@
 "Sign out" = "Sign out";
 "Delete account…" = "Delete account…";
 "Delete your Ata account?" = "Delete your Ata account?";
-"This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched." = "This removes your account and every meeting text on Ata's server, and disconnects your AI. Meetings on this device are not touched.";
 "Syncing %d of %d meetings…" = "Syncing %d of %d meetings…";
 "%d meetings synced" = "%d meetings synced";
 "1 meeting synced" = "1 meeting synced";

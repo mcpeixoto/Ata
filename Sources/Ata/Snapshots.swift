@@ -46,6 +46,25 @@ enum Snapshots {
             exit(0)
         }
 
+        // Every state of Connect AI, at a Mac's and a phone's width: for review, not for the README.
+        if CommandLine.arguments.contains("--connect-ai") {
+            for appearance in [Look.light, Look.dark] {
+                for fixture in ConnectAIState.Fixture.allCases {
+                    let mac = render(ConnectAIView(fixture: fixture, localOption: {}).padding(Theme.Space.xl),
+                                     width: SettingsView.width - SettingsView.sidebarWidth, appearance: appearance)
+                    write(mac, to: out, name: "connect-ai-mac-\(fixture.rawValue)-\(appearance.name)")
+                    let phone = render(ConnectAIView(fixture: fixture).padding(Theme.Space.l),
+                                       width: 375, appearance: appearance)
+                    write(phone, to: out, name: "connect-ai-narrow-\(fixture.rawValue)-\(appearance.name)")
+                }
+                let setup = render(ConnectAIView(fixture: .signIn, style: .onboarding, localOption: {})
+                                    .padding(Theme.Space.xl),
+                                   width: OnboardingView.width, appearance: appearance)
+                write(setup, to: out, name: "connect-ai-setup-\(appearance.name)")
+            }
+            exit(0)
+        }
+
         for appearance in [Look.light, Look.dark] {
             PeopleModel.shared.reload()
             let menu = { (view: PopoverView) in

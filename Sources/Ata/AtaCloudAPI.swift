@@ -23,9 +23,12 @@ enum AtaCloud {
     }
 
     /// A meeting id is a folder name: spaces, accents, "#" and "?" included.
-    static func meetingPath(_ id: String) -> String {
+    static func meetingPath(_ id: String) -> String { path("/v1/meetings/", id) }
+    static func connectionPath(_ id: String) -> String { path("/v1/connections/", id) }
+
+    private static func path(_ prefix: String, _ id: String) -> String {
         let plain = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-        return "/v1/meetings/" + (id.addingPercentEncoding(withAllowedCharacters: plain) ?? "")
+        return prefix + (id.addingPercentEncoding(withAllowedCharacters: plain) ?? "")
     }
 }
 
@@ -39,6 +42,18 @@ struct CloudUser: Codable, Equatable {
         case id
         case emailHint = "email_hint"
         case hasApple = "has_apple"
+    }
+}
+
+/// An AI app allowed to read this account.
+struct CloudConnection: Codable, Equatable, Identifiable {
+    var id: String
+    /// What the app calls itself. Anyone can write it, so it is only ever shown as text.
+    var clientName: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case clientName = "client_name"
     }
 }
 
@@ -88,8 +103,14 @@ protocol AtaCloudAPI: AnyObject {
     func putPeople(_ body: Data, token: String) async throws
 }
 
+/// The AI apps connected to the account.
+protocol CloudConnectionsAPI: AnyObject {
+    func connections(token: String) async throws -> [CloudConnection]
+    func deleteConnection(id: String, token: String) async throws
+}
+
 /// Talks to `server/cloud`; its README has the calls.
-final class AtaCloudHTTP: AtaCloudAPI {
+final class AtaCloudHTTP: AtaCloudAPI, CloudConnectionsAPI {
     private let session: URLSession
     private let base: URL?
 
@@ -136,6 +157,16 @@ final class AtaCloudHTTP: AtaCloudAPI {
 
     func putPeople(_ body: Data, token: String) async throws {
         try await send("PUT", "/v1/people", token: token, body: body)
+    }
+
+    func connections(token: String) async throws -> [CloudConnection] {
+        struct Reply: Decodable { var connections: [CloudConnection] }
+        let data = try await send("GET", "/v1/connections", token: token)
+        do { return try JSONDecoder().decode(Reply.self, from: data).connections } catch { throw CloudError.unreachable }
+    }
+
+    func deleteConnection(id: String, token: String) async throws {
+        try await send("DELETE", AtaCloud.connectionPath(id), token: token)
     }
 
     private func session(from data: Data) throws -> CloudSession {
