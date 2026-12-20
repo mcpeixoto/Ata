@@ -189,6 +189,11 @@ struct MeetingView: View {
                     Button("Copy notes") { model.copyNotes() }
                         .disabled(model.summary == nil && model.notes.isEmpty)
                     Divider()
+                    Button("Ask Claude about this meeting") { model.askClaude(connected: Self.claudeReadsMeetings) }
+                        .disabled(!model.hasDigest)
+                    Button("Copy for ChatGPT") { model.copyForChatGPT() }
+                        .disabled(!model.hasDigest)
+                    Divider()
                     documentExportButtons()
                 } label: {
                     Image(systemName: "doc.on.doc")
@@ -215,6 +220,8 @@ struct MeetingView: View {
                         .disabled(meeting.existingTranscriptURL == nil)
                     Button("Copy notes", systemImage: "note.text") { model.copyNotes() }
                         .disabled(model.summary == nil && model.notes.isEmpty)
+                    Button("Copy for ChatGPT", systemImage: "doc.on.clipboard") { model.copyForChatGPT() }
+                        .disabled(!model.hasDigest)
                     documentExportButtons()
                     Button(L("Save as MP3…"), systemImage: "arrow.down.doc") { model.exportMP3() }
                         .disabled(!(meeting.hasAudio || meeting.hasMergedAudio) || model.exporting)
@@ -284,6 +291,14 @@ struct MeetingView: View {
         }
     }
 
+    #if os(macOS)
+    /// Asked when the menu item is used, not while drawing: it reads Claude's settings file.
+    private static var claudeReadsMeetings: Bool {
+        UserDefaults.standard.bool(forKey: Pref.agentAccess)
+            && AgentInstall.state(of: .claudeDesktop, in: .live) == .connected
+    }
+    #endif
+
     /// Pro exports the notes, the summary and the transcript. A free user sees the
     /// lock and the tap opens the paywall; the file is not written.
     private var documentsUnlocked: Bool {
@@ -292,6 +307,11 @@ struct MeetingView: View {
 
     @ViewBuilder
     private func documentExportButtons() -> some View {
+        Button("Export text (.txt)…", systemImage: "doc.plaintext") { model.exportText() }
+            .disabled(model.lines.isEmpty)
+        // A coarse transcript has no time per sentence, so subtitles would not follow the voice.
+        Button("Export subtitles (.srt)…", systemImage: "captions.bubble") { model.exportSubtitles() }
+            .disabled(model.lines.isEmpty || model.coarse)
         exportPDFButton()
         exportWordButton()
     }
