@@ -49,6 +49,31 @@ final class FirstRunTests: XCTestCase {
         XCTAssertNotNil(QueueReason.text(whisper: false, model: true, progress: nil, error: nil))
     }
 
+    func testAQueuedMeetingSaysItWaitsForTheCall() {
+        XCTAssertEqual(QueueReason.text(.init(call: true)), L("Waiting for your call to end."))
+        XCTAssertTrue(QueueReason.text(.init(claimedBy: "Ana's iPhone"))!.contains("Ana's iPhone"))
+    }
+
+    func testTheFirstReasonWins() {
+        var hold = QueueReason.Hold(call: true, repairing: true, movingToICloud: true, claimedBy: "Ana's iPhone",
+                                    audioInCloud: true, behindAnother: true)
+        XCTAssertEqual(QueueReason.text(hold), L("Waiting for your call to end."))
+        hold.call = false
+        XCTAssertEqual(QueueReason.text(hold), L("Checking this recording's audio first."))
+        hold.repairing = false
+        XCTAssertEqual(QueueReason.text(hold), L("Waiting for the move to iCloud to finish."))
+        hold.movingToICloud = false
+        XCTAssertEqual(QueueReason.text(hold), L("%@ is transcribing this meeting.", "Ana's iPhone"))
+        hold.claimedBy = nil
+        XCTAssertEqual(QueueReason.text(hold), L("Waiting for the audio to arrive from iCloud."))
+        hold.audioInCloud = false
+        XCTAssertEqual(QueueReason.text(hold), L("Waiting for another meeting to finish."))
+    }
+
+    func testNothingHoldingItGivesNoReason() {
+        XCTAssertNil(QueueReason.text(QueueReason.Hold()))
+    }
+
     func testOnlyAMeetingWithSpeechIsOwedASummary() {
         XCTAssertTrue(SummaryBackfill.shouldMark(summarize: true, appleAvailable: false, words: 10))
         XCTAssertFalse(SummaryBackfill.shouldMark(summarize: true, appleAvailable: true, words: 10))

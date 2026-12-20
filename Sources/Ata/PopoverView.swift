@@ -584,7 +584,7 @@ struct MeetingRow: View {
         if meeting.isPlaceholder { return L("Downloading from iCloud…") }
         switch meeting.status {
         case .failed: return meeting.error ?? L("Failed")
-        case .pending: return L("Queued") + " · \(meeting.subtitle)"
+        case .pending: return L("Queued") + " · " + (store.queueReason(for: meeting) ?? meeting.subtitle)
         case .recording: return L("Recording…")
         case .done where store.summarizingID == meeting.id:
             return TranscribeStage.summary.label + " · \(meeting.subtitle)"

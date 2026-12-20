@@ -30,6 +30,9 @@ struct SettingsTranscriptionPane: View {
                 SettingsNote(L("For calls without headphones: Ata takes what your Mac played out of your microphone before transcribing. The recording itself is not changed."))
                 Toggle("Transcribe during the meeting", isOn: $transcribeLive)
                 SettingsNote(L("When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop."))
+                if !LiveDefault.isOn(physicalMemory: ProcessInfo.processInfo.physicalMemory, isMac: true) {
+                    SettingsNote(L("Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call."))
+                }
                 Toggle("Add an AI summary with the key points", isOn: $summarize)
                 if summarize {
                     Picker("Note template", selection: $summaryTemplate) {
