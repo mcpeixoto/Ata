@@ -846,3 +846,6 @@
 "Transcribe during the meeting" = "Transcribe during the meeting";
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, so only the last minutes are left when you stop.";
+
+/* Capture hardening — system audio permission taken away while recording */
+"Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.";

@@ -117,6 +117,15 @@ final class Recorder: NSObject {
     private var sysRetry = 0
     private var sysRestarting = false
     private var micRestartPending = false
+    /// Only the newest restart of each capture may act. Both retry after a delay,
+    /// and the recording can have been stopped, or the capture restarted for
+    /// another reason, before that delay is over.
+    private var micRetryToken = 0
+    private var sysRetryToken = 0
+    /// Belongs to the current engine, so it goes when the engine does.
+    private var micObserver: NSObjectProtocol?
+    /// Access to system audio was taken away mid-recording. The microphone carries on.
+    private var systemGaveUp = false
 
     /// Status messages for the UI (nil = all good).
     var onWarning: ((String?) -> Void)?
@@ -132,6 +141,7 @@ final class Recorder: NSObject {
         startedAt = Date()
         silentSystemWarned = false
         silentMicWarned = false
+        systemGaveUp = false
         mic = try WavWriter(url: dir.appendingPathComponent("mic.wav"), startHostSeconds: t0)
         sysBox.writer = try WavWriter(url: dir.appendingPathComponent("system.wav"), startHostSeconds: t0)
         running = true
@@ -188,6 +198,9 @@ final class Recorder: NSObject {
         observers.removeAll()
         if let outputWatcher { SystemAudioTap.stopWatching(outputWatcher) }
         outputWatcher = nil
+        // A retry still waiting out its delay belongs to this recording, not the next.
+        micRetryToken += 1; micRestartPending = false; micRetry = 0
+        sysRetryToken += 1; sysRestarting = false; sysRetry = 0
         stopMic()
         // Core Audio's teardown blocks whichever thread calls it, with no
         // limit of its own. On the main actor that froze the menu bar, and a
@@ -227,7 +240,7 @@ final class Recorder: NSObject {
     /// saved. Their side arriving clears it again. (Levels are on the writer's
     /// ≈ −50 dB…0 dB scale, where silence is 0.)
     private func checkForASilentSide() {
-        guard let mic, let sys else { return }
+        guard !systemGaveUp, let mic, let sys else { return }
         if sys.peakLevel >= 0.01 {
             if silentSystemWarned {
                 silentSystemWarned = false
@@ -256,6 +269,17 @@ final class Recorder: NSObject {
     /// A spinner means Ata is retrying. A full disk or a silent side is not that.
     nonisolated static func warningIsRetry(_ text: String) -> Bool {
         text == L("No microphone — retrying…") || text == L("Reconnecting system audio…")
+    }
+
+    nonisolated static var systemLostWarning: String {
+        L("Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.")
+    }
+
+    /// Said again on each pass, like a failed write. Not while the microphone is
+    /// missing too: the sentence promises it is being recorded.
+    private func checkForLostSystemAudio() {
+        guard systemGaveUp, !micRestartPending else { return }
+        onWarning?(Self.systemLostWarning)
     }
 
     private func checkForASilentMicrophone() {
@@ -305,11 +329,10 @@ final class Recorder: NSObject {
         self.engine = engine
         writer.touch()
 
-        let o = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
-                                                       object: engine, queue: .main) { [weak self] _ in
+        micObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                                                             object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.restartMic(reason: "microphone change") }
         }
-        observers.append(o)
     }
 
     /// Created off the MainActor: the block runs on the audio thread.
@@ -321,6 +344,8 @@ final class Recorder: NSObject {
     }
 
     private func stopMic() {
+        if let micObserver { NotificationCenter.default.removeObserver(micObserver) }
+        micObserver = nil
         if let engine {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
@@ -328,13 +353,21 @@ final class Recorder: NSObject {
         engine = nil
     }
 
+    /// Whether a delayed retry still speaks for the capture it was scheduled for.
+    nonisolated static func retryIsCurrent(token: Int, latest: Int, running: Bool) -> Bool {
+        running && token == latest
+    }
+
     private func restartMic(reason: String) {
         guard running else { return }
+        micRetryToken += 1
+        let token = micRetryToken
         NSLog("Ata: restarting the microphone (\(reason))")
         stopMic()
         do {
             try startMic()
             micRetry = 0
+            micRestartPending = false
             onWarning?(nil)
         } catch {
             micRetry += 1
@@ -343,8 +376,10 @@ final class Recorder: NSObject {
             let delay = min(5.0, 0.5 * Double(micRetry))
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 MainActor.assumeIsolated {
-                    self?.micRestartPending = false
-                    self?.restartMic(reason: reason)
+                    guard let self, Self.retryIsCurrent(token: token, latest: self.micRetryToken,
+                                                        running: self.running) else { return }
+                    self.micRestartPending = false
+                    self.restartMic(reason: reason)
                 }
             }
         }
@@ -382,25 +417,47 @@ final class Recorder: NSObject {
         _ = await BoundedWait.run(seconds: Self.teardownLimit) { tap.stop() }
     }
 
+    enum SystemRetry: Equatable { case retry(after: Double), giveUp }
+
+    /// A permission that was taken away doesn't come back to a running process:
+    /// a new grant only applies to one started after it. Anything else is worth
+    /// trying again.
+    nonisolated static func afterSystemFailure(_ error: Error, attempt: Int) -> SystemRetry {
+        if (error as? RecorderError) == .systemAudioDenied { return .giveUp }
+        return .retry(after: min(10.0, Double(attempt)))
+    }
+
+    /// After giving up, only a wake or a new output device gets here, and each is one more try.
     private func restartSystem() {
         guard running, !sysRestarting else { return }
         sysRestarting = true
-        onWarning?(L("Reconnecting system audio…"))
+        sysRetryToken += 1
+        let token = sysRetryToken
+        if !systemGaveUp { onWarning?(L("Reconnecting system audio…")) }
         Task { @MainActor in
             await stopSystem()
-            while running {
+            retrying: while Self.retryIsCurrent(token: token, latest: sysRetryToken, running: running) {
                 do {
                     try await startSystem()
                     sysRetry = 0
+                    systemGaveUp = false
                     onWarning?(nil)
                     break
                 } catch {
                     sysRetry += 1
-                    let delay = min(10.0, Double(sysRetry))
-                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    switch Self.afterSystemFailure(error, attempt: sysRetry) {
+                    case .giveUp:
+                        NSLog("Ata: no access to system audio any more; recording the microphone only")
+                        systemGaveUp = true
+                        checkForLostSystemAudio()
+                        break retrying
+                    case .retry(let delay):
+                        try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    }
                 }
             }
-            sysRestarting = false
+            // A stop already cleared this, and the flag may be the next recording's by now.
+            if token == sysRetryToken { sysRestarting = false }
         }
     }
 
@@ -431,11 +488,12 @@ final class Recorder: NSObject {
                 if !self.micRestartPending, let mic = self.mic, Date().timeIntervalSince(mic.lastBufferAt) > 4 {
                     self.restartMic(reason: "microphone not responding")
                 }
-                if !self.sysRestarting, let sys = self.sys, Date().timeIntervalSince(sys.lastBufferAt) > 6 {
+                if !self.sysRestarting, !self.systemGaveUp, let sys = self.sys, Date().timeIntervalSince(sys.lastBufferAt) > 6 {
                     self.restartSystem()
                 }
                 self.checkForASilentSide()
                 self.checkForASilentMicrophone()
+                self.checkForLostSystemAudio()
                 self.checkForFailedWrites()
             }
         }
