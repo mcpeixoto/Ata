@@ -467,6 +467,8 @@ struct PhoneOnboarding: View {
     }
 
     private func advance() {
+        // Leaving the step with the switch is the answer, whichever way it is set.
+        if step == .you, !Snapshots.rendering { Metrics.choose(shareUsage) }
         guard let next = OnboardingFlow.next(from: step, micGranted: micGranted, productLoaded: proPlan != nil) else {
             finish()
             return
@@ -487,6 +489,7 @@ struct PhoneOnboarding: View {
         trial.abandon()
         if !Snapshots.rendering {
             Pref.d.set(true, forKey: Pref.onboarded)
+            Funnel.countOnce(.onboardingDone)
         }
         dismiss()
     }

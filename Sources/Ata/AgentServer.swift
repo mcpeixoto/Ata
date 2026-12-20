@@ -50,7 +50,8 @@ enum AgentFolderAccess {
 /// `Ata --mcp`: the meetings on this Mac, for an agent, over MCP on stdin.
 ///
 /// The agent starts this process and talks JSON-RPC on stdin/stdout. Nothing
-/// listens on a port, and this mode never writes, moves, downloads or deletes:
+/// listens on a port, and this mode never writes, moves, downloads or deletes a
+/// meeting. All it writes is how often it was asked (`AgentUsage`).
 /// `Library.loadAll()` is not used, because it creates the meetings folder and
 /// asks iCloud to fetch a `meeting.json` that isn't here yet.
 enum AgentServer {
@@ -63,9 +64,11 @@ enum AgentServer {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             // A blank line is the client's trailing newline, not a message.
             guard !trimmed.isEmpty else { continue }
-            guard var response = AgentMCP.respond(to: Data(trimmed.utf8)) else { continue }
+            let request = Data(trimmed.utf8)
+            guard var response = AgentMCP.respond(to: request) else { continue }
             response.append(0x0A)
             FileHandle.standardOutput.write(response)
+            AgentUsage.observe(request: request, response: response)
         }
         exit(0)
     }

@@ -97,6 +97,7 @@ final class PhoneStore: ObservableObject {
         // Read here, on the main thread, before an import off it needs this device's name.
         _ = Device.current
         Pref.registerDefaults()
+        Metrics.settleEarlierChoice()
         mode = Pref.d.string(forKey: Pref.recordingMode).flatMap(RecordingMode.init(rawValue:)) ?? .inPerson
         try? CloudLibrary.createFolder(Paths.meetingsDir)
         // Meetings play through the speaker even with the silent switch on.
@@ -155,6 +156,8 @@ final class PhoneStore: ObservableObject {
         reload()
         drainShareInbox()
         pump()
+        // The app can stay in memory for days, so launching is not enough.
+        Metrics.sendIfDue()
         AttributionCapture.startIfNeeded()
     }
 
