@@ -116,6 +116,7 @@ Lengths count UTF-16 code units (`utf16.count` in Swift). Times are ISO 8601 in 
 | 409 | `deleted` | it was deleted at `updated_at`, which is not older than this version |
 | 413 | `payload_too_large` | the body, or its searchable copy, is too big |
 | 413 | `quota_exceeded` | the account is full |
+| 503 | `apple_unavailable` | Sign in with Apple is not set up on this server; use the emailed code |
 | 429 | `rate_limited` | 5 sign-in calls a minute per IP address, 120 calls a minute per account, or too many codes asked for |
 | 429 | `too_many_attempts` | five wrong codes; ask for a new one |
 | 500 | `internal_error` | ours; try again |
@@ -149,6 +150,13 @@ A meeting: 1,500,000 bytes of JSON, 300 characters of title, 100 participants of
 of summary, 200,000 of notes, 500 moments, and 20,000 transcript lines of 20,000 each, up to
 1,000,000 bytes together. An account: 5,000 meetings, 150 MB counting the searchable copy, and
 1,000 people. They are all in `src/schema/cloud-meeting.ts`.
+
+## Sign in with Apple
+
+Off while `APPLE_SERVICES_ID` is empty in `wrangler.toml`: the sign-in page offers only the
+emailed code and `POST /v1/auth/apple` answers `apple_unavailable`. To turn it on, fill in the
+Apple ids there. Without the `APPLE_PRIVATE_KEY` secret sign-in still works, but deleting an
+account can't revoke Ata's access at Apple.
 
 ## Development
 

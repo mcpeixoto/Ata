@@ -3,7 +3,7 @@
 
 import { AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
 import { saveAppleRefreshToken, userBody, userExists, userForApple, userForEmail } from "../accounts";
-import { refreshToken, verifyIdentityToken } from "../auth/apple";
+import { appleAvailable, refreshToken, verifyIdentityToken } from "../auth/apple";
 import { checkEmailCode, normaliseEmail, startEmailCode } from "../auth/email-code";
 import { newSecret, sha256Hex } from "../auth/tokens";
 import type { Deps, Env } from "../env";
@@ -136,7 +136,7 @@ async function appleReturn(request: Request, env: Env, deps: Deps, ctx: Executio
   const f = await readForm(request);
   const flow = await flowOf(request, env, deps.now(), f.get("state"));
   const token = f.get("id_token");
-  if (f.get("error") || !token) return html(signInPage(stringsFor(request), flow.state, "apple"), 400);
+  if (f.get("error") || !token) return html(signInPage(stringsFor(request), flow.state, true, "apple"), 400);
   const who = await verifyIdentityToken(env, deps, token, { audience: [env.APPLE_SERVICES_ID], nonce: flow.nonce }).catch((e) => {
     throw e instanceof HttpError ? new PageStop("apple") : e;
   });
@@ -162,14 +162,14 @@ async function emailStart(request: Request, env: Env, deps: Deps, ctx: Execution
   const f = await form(request, env);
   const flow = await flowOf(request, env, deps.now(), f.get("flow"));
   const typed = f.get("email");
-  if (typed === null) return html(signInPage(t, flow.state)); // "Use another email"
+  if (typed === null) return html(signInPage(t, flow.state, appleAvailable(env))); // "Use another email"
   const email = normaliseEmail(typed);
-  if (!email) return html(signInPage(t, flow.state, "email"), 400);
+  if (!email) return html(signInPage(t, flow.state, appleAvailable(env), "email"), 400);
   try {
     await startEmailCode(env, deps, ctx, email);
   } catch (e) {
     const { error, status } = pageError(e);
-    return html(signInPage(t, flow.state, error), status);
+    return html(signInPage(t, flow.state, appleAvailable(env), error), status);
   }
   return html(codePage(t, flow.state, email));
 }
@@ -179,7 +179,7 @@ async function emailVerify(request: Request, env: Env, deps: Deps): Promise<Resp
   const f = await form(request, env);
   const flow = await flowOf(request, env, deps.now(), f.get("flow"));
   const email = normaliseEmail(f.get("email"));
-  if (!email) return html(signInPage(t, flow.state, "email"), 400);
+  if (!email) return html(signInPage(t, flow.state, appleAvailable(env), "email"), 400);
   try {
     const code = f.get("code")?.trim() ?? "";
     if (!/^\d{6}$/.test(code)) throw new HttpError("invalid_code", 401);
@@ -211,7 +211,7 @@ async function authorize(request: Request, url: URL, env: Env, deps: Deps): Prom
   if (!userId) {
     const headers = new Headers();
     const flow = await beginFlow(env, deps.now(), returnTo, headers);
-    return html(signInPage(t, flow), 200, headers);
+    return html(signInPage(t, flow, appleAvailable(env)), 200, headers);
   }
   const details = await oauth.describeConsent(asked);
   const { handle, headers } = await oauth.beginConsent(asked);
@@ -249,6 +249,7 @@ async function decide(request: Request, env: Env, deps: Deps): Promise<Response>
 
 export async function web(request: Request, url: URL, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   try {
+    if (url.pathname.startsWith("/auth/apple/") && !appleAvailable(env)) throw new PageStop("apple_unavailable", 503);
     switch (`${request.method} ${url.pathname}`) {
       case "GET /authorize": return await authorize(request, url, env, deps);
       case "POST /authorize": return await decide(request, env, deps);

@@ -39,6 +39,7 @@ const EN = {
     rate_limited: "Too many tries. Wait a few minutes and try again.",
     email: "That doesn't look like an email address.",
     apple: "Apple didn't confirm the sign-in. Try again.",
+    apple_unavailable: "Signing in with Apple isn't available. Go back and use your email.",
     app: "This AI app's request isn't valid, so nothing was shared.",
   },
 };
@@ -79,6 +80,7 @@ const PT: typeof EN = {
     rate_limited: "Demasiadas tentativas. Espera uns minutos e tenta outra vez.",
     email: "Isso não parece um endereço de email.",
     apple: "A Apple não confirmou a entrada. Tenta outra vez.",
+    apple_unavailable: "Entrar com a Apple não está disponível. Volta atrás e usa o teu email.",
     app: "O pedido desta app de IA não é válido, por isso nada foi partilhado.",
   },
 };
@@ -106,13 +108,13 @@ const page = (t: Strings, title: string, body: string) => `<!doctype html>
 const problem = (t: Strings, error?: PageError) => (error ? `<p class="warn" role="alert">${t.errors[error]}</p>` : "");
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
 
-export const signInPage = (t: Strings, flow: string, error?: PageError) => page(t, t.signInTitle, `
+export const signInPage = (t: Strings, flow: string, withApple: boolean, error?: PageError) => page(t, t.signInTitle, `
 <p>${t.signInIntro}</p>${problem(t, error)}
-<a class="button" href="/auth/apple/start?flow=${encodeURIComponent(flow)}">${t.apple}</a>
-<p class="muted">${t.or}</p>
+${withApple ? `<a class="button" href="/auth/apple/start?flow=${encodeURIComponent(flow)}">${t.apple}</a>
+<p class="muted">${t.or}</p>` : ""}
 <form method="post" action="/auth/email/start">${hidden("flow", flow)}
 <label>${t.email}<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
-<button class="plain">${t.sendCode}</button></form>`);
+<button${withApple ? ' class="plain"' : ""}>${t.sendCode}</button></form>`);
 
 export const codePage = (t: Strings, flow: string, email: string, error?: PageError) => page(t, t.codeTitle, `
 <p>${t.codeIntro(esc(email))}</p>${problem(t, error)}
