@@ -132,6 +132,28 @@ enum QueueReason {
         if let error { return L("Whisper Large did not download: %@", error) }
         return L("Waiting for Whisper Large to download.")
     }
+
+    /// What else can keep one meeting waiting once Whisper Large is there, the
+    /// most telling first.
+    struct Hold: Equatable {
+        var call = false
+        var repairing = false
+        var movingToICloud = false
+        /// The other device's name, while it is the one transcribing.
+        var claimedBy: String?
+        var audioInCloud = false
+        var behindAnother = false
+    }
+
+    static func text(_ hold: Hold) -> String? {
+        if hold.call { return L("Waiting for your call to end.") }
+        if hold.repairing { return L("Checking this recording's audio first.") }
+        if hold.movingToICloud { return L("Waiting for the move to iCloud to finish.") }
+        if let device = hold.claimedBy { return L("%@ is transcribing this meeting.", device) }
+        if hold.audioInCloud { return L("Waiting for the audio to arrive from iCloud.") }
+        if hold.behindAnother { return L("Waiting for another meeting to finish.") }
+        return nil
+    }
 }
 
 /// Meetings transcribed while Apple Intelligence was off get their summary once it is on.

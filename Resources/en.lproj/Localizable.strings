@@ -640,7 +640,6 @@
 "The microphone went quiet. Ata is starting it again." = "The microphone went quiet. Ata is starting it again.";
 "Show transcript in Files" = "Show transcript in Files";
 /* Connect your agent */
-"Connect your agent" = "Connect your agent";
 "Let AI agents on this Mac read your meetings" = "Let AI agents on this Mac read your meetings";
 "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move Ata to the Applications folder first. This path stops working if the app moves.";
@@ -785,7 +784,6 @@
 /* Track 8 */
 "General" = "General";
 "Storage" = "Storage";
-"Agent" = "Agent";
 /* Track 7 */
 "%@ detected · tap to record" = "%@ detected · tap to record";
 "Next: %@ now" = "Next: %@ now";
@@ -846,3 +844,47 @@
 "Transcribe during the meeting" = "Transcribe during the meeting";
 "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, at low priority so the call isn't slowed, and only the last minutes are left when you stop.";
 "When it can, Ata transcribes while you record, so only the last minutes are left when you stop." = "When it can, Ata transcribes while you record, so only the last minutes are left when you stop.";
+
+/* Damaged downloads */
+"The download arrived damaged. Try again." = "The download arrived damaged. Try again.";
+/* Capture hardening — system audio permission taken away while recording */
+"Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata." = "Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.";
+/* WP-0.3 — apps that are never a meeting */
+"Never for this app" = "Never for this app";
+"Ata never offers to record these apps:" = "Ata never offers to record these apps:";
+"Remove %@" = "Remove %@";
+
+/* WP-0.5, WP-0.7 — live transcription default, why a meeting is queued */
+"Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call." = "Off by default on this Mac: with less than 16 GB of memory, Whisper Large would compete with your call.";
+"Waiting for your call to end." = "Waiting for your call to end.";
+"Checking this recording's audio first." = "Checking this recording's audio first.";
+"Waiting for the move to iCloud to finish." = "Waiting for the move to iCloud to finish.";
+"%@ is transcribing this meeting." = "%@ is transcribing this meeting.";
+"Waiting for the audio to arrive from iCloud." = "Waiting for the audio to arrive from iCloud.";
+"Waiting for another meeting to finish." = "Waiting for another meeting to finish.";
+/* iPhone: a transcription waiting for Ata to be opened */
+"Open Ata to transcribe this meeting." = "Open Ata to transcribe this meeting.";
+
+/* Connecting AI apps on this Mac */
+"Ata could not read %@. The file is not valid JSON, so nothing was changed." = "Ata could not read %@. The file is not valid JSON, so nothing was changed.";
+"Ata could not find the claude command. Install Claude Code, then try again." = "Ata could not find the claude command. Install Claude Code, then try again.";
+"%@ did not accept the connection: %@" = "%@ did not accept the connection: %@";
+"Not installed" = "Not installed";
+
+/* Settings: Connect AI */
+"Connect AI" = "Connect AI";
+"Your AI apps" = "Your AI apps";
+"Connect" = "Connect";
+"Disconnect" = "Disconnect";
+"Repair" = "Repair";
+"Connected" = "Connected";
+"Points to an old copy of Ata" = "Points to an old copy of Ata";
+"Quit %@ and open it again to finish." = "Quit %@ and open it again to finish.";
+"Test the connection" = "Test the connection";
+"Testing…" = "Testing…";
+"It works. Meetings visible: %d" = "It works. Meetings visible: %d";
+"It works. Meetings visible: 100 or more" = "It works. Meetings visible: 100 or more";
+"It works. No meetings recorded yet." = "It works. No meetings recorded yet.";
+"The test failed: %@" = "The test failed: %@";
+"Ata did not answer." = "Ata did not answer.";
+"Set up another app by hand" = "Set up another app by hand";

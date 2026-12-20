@@ -67,3 +67,76 @@ final class FinisherTests: XCTestCase {
         XCTAssertEqual(finisher.pending, 0)
     }
 }
+
+/// Quitting in the middle of a recording files it by the rules Stop uses: the
+/// minutes count, and a recording with no audio is a failure, not a queue entry.
+final class RecordingEndTests: XCTestCase {
+    private final class FakeQuotaStore: QuotaStore {
+        var values: [String: String] = [:]
+        var sets = 0
+        func get(_ account: String) -> String? { values[account] }
+        func set(_ value: String, for account: String) {
+            sets += 1
+            values[account] = value
+        }
+    }
+
+    private var fake: FakeQuotaStore!
+
+    override class func setUp() {
+        super.setUp()
+        FilesTests.setUp()
+    }
+
+    override func setUp() {
+        super.setUp()
+        fake = FakeQuotaStore()
+        QuotaLedger.store = fake
+        QuotaLedger.resetCache()
+    }
+
+    override func tearDown() {
+        QuotaLedger.store = KeychainQuotaStore()
+        QuotaLedger.resetCache()
+        fake = nil
+        super.tearDown()
+    }
+
+    private func recording(audio: Bool) throws -> Meeting {
+        let m = try Meeting.new(app: "Zoom")
+        if audio {
+            let url = m.dir.appendingPathComponent("mic.wav")
+            try (WavWriter.header(dataBytes: 32_000) + Data(count: 32_000)).write(to: url)
+        }
+        return m
+    }
+
+    func testQuittingMidRecordingCountsTheMinutes() throws {
+        let end = Date()
+        let m = RecordingEnd.closed(try recording(audio: true), duration: 600, endedAt: end)
+        XCTAssertEqual(m.status, .pending)
+        XCTAssertNil(m.error)
+        XCTAssertEqual(m.endedAt, end)
+        XCTAssertEqual(m.duration, 600)
+        RecordingEnd.count(m)
+        XCTAssertEqual(QuotaLedger.entries()[m.id]?.seconds ?? -1, 600, accuracy: 0.001)
+    }
+
+    func testAnEmptyRecordingIsFailedAndCostsNothing() throws {
+        let m = RecordingEnd.closed(try recording(audio: false), duration: 0, endedAt: Date())
+        XCTAssertEqual(m.status, .failed)
+        XCTAssertEqual(m.error, L("Empty recording"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: m.dir.path), "a failure never deletes the folder")
+        RecordingEnd.count(m)
+        XCTAssertTrue(QuotaLedger.entries().isEmpty)
+    }
+
+    func testCountingTwiceRecordsOnce() throws {
+        var m = RecordingEnd.closed(try recording(audio: true), duration: 600, endedAt: Date())
+        RecordingEnd.count(m)
+        m.duration = 900
+        RecordingEnd.count(m)
+        XCTAssertEqual(fake.sets, 1)
+        XCTAssertEqual(QuotaLedger.entries()[m.id]?.seconds ?? -1, 600, accuracy: 0.001)
+    }
+}

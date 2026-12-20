@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 #if os(macOS)
 import AppKit
@@ -284,9 +285,9 @@ final class SetupModel: ObservableObject {
         downloadProgress = 0
         // VAD first (1 MB), then the main model (1.1 GB). Each is tried on its
         // own: a failed VAD must not stop the model, and comes back next time.
-        fetch(Paths.vadModelURL, to: Paths.vadModel, skipIf: Paths.hasVADModel, weight: 0) { [weak self] vadOK in
+        fetch(Paths.vadModelURL, to: Paths.vadModel, sha256: nil, skipIf: Paths.hasVADModel, weight: 0) { [weak self] vadOK in
             guard let self else { return }
-            self.fetch(model.url, to: model.path, skipIf: model.isInstalled, weight: 1) { modelOK in
+            self.fetch(model.url, to: model.path, sha256: model.sha256, skipIf: model.isInstalled, weight: 1) { modelOK in
                 self.downloadProgress = nil
                 if vadOK && modelOK { self.downloadError = nil }
                 if !modelOK { Funnel.count(.modelDownloadFailed) }
@@ -303,10 +304,10 @@ final class SetupModel: ObservableObject {
         downloader?.keepForLater()
     }
 
-    private func fetch(_ url: URL, to dest: URL, skipIf: Bool, weight: Double,
+    private func fetch(_ url: URL, to dest: URL, sha256: String?, skipIf: Bool, weight: Double,
                        done: @escaping @MainActor (Bool) -> Void) {
         if skipIf { done(true); return }
-        let d = Downloader(dest: dest) { [weak self] p in
+        let d = Downloader(dest: dest, expectedSHA256: sha256) { [weak self] p in
             Task { @MainActor in if weight > 0 { self?.downloadProgress = p } }
         } completion: { [weak self] error in
             Task { @MainActor in
@@ -330,9 +331,28 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     private var moveError: Error?
     private var session: URLSession?
     private var task: URLSessionDownloadTask?
+    private let fallback: URLRequest?
+    private let expectedSHA256: String?
+    private let retryDelays: [TimeInterval]
+    private let configuration: URLSessionConfiguration
+    private var routes: [URLRequest] = []
+    private var retriesUsed = 0
+    private var failedStatus: Int?
 
-    init(dest: URL, progress: @escaping @Sendable (Double) -> Void, completion: @escaping @Sendable (Error?) -> Void) {
+    /// Measured on 2026-11-08: GitHub's release links answered 504 for most of an hour
+    /// while the API route to the same file kept working, so with a `fallback` the tries
+    /// alternate between the two.
+    static let defaultRetryDelays: [TimeInterval] = [2, 5, 10, 20, 30]
+
+    init(dest: URL, fallback: URLRequest? = nil, expectedSHA256: String? = nil,
+         retryDelays: [TimeInterval] = Downloader.defaultRetryDelays,
+         configuration: URLSessionConfiguration = .default,
+         progress: @escaping @Sendable (Double) -> Void, completion: @escaping @Sendable (Error?) -> Void) {
         self.dest = dest
+        self.fallback = fallback
+        self.expectedSHA256 = expectedSHA256
+        self.retryDelays = retryDelays
+        self.configuration = configuration
         self.onProgress = progress
         self.completion = completion
     }
@@ -342,9 +362,34 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     /// 206 is what a resumed download ends with: the server sent the rest.
     static func isComplete(status: Int) -> Bool { status == 200 || status == 206 }
 
+    /// A 5xx says the server had a bad moment. A 4xx will answer the same next time.
+    static func isWorthRetrying(status: Int) -> Bool { (500..<600).contains(status) }
+
+    /// Read in pieces: the model is over 1 GB.
+    static func sha256(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        do {
+            while true {
+                // The pool frees each piece; without it they pile up until the loop ends.
+                let done = try autoreleasepool {
+                    guard let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty else { return true }
+                    hasher.update(data: chunk)
+                    return false
+                }
+                if done { break }
+            }
+        } catch {
+            return nil
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
     func start(_ url: URL) {
-        let s = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+        let s = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
         session = s
+        routes = [URLRequest(url: url)] + (fallback.map { [$0] } ?? [])
         let saved = try? Data(contentsOf: resumeFile)
         // Used once: if it no longer works, the next try starts clean.
         try? FileManager.default.removeItem(at: resumeFile)
@@ -374,8 +419,14 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         if let http = downloadTask.response as? HTTPURLResponse, !Self.isComplete(status: http.statusCode) {
+            failedStatus = http.statusCode
             moveError = NSError(domain: "Ata", code: http.statusCode,
                                 userInfo: [NSLocalizedDescriptionKey: L("The server replied %d.", http.statusCode)])
+            return
+        }
+        if let expectedSHA256, Self.sha256(of: location) != expectedSHA256 {
+            moveError = NSError(domain: "Ata", code: CocoaError.fileReadCorruptFile.rawValue,
+                                userInfo: [NSLocalizedDescriptionKey: L("The download arrived damaged. Try again.")])
             return
         }
         do {
@@ -389,6 +440,19 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         if let data = (error as NSError?)?.userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
             try? data.write(to: resumeFile, options: .atomic)
+        }
+        if error == nil, let status = failedStatus, Self.isWorthRetrying(status: status), retriesUsed < retryDelays.count {
+            let delay = retryDelays[retriesUsed]
+            retriesUsed += 1
+            failedStatus = nil
+            moveError = nil
+            let next = routes[retriesUsed % routes.count]
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [self] in
+                let t = session.downloadTask(with: next)
+                self.task = t
+                t.resume()
+            }
+            return
         }
         completion(error ?? moveError)
         session.finishTasksAndInvalidate()
