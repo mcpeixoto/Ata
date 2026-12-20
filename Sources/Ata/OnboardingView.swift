@@ -30,6 +30,7 @@ struct OnboardingView: View {
 
     static let size = NSSize(width: 840, height: 560)
     private static let sideWidth: CGFloat = 320
+    static let panelWidth: CGFloat = size.width - sideWidth
 
     private let poll = Timer.publish(every: 1.5, on: .main, in: .common)
     @State private var pollConnection: AnyCancellable?

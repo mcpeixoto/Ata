@@ -59,7 +59,7 @@ enum Snapshots {
                 }
                 let setup = render(ConnectAIView(fixture: .signIn, style: .onboarding, localOption: {})
                                     .padding(Theme.Space.xl),
-                                   width: OnboardingView.width, appearance: appearance)
+                                   width: OnboardingView.panelWidth, appearance: appearance)
                 write(setup, to: out, name: "connect-ai-setup-\(appearance.name)")
             }
             exit(0)
