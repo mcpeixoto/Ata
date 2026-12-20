@@ -2,6 +2,9 @@ import AVFoundation
 import Combine
 import Foundation
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 /// Where playback is in the transcript: the line being heard and its word.
 struct PlaybackCursor: Equatable {
@@ -683,6 +686,62 @@ final class MeetingModel: ObservableObject {
         say(L("Follow-up draft copied — paste it into your email."))
     }
 
+    /// There is something to hand to an AI app: a transcript still in iCloud is not it yet.
+    var hasDigest: Bool { !lines.isEmpty || markdown != nil || summary != nil }
+
+    /// This meeting as plain text, as the agent reads it.
+    func digest() -> MeetingDigest? {
+        guard let meeting else { return nil }
+        var digest = MeetingDigest(
+            title: meeting.title, stamp: MeetingDigest.stamp(meeting.startedAt),
+            durationMinutes: meeting.duration.map(MeetingDigest.minutes),
+            participants: participants, summary: summary ?? "",
+            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines))
+        if !lines.isEmpty {
+            digest.transcriptHeading = true
+            digest.rows = lines.map {
+                let time = Transcriber.timestamp($0.start)
+                return .init(time: time, line: "[\(time)] \($0.name): \($0.text)")
+            }
+        } else if let markdown {
+            // Only transcript.md, as early versions wrote: it goes as it is, with
+            // its own people and summary.
+            digest.participants = []
+            digest.transcriptHeading = true
+            digest.rows = [.init(time: "", line: markdown)]
+        }
+        return digest
+    }
+
+    /// Nothing is sent: ChatGPT gets it when you paste it there.
+    func copyForChatGPT() {
+        guard let digest = digest() else { return }
+        copy(MeetingPrompt.pasted(digest))
+        say(L("Copied. Paste it into ChatGPT."))
+    }
+
+    #if os(macOS)
+    /// Opens a new chat in the Claude app with the question typed in, for you to send.
+    /// `connected`: Claude can read this Mac's meetings through `Ata --mcp`.
+    func askClaude(connected: Bool) {
+        guard let digest = digest() else { return }
+        let prompt = MeetingPrompt.claude(digest: digest, meetingID: id, connected: connected)
+        guard NSWorkspace.shared.urlForApplication(toOpen: prompt.url) != nil else {
+            // No Claude app. The meeting never goes into a web address, which the
+            // browser would keep in its history.
+            copy(MeetingPrompt.pasted(digest))
+            NSWorkspace.shared.open(URL(string: "https://claude.ai/new")!)
+            say(L("Copied. Paste it into Claude."), for: 6)
+            return
+        }
+        if let whole = prompt.clipboard {
+            copy(whole)
+            say(L("The full meeting is on the clipboard. Paste it into Claude if you need the whole transcript."), for: 6)
+        }
+        NSWorkspace.shared.open(prompt.url)
+    }
+    #endif
+
     private func copy(_ text: String) {
         Platform.actions.copy(text)
     }
@@ -714,6 +773,50 @@ final class MeetingModel: ObservableObject {
                 if saved { say(L("MP3 saved.")) }
             } catch {
                 message = L("Could not save the MP3: %@", error.localizedDescription)
+            }
+            choosingDestination = false
+            exporting = false
+        }
+    }
+
+    /// The transcript as a plain text file, as it reads on screen.
+    func exportText() {
+        guard let meeting else { return }
+        let text = TranscriptExport.txt(title: meeting.title, cues: lines.map {
+            .init(startMs: $0.start, endMs: $0.end, speaker: $0.name, text: $0.text)
+        })
+        saveText(text, as: ".txt", type: .plainText, saved: L("Text file saved."))
+    }
+
+    /// Subtitles for the recording. Made from the segments, not the blocks on
+    /// screen: a block joins everything one person says and can last minutes.
+    func exportSubtitles() {
+        guard let meeting else { return }
+        guard let stored = StoredTranscript.load(from: meeting.storedTranscriptURL) else {
+            message = L("Could not save the file: %@", CocoaError(.fileReadNoSuchFile).localizedDescription)
+            return
+        }
+        let names = Speakers.names(for: meeting, myName: Pref.myNameOrDefault)
+        let cues = stored.excluding(Speakers.leftOut(for: meeting)).segments
+            .sorted { $0.start < $1.start }
+            .map { TranscriptExport.Cue(startMs: $0.start, endMs: $0.end, speaker: names($0.speaker), text: $0.text) }
+        saveText(TranscriptExport.srt(cues), as: ".srt", type: TranscriptExport.srtType, saved: L("Subtitles saved."))
+    }
+
+    private func saveText(_ text: String, as suffix: String, type: UTType, saved notice: String) {
+        guard let meeting, !exporting, !choosingDestination else { return }
+        choosingDestination = true
+        let name = MeetingSharing.name(for: meeting) + suffix
+        Task {
+            do {
+                let saved = try await Platform.actions.saveFile(named: name, type: type) { [weak self] url in
+                    self?.exporting = true
+                    self?.message = nil
+                    try Data(text.utf8).write(to: url, options: .atomic)
+                }
+                if saved { say(notice) }
+            } catch {
+                message = L("Could not save the file: %@", error.localizedDescription)
             }
             choosingDestination = false
             exporting = false
