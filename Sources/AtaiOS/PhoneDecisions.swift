@@ -299,3 +299,19 @@ struct Coalesced {
         return again
     }
 }
+
+/// What a transcription may do while Ata is out of sight.
+enum BackgroundRun {
+    static let maxRequeues = 2
+
+    /// Out of sight with no continued-processing task, iOS suspends the run part-way.
+    static func mayStart(appActive: Bool, hasContinuedWork: Bool) -> Bool {
+        appActive || hasContinuedWork
+    }
+
+    /// A run that fails after Ata was in the background most likely failed because
+    /// iOS suspended it, so it is tried again. After `maxRequeues`, it is the file.
+    static func requeues(sawBackground: Bool, requeuesSoFar: Int) -> Bool {
+        sawBackground && requeuesSoFar < maxRequeues
+    }
+}
