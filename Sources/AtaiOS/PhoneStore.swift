@@ -98,6 +98,7 @@ final class PhoneStore: ObservableObject {
         _ = Device.current
         Pref.registerDefaults()
         Metrics.settleEarlierChoice()
+        OnboardingMigration.migrate(steps: OnboardingMigration.iphone)
         mode = Pref.d.string(forKey: Pref.recordingMode).flatMap(RecordingMode.init(rawValue:)) ?? .inPerson
         try? CloudLibrary.createFolder(Paths.meetingsDir)
         // Meetings play through the speaker even with the silent switch on.

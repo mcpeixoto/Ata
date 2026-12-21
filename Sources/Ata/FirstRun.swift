@@ -19,14 +19,17 @@ struct TrialResult: Equatable {
     }
 }
 
-/// Setup was renumbered when it went from six steps to four on the Mac. What an
-/// older build stored is translated once, so someone half way through carries on
-/// from the same place.
+/// Setup was renumbered when it went from six steps to four on the Mac, and when
+/// the iPhone's swapped `you` for connecting an AI. What an older build stored is
+/// translated once, so someone half way through carries on from the same place.
 enum OnboardingMigration {
     /// What `Pref.onboardingFlow` holds once the new numbers are in use.
     static let flow = 2
     /// welcome, permissions, summaries, you, test, done → the Mac's four steps.
     static let mac = [0, 1, 2, 2, 2, 3]
+    /// welcome, useCase, permissions, you, tryIt, pro → the iPhone's six steps,
+    /// where `you` is gone and connecting an AI comes before Pro.
+    static let iphone = [0, 1, 2, 3, 3, 5]
 
     /// Run after `Metrics.settleEarlierChoice`, which still reads the old numbers.
     static func migrate(_ defaults: UserDefaults = Pref.d, steps: [Int]) {

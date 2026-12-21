@@ -27,8 +27,8 @@ extension Snapshots {
         case onboarding
         case onboardingUseCase = "onboarding-usecase"
         case onboardingPermissions = "onboarding-permissions"
-        case onboardingYou = "onboarding-you"
         case onboardingTry = "onboarding-try"
+        case onboardingConnect = "onboarding-connect"
         case onboardingPro = "onboarding-pro"
         case paywall
         case paywallLimit = "paywall-limit"
@@ -126,10 +126,10 @@ extension Snapshots {
             navigation.showOnboarding(at: .useCase)
         case .onboardingPermissions:
             navigation.showOnboarding(at: .permissions)
-        case .onboardingYou:
-            navigation.showOnboarding(at: .you)
         case .onboardingTry:
             navigation.showOnboarding(at: .tryIt)
+        case .onboardingConnect:
+            navigation.showOnboarding(at: .connect)
         case .onboardingPro:
             navigation.showOnboarding(at: .pro)
         default:
@@ -151,7 +151,7 @@ extension Snapshots {
         navigation.showingPaywall = screen == .paywall || screen == .paywallLimit || screen == .paywallMonthly
         switch screen {
         case .recordIdle, .recordRecording, .recordFirstRun, .recordTranscribing, .onboarding, .onboardingUseCase,
-                .onboardingPermissions, .onboardingYou, .onboardingTry, .onboardingPro,
+                .onboardingPermissions, .onboardingTry, .onboardingConnect, .onboardingPro,
                 .paywall, .paywallLimit, .paywallMonthly:
             navigation.tab = .record
         case .meetings, .meetingsEmptyXXL:

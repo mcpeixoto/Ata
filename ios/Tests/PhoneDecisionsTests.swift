@@ -167,31 +167,62 @@ final class PhoneDecisionsTests: XCTestCase {
         XCTAssertFalse(MeetingsPlaceholder.shown(meetings: 2, importing: 0, waitingForEngine: false))
     }
 
-    func testOnboardingWalksSixStepsWhenTheMicrophoneIsGranted() {
-        XCTAssertEqual(OnboardingFlow.Step.allCases.map(\.rawValue), [0, 1, 2, 3, 4, 5])
+    private func walk(micGranted: Bool, accountAvailable: Bool) -> [OnboardingFlow.Step] {
         var step: OnboardingFlow.Step? = .welcome
         var seen: [OnboardingFlow.Step] = []
-        while let current = step {
+        while let current = step, seen.count < 10 {
             seen.append(current)
-            step = OnboardingFlow.next(from: current, micGranted: true, productLoaded: true)
+            step = OnboardingFlow.next(from: current, micGranted: micGranted, accountAvailable: accountAvailable)
         }
-        XCTAssertEqual(seen, [.welcome, .useCase, .permissions, .you, .tryIt, .pro])
+        return seen
+    }
+
+    private func walkBack(from last: OnboardingFlow.Step, micGranted: Bool, accountAvailable: Bool) -> [OnboardingFlow.Step] {
+        var step: OnboardingFlow.Step? = last
+        var seen: [OnboardingFlow.Step] = []
+        while let current = step, seen.count < 10 {
+            seen.append(current)
+            step = OnboardingFlow.previous(from: current, micGranted: micGranted, accountAvailable: accountAvailable)
+        }
+        return seen
+    }
+
+    func testOnboardingWalksSixStepsWhenTheMicrophoneIsGranted() {
+        XCTAssertEqual(OnboardingFlow.Step.allCases.map(\.rawValue), [0, 1, 2, 3, 4, 5])
+        XCTAssertEqual(OnboardingFlow.Step.allCases, [.welcome, .useCase, .permissions, .tryIt, .connect, .pro])
+        XCTAssertEqual(walk(micGranted: true, accountAvailable: true),
+                       [.welcome, .useCase, .permissions, .tryIt, .connect, .pro])
+        XCTAssertEqual(walkBack(from: .pro, micGranted: true, accountAvailable: true),
+                       [.pro, .connect, .tryIt, .permissions, .useCase, .welcome])
     }
 
     func testTheTryItStepIsSkippedUntilTheMicrophoneIsGranted() {
-        XCTAssertEqual(OnboardingFlow.next(from: .you, micGranted: false, productLoaded: true), .pro)
-        XCTAssertEqual(OnboardingFlow.next(from: .you, micGranted: false, productLoaded: false), .pro)
-        XCTAssertEqual(OnboardingFlow.next(from: .you, micGranted: true, productLoaded: false), .tryIt)
-        XCTAssertEqual(OnboardingFlow.previous(from: .pro, micGranted: false), .you)
-        XCTAssertEqual(OnboardingFlow.previous(from: .pro, micGranted: true), .tryIt)
+        XCTAssertEqual(OnboardingFlow.next(from: .permissions, micGranted: true, accountAvailable: true), .tryIt)
+        XCTAssertEqual(OnboardingFlow.next(from: .permissions, micGranted: false, accountAvailable: false), .pro)
+        XCTAssertEqual(OnboardingFlow.previous(from: .pro, micGranted: false, accountAvailable: false), .permissions)
+        XCTAssertEqual(OnboardingFlow.previous(from: .pro, micGranted: true, accountAvailable: false), .tryIt)
     }
 
-    func testAMissingProductDoesNotSkipTheLastStep() {
-        XCTAssertEqual(OnboardingFlow.next(from: .tryIt, micGranted: true, productLoaded: false), .pro)
-        XCTAssertEqual(OnboardingFlow.next(from: .tryIt, micGranted: true, productLoaded: true), .pro)
-        XCTAssertNil(OnboardingFlow.next(from: .pro, micGranted: true, productLoaded: false))
-        XCTAssertNil(OnboardingFlow.next(from: .pro, micGranted: false, productLoaded: true))
-        XCTAssertNil(OnboardingFlow.previous(from: .welcome, micGranted: true))
+    func testWithoutTheMicrophoneTryItIsSkippedButConnectIsNot() {
+        XCTAssertEqual(walk(micGranted: false, accountAvailable: true),
+                       [.welcome, .useCase, .permissions, .connect, .pro])
+        XCTAssertEqual(walkBack(from: .pro, micGranted: false, accountAvailable: true),
+                       [.pro, .connect, .permissions, .useCase, .welcome])
+    }
+
+    func testWithoutAnAccountConnectIsSkipped() {
+        XCTAssertEqual(walk(micGranted: true, accountAvailable: false),
+                       [.welcome, .useCase, .permissions, .tryIt, .pro])
+        XCTAssertEqual(walk(micGranted: false, accountAvailable: false),
+                       [.welcome, .useCase, .permissions, .pro])
+        XCTAssertEqual(walkBack(from: .pro, micGranted: true, accountAvailable: false),
+                       [.pro, .tryIt, .permissions, .useCase, .welcome])
+    }
+
+    func testTheLastStepEndsOnboarding() {
+        XCTAssertNil(OnboardingFlow.next(from: .pro, micGranted: true, accountAvailable: true))
+        XCTAssertNil(OnboardingFlow.next(from: .pro, micGranted: false, accountAvailable: false))
+        XCTAssertNil(OnboardingFlow.previous(from: .welcome, micGranted: true, accountAvailable: true))
     }
 
     func testAUseCasePicksTheCategoryAndLeavesCallModeOffForWork() {

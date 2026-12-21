@@ -1,19 +1,41 @@
 import XCTest
 
-/// Welcome, what you record, the microphone, your name, a sentence, then Pro.
+/// Welcome, what you record, the microphone, a sentence, your AI, then Pro.
 /// Snapshot launches never show the system permission prompt, so this does not
 /// tap those buttons. `-AtaOnboardingMicGranted` walks the try-it step, which
-/// a launch without the microphone would skip.
+/// a launch without the microphone would skip. `-AtaOnboardingAccount` stands in
+/// for a build with an Ata account; without one, connecting an AI is skipped.
 final class OnboardingFlowUITests: XCTestCase {
     @MainActor
-    func testWalksSixStepsAndFinishes() throws {
+    func testWalksFiveStepsAndFinishesWithoutAnAccount() throws {
+        let app = launch(account: false)
+        walkToTryIt(app)
+        tap("onboarding-next", in: app)
+        finish(app)
+    }
+
+    @MainActor
+    func testWalksSixStepsAndFinishesWithAnAccount() throws {
+        let app = launch(account: true)
+        XCTAssertTrue(app.staticTexts["Ask your AI about any of them."].exists)
+        walkToTryIt(app)
+        tap("onboarding-next", in: app)
+
+        XCTAssertTrue(app.staticTexts["Connect your AI"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["onboarding-connect-skip"].waitForExistence(timeout: 10))
+        tap("onboarding-next", in: app)
+        finish(app)
+    }
+
+    @MainActor
+    private func launch(account: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-AtaSnapshots", "onboarding",
             "-AtaOnboardingMicGranted",
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-onboarded", "YES",
-        ]
+        ] + (account ? ["-AtaOnboardingAccount"] : [])
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("ata-onboarding-flow-\(UUID().uuidString)", isDirectory: true)
         app.launchEnvironment = [
@@ -21,9 +43,13 @@ final class OnboardingFlowUITests: XCTestCase {
             "ATA_SUPPORT_DIR": folder.appendingPathComponent("support").path,
         ]
         app.launch()
-
-        XCTAssertTrue(app.staticTexts["Record it. Ata writes it up."].waitForExistence(timeout: 30),
+        XCTAssertTrue(app.staticTexts["Every meeting, remembered."].waitForExistence(timeout: 30),
                       "the onboarding did not come up")
+        return app
+    }
+
+    @MainActor
+    private func walkToTryIt(_ app: XCUIApplication) {
         tap("onboarding-next", in: app)
 
         XCTAssertTrue(app.staticTexts["What will you record most?"].waitForExistence(timeout: 10))
@@ -32,15 +58,15 @@ final class OnboardingFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Let Ata hear the room"].waitForExistence(timeout: 10))
         tap("onboarding-next", in: app)
 
-        XCTAssertTrue(app.staticTexts["Two questions"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.textFields["onboarding-name"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["onboarding-language"].waitForExistence(timeout: 10))
-        tap("onboarding-next", in: app)
-
         XCTAssertTrue(app.staticTexts["Try it: say a sentence"].waitForExistence(timeout: 10))
-        tap("onboarding-next", in: app)
+        XCTAssertTrue(app.buttons["onboarding-record"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["onboarding-skip"].exists, "the try-it step has one way on")
+    }
 
+    @MainActor
+    private func finish(_ app: XCUIApplication) {
         XCTAssertTrue(app.staticTexts["You're set"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.switches["onboarding-share-usage"].waitForExistence(timeout: 10))
         let finish = app.buttons["onboarding-finish"]
         XCTAssertTrue(finish.waitForExistence(timeout: 10))
         finish.tap()

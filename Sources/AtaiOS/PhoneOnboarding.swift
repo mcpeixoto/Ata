@@ -17,9 +17,7 @@ struct PhoneOnboarding: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var pro = ProStore.shared
-    @AppStorage(Pref.myName) private var myName = ""
     @AppStorage(Pref.language) private var language = "auto"
     @AppStorage(Pref.shareUsage) private var shareUsage = true
     @StateObject private var trial = OnboardingTrial()
@@ -51,6 +49,16 @@ struct PhoneOnboarding: View {
             return true
         }
         return mic == .granted
+    }
+
+    /// Connecting an AI needs an Ata account, so a build without `AtaCloudURL`
+    /// skips that step. The flow test and the screenshots can ask for it.
+    private var accountAvailable: Bool {
+        if Snapshots.rendering {
+            return Snapshots.screen == .onboardingConnect
+                || ProcessInfo.processInfo.arguments.contains("-AtaOnboardingAccount")
+        }
+        return AtaCloud.isConfigured
     }
 
     /// The yearly plan, once it has loaded. A screenshot of the last step
@@ -103,8 +111,8 @@ struct PhoneOnboarding: View {
         case .welcome: welcome
         case .useCase: useCase
         case .permissions: permissions
-        case .you: you
         case .tryIt: tryIt
+        case .connect: connect
         case .pro: proStep
         }
     }
@@ -112,10 +120,16 @@ struct PhoneOnboarding: View {
     private var welcome: some View {
         VStack(spacing: Theme.Space.xl) {
             WelcomeStory()
-            Text("Record it. Ata writes it up.")
-                .font(.largeTitle.bold()) // 34 pt bold; ataLargeTitle is 20 pt
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Theme.Space.xs) {
+                Text("Every meeting, remembered.")
+                // Only true once there is an account to connect an AI to.
+                if accountAvailable {
+                    Text("Ask your AI about any of them.").foregroundStyle(Theme.accent)
+                }
+            }
+            .font(.largeTitle.bold()) // 34 pt bold; ataLargeTitle is 20 pt
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 Feature(symbol: "lock.iphone",
                         title: L("Records with the screen locked"),
@@ -125,7 +139,7 @@ struct PhoneOnboarding: View {
                         detail: L("Ata tells the voices apart. Name a voice once and it is recognised next time."))
                 Feature(symbol: "hand.raised",
                         title: L("Made on this iPhone"),
-                        detail: L("Transcripts are written on the device. No account, and your recordings are not sent to a server."))
+                        detail: L("Transcripts are written on this iPhone. Your audio is never sent to Ata's servers."))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text("Ask the people you record first. In many places it is the law.")
@@ -195,104 +209,87 @@ struct PhoneOnboarding: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var you: some View {
-        VStack(alignment: .leading, spacing: 22) { // 22 pt; 2 pt under Space.xl
-            Text("Two questions")
-                .font(.title.bold()) // 28 pt bold; ataLargeTitle is 20 pt
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 6) { // 6 pt; 2 pt from Space.xs and Space.s
-                Text("Your name")
-                    .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
-                TextField("Your name in the transcript", text: $myName, prompt: Text("Me"))
-                    .textContentType(.givenName)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("onboarding-name")
-                Text("Your lines are marked with this name. Ata also tells the other people in the room apart, and you name each voice once in People.")
-                    .ataBody()
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(alignment: .leading, spacing: 6) { // 6 pt; 2 pt from Space.xs and Space.s
-                // A menu picker draws only its value: the question is written out.
-                languageQuestion
-                Text("Automatic chooses among your iPhone's languages. Pick one if your meetings are in another.")
-                    .ataBody()
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Toggle(isOn: $shareUsage) {
-                    Text("Share anonymous usage stats")
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
-                Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
-                    .ataBody()
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// At the largest sizes the picker drops under the question instead of clipping it.
-    private var languageQuestion: some View {
-        let label = Text("Language of your meetings")
-            .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
-            .fixedSize(horizontal: false, vertical: true)
-        let picker = Picker("Language of your meetings", selection: $language) {
-            Text("Automatic").tag("auto")
-            ForEach(Pref.languageChoices, id: \.code) { choice in
-                Text(choice.name).tag(choice.code)
-            }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .accessibilityIdentifier("onboarding-language")
-        return Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    label
-                    picker.frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else {
-                HStack {
-                    label
-                    Spacer(minLength: Theme.Space.s)
-                    picker
-                }
-            }
-        }
-    }
-
     private var tryIt: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             Text("Try it: say a sentence")
                 .font(.title.bold()) // 28 pt bold; ataLargeTitle is 20 pt
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Theme.Space.s) {
-                Circle()
-                    .fill(trial.phase == .recording ? Theme.recordingSolid : Theme.accent)
-                    .frame(width: 8, height: 8) // status dot, thinner than Radius.small
-                    .accessibilityHidden(true)
-                Text(verbatim: clock(trial.seconds))
-                    .font(.headline.monospacedDigit()) // 17 pt semibold digits; no ata style is monospaced
+            VStack(spacing: Theme.Space.m) {
+                HeroRecordButton(size: 64, state: trial.phase == .recording ? .recording : .idle) {
+                    trial.tap(language: language)
+                }
+                .accessibilityIdentifier("onboarding-record")
+                if trial.phase == .idle {
+                    Text("Tap to record a sentence")
+                        .ataBody()
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(verbatim: clock(trial.seconds))
+                        .font(.headline.monospacedDigit()) // 17 pt semibold digits; no ata style is monospaced
+                }
             }
             .frame(maxWidth: .infinity)
-            LevelMeter(level: trial.level, tint: Theme.recordingSolid)
-            Text(verbatim: trial.transcript.isEmpty ? L("…your words appear here") : trial.transcript)
-                .ataBody()
-                .foregroundStyle(trial.transcript.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if trial.heard {
-                Label("Ata heard you", systemImage: "checkmark.circle.fill")
-                    .ataHeadline()
-                    .foregroundStyle(Theme.accent)
+            if trial.phase != .idle {
+                LevelMeter(level: trial.level, tint: Theme.recordingSolid)
             }
+            trialResult
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear { trial.begin(language: language) }
+        .onAppear {
+            if Snapshots.rendering { trial.applySnapshotFixture() }
+        }
+    }
+
+    /// What the ten seconds came to. Nothing until they are over.
+    @ViewBuilder
+    private var trialResult: some View {
+        switch trial.outcome {
+        case .silent:
+            Label(L("Ata didn't hear anything. Check the microphone isn't covered, then tap to try again."),
+                  systemImage: "exclamationmark.triangle.fill")
+                .ataBody()
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+        case .noModel:
+            Text("Ata heard you. The speech model for your language isn't on this iPhone yet, so your words appear with your first recording.")
+                .ataBody()
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .transcript(let text):
+            Text(verbatim: text)
+                .ataBody()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            heardYou
+        case .noWords:
+            heardYou
+        case nil:
+            if trial.phase == .done, trial.heard {
+                Text(verbatim: L("…your words appear here"))
+                    .ataBody()
+                    .foregroundStyle(.secondary)
+                heardYou
+            }
+        }
+    }
+
+    private var heardYou: some View {
+        Label("Ata heard you", systemImage: "checkmark.circle.fill")
+            .ataHeadline()
+            .foregroundStyle(Theme.accent)
+    }
+
+    /// The account and the AI app, the same screen as in Settings. Only shown
+    /// when the build has an Ata account to connect to.
+    @ViewBuilder
+    private var connect: some View {
+        if Snapshots.rendering {
+            ConnectAIView(fixture: .signIn, style: .onboarding)
+        } else {
+            ConnectAIView(style: .onboarding)
+        }
     }
 
     private var proStep: some View {
@@ -307,9 +304,39 @@ struct PhoneOnboarding: View {
             if let plan = proPlan {
                 PlanCard(title: plan.title, price: plan.price, detail: plan.detail,
                          badge: plan.badge, selected: true) { buy() }
+                if let message = pro.message {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .ataCallout()
+                        .foregroundStyle(Theme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if plan.offersTrial, notifications == .denied {
+                    VStack(alignment: .leading, spacing: Theme.Space.s) {
+                        Text("Notifications are off, so Ata can't remind you before the trial ends. Turn them on in Settings.")
+                            .ataCallout()
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(L("Open Settings")) { openSettings() }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("onboarding-notifications-settings")
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Toggle(isOn: $shareUsage) {
+                    Text("Share anonymous usage stats")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
+                .accessibilityIdentifier("onboarding-share-usage")
+                Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
+                    .ataBody()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { pro.message = nil }
     }
 
     @ViewBuilder
@@ -329,16 +356,16 @@ struct PhoneOnboarding: View {
                          identifier: "onboarding-next") {
                 leavePermissions()
             }
-        case .you:
-            bottomButton(L("Continue"), prominent: true, identifier: "onboarding-next") { advance() }
         case .tryIt:
-            // Side by side until the two titles no longer fit, then stacked.
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: Theme.Space.s) { tryContinue; trySkip }
-                } else {
-                    HStack(spacing: Theme.Space.s) { tryContinue; trySkip }
-                }
+            // One way on, whether or not anything was recorded.
+            bottomButton(L("Continue"), prominent: true, identifier: "onboarding-next") {
+                trial.abandon()
+                advance()
+            }
+        case .connect:
+            VStack(spacing: Theme.Space.s) {
+                bottomButton(L("Continue"), prominent: true, identifier: "onboarding-next") { advance() }
+                bottomButton(L("Not now"), prominent: false, identifier: "onboarding-connect-skip") { advance() }
             }
         case .pro:
             if let plan = proPlan {
@@ -369,35 +396,6 @@ struct PhoneOnboarding: View {
                 }
             }
         }
-    }
-
-    private var tryContinue: some View {
-        Button {
-            if trial.confirm(language: language) { advance() }
-        } label: {
-            Text(L("Continue"))
-                .font(.headline) // 17 pt semibold; ataHeadline is 13 pt
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(PrimaryButtonStyle())
-        .accessibilityIdentifier("onboarding-next")
-    }
-
-    private var trySkip: some View {
-        Button {
-            trial.abandon()
-            advance()
-        } label: {
-            Text("Skip")
-                .font(.headline) // 17 pt semibold; ataHeadline is 13 pt
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(SecondaryButtonStyle())
-        .accessibilityIdentifier("onboarding-skip")
     }
 
     private func bottomButton(_ title: String, prominent: Bool, identifier: String, action: @escaping () -> Void) -> some View {
@@ -462,14 +460,13 @@ struct PhoneOnboarding: View {
     }
 
     private func goBack() {
-        guard let previous = OnboardingFlow.previous(from: step, micGranted: micGranted) else { return }
+        guard let previous = OnboardingFlow.previous(from: step, micGranted: micGranted,
+                                                     accountAvailable: accountAvailable) else { return }
         go(to: previous)
     }
 
     private func advance() {
-        // Leaving the step with the switch is the answer, whichever way it is set.
-        if step == .you, !Snapshots.rendering { Metrics.choose(shareUsage) }
-        guard let next = OnboardingFlow.next(from: step, micGranted: micGranted, productLoaded: proPlan != nil) else {
+        guard let next = OnboardingFlow.next(from: step, micGranted: micGranted, accountAvailable: accountAvailable) else {
             finish()
             return
         }
@@ -488,6 +485,9 @@ struct PhoneOnboarding: View {
     private func finish() {
         trial.abandon()
         if !Snapshots.rendering {
+            // Leaving the last step is the answer to the switch on it, whichever
+            // way it is set. A purchase that lands earlier has not shown it.
+            if step == .pro { Metrics.choose(shareUsage) }
             Pref.d.set(true, forKey: Pref.onboarded)
             Funnel.countOnce(.onboardingDone)
         }
@@ -505,9 +505,13 @@ struct PhoneOnboarding: View {
         String(format: "%d:%02d", max(seconds, 0) / 60, max(seconds, 0) % 60)
     }
 
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+
     private func requestMic() {
         if mic == .denied {
-            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            openSettings()
             return
         }
         Task {
@@ -586,11 +590,18 @@ struct OnboardingProPlan: Equatable {
 final class OnboardingTrial: ObservableObject {
     enum Phase: Equatable { case idle, recording, done }
 
+    /// What the ten seconds came to: words, a voice without words, a voice in a
+    /// language whose model is not on the phone yet, or nothing loud enough.
+    enum Outcome: Equatable {
+        case transcript(String)
+        case noWords, noModel, silent
+    }
+
     @Published private(set) var phase = Phase.idle
     @Published private(set) var level: Float = 0
     @Published private(set) var seconds = 0
     @Published private(set) var heard = false
-    @Published private(set) var transcript = ""
+    @Published private(set) var outcome: Outcome?
 
     private let recorder = PhoneRecorder()
     private var clip: URL?
@@ -598,17 +609,33 @@ final class OnboardingTrial: ObservableObject {
     private var sample: Task<Void, Never>?
     private var transcribe: Task<Void, Never>?
 
-    func begin(language: String) {
-        guard phase == .idle, sample == nil else { return }
-        if Snapshots.rendering {
-            // The last frame: a sentence already heard, so the shot and the
-            // flow test do not open the microphone.
-            level = 0.62
-            seconds = 7
-            heard = true
-            phase = .done
-            return
+    /// The record button: starts, stops early, or after a result starts over.
+    func tap(language: String) {
+        switch phase {
+        case .recording:
+            judge(language: language)
+        case .done:
+            // Still writing the last one down: let it finish.
+            guard transcribe == nil else { return }
+            reset()
+            begin(language: language)
+        case .idle:
+            begin(language: language)
         }
+    }
+
+    /// The screenshot: a sentence already heard and written down, so the shot
+    /// and the flow test never open the microphone.
+    func applySnapshotFixture() {
+        level = 0.62
+        seconds = 7
+        heard = true
+        phase = .done
+        outcome = .transcript(L("Let's ship it on Friday."))
+    }
+
+    private func begin(language: String) {
+        guard phase == .idle, sample == nil, !Snapshots.rendering else { return }
         guard AVAudioApplication.shared.recordPermission == .granted else { return }
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("ata-onboarding-\(UUID().uuidString).wav")
@@ -624,15 +651,13 @@ final class OnboardingTrial: ObservableObject {
         sample = Task { await self.watch(started: started, language: language) }
     }
 
-    /// Continue. Stops a recording in progress and stays, so the result can
-    /// show; a second press, or a clip that never started, moves on.
-    func confirm(language: String) -> Bool {
-        if phase == .recording {
-            judge(language: language)
-            return false
-        }
-        abandon()
-        return true
+    private func reset() {
+        phase = .idle
+        peak = 0
+        level = 0
+        seconds = 0
+        heard = false
+        outcome = nil
     }
 
     func abandon() {
@@ -670,26 +695,39 @@ final class OnboardingTrial: ObservableObject {
         noteLevel()
         phase = .done
         recorder.stopClip()
-        let keep = heard && clip != nil
-        if keep {
-            transcribe = Task { await self.writeDown(language: language) }
-        } else {
+        if !heard {
+            outcome = .silent
             deleteClip()
+        } else if let clip {
+            transcribe = Task { await self.writeDown(clip, language: language) }
+        } else {
+            outcome = .noWords
         }
         sample?.cancel()
+        sample = nil
     }
 
     /// Transcribes only a language whose model is already on the phone.
     /// Asking for one that is not would start a download during the try-out.
-    private func writeDown(language: String) async {
-        defer { deleteClip() }
-        guard let clip, let code = await TrialTranscript.readyLanguages(language).first, !Task.isCancelled else { return }
+    private func writeDown(_ clip: URL, language: String) async {
+        defer {
+            // Only this clip: a cancelled run must not delete the next one.
+            try? FileManager.default.removeItem(at: clip)
+            if self.clip == clip { self.clip = nil }
+            if !Task.isCancelled { transcribe = nil }
+        }
+        guard let code = await TrialTranscript.readyLanguages(language).first else {
+            if !Task.isCancelled { outcome = .noModel }
+            return
+        }
+        guard !Task.isCancelled else { return }
         let segments = try? await AppleSpeechEngine.transcribe(
             audio: clip, speaker: Pref.myNameOrDefault, language: code,
             plausible: [code], progress: { _ in })
+        guard !Task.isCancelled else { return }
         let text = (segments ?? []).map(\.text).joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.isEmpty, !Task.isCancelled { transcript = text }
+        outcome = text.isEmpty ? .noWords : .transcript(text)
     }
 
     private func deleteClip() {
