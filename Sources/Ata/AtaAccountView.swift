@@ -15,14 +15,25 @@ struct AtaAccountView: View {
 // MARK: - Signing in
 
 struct AccountSignIn: View {
+    /// Claude takes a connector on every plan; ChatGPT only on work plans, so it is not promised here.
+    static var detail: String {
+        L("Ask Claude about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there.")
+    }
+
+
     var state: ConnectAIState
+    /// Onboarding already titles this step "Connect your AI"; saying it twice reads as a glitch.
+    var style: ConnectAIView.Style = .settings
     var localOption: (() -> Void)?
     var act: (ConnectAIAction) -> Void
     @State private var email = ""
 
     var body: some View {
-        ConnectHeading(title: L("Connect your AI"),
-                detail: L("Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there."))
+        if style == .onboarding {
+            Text(verbatim: AccountSignIn.detail).connectBody().foregroundStyle(.secondary)
+        } else {
+            ConnectHeading(title: L("Connect your AI"), detail: AccountSignIn.detail)
+        }
         AudioPromise()
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             if state.apple {

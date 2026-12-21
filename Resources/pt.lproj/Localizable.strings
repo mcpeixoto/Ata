@@ -327,7 +327,7 @@
 "Recordings wait here until this iPhone can transcribe them. The audio is kept." = "As gravações esperam aqui até este iPhone as poder transcrever. O áudio é guardado.";
 "Search meetings" = "Pesquisar reuniões";
 "The recording, the transcript and your notes are deleted from this iPhone." = "A gravação, a transcrição e as tuas notas são apagadas deste iPhone.";
-"To record. Audio stays on this iPhone." = "Para gravar. O áudio fica neste iPhone.";
+"To record. Your audio is never sent to Ata's servers." = "Para gravar. O teu áudio nunca é enviado para os servidores da Ata.";
 "When a transcript is ready." = "Quando uma transcrição estiver pronta.";
 "Start using Ata" = "Começar a usar a Ata";
 "Not now" = "Agora não";
@@ -865,7 +865,7 @@
 /* Connect AI: the account screen (WP-A4) */
 "Step %d of 3" = "Passo %d de 3";
 "Connect your AI" = "Liga a tua IA";
-"Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Pergunta ao Claude ou ao ChatGPT sobre qualquer reunião. A Ata guarda o texto das tuas reuniões na tua conta Ata, e a tua IA lê-o a partir daí.";
+"Ask Claude about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Pergunta ao Claude sobre qualquer reunião. A Ata guarda o texto das tuas reuniões na tua conta Ata, e a tua IA lê-o a partir daí.";
 "Your audio is never sent to Ata's servers." = "O teu áudio nunca é enviado para os servidores da Ata.";
 "Continue with Apple" = "Continuar com a Apple";
 "or" = "ou";
@@ -994,7 +994,6 @@
 "Ata could not start recording. Try again." = "A Ata não conseguiu começar a gravar. Tenta de novo.";
 "Your words, written down" = "As tuas palavras, por escrito";
 "Your meetings are written down the same way, with everyone's name. This test was not saved." = "As tuas reuniões ficam escritas da mesma forma, com o nome de cada pessoa. Este teste não foi guardado.";
-"Connect your AI" = "Liga a tua IA";
 "Then ask it about any meeting, in your own words." = "Depois pergunta-lhe sobre qualquer reunião, por palavras tuas.";
 "Then ask" = "Depois pergunta";
 "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "A tua IA lê o texto neste Mac. O que ler, pode enviar ao seu fornecedor. Não pode alterar nem apagar nada.";

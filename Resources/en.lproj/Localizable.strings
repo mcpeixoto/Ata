@@ -327,7 +327,7 @@
 "Recordings wait here until this iPhone can transcribe them. The audio is kept." = "Recordings wait here until this iPhone can transcribe them. The audio is kept.";
 "Search meetings" = "Search meetings";
 "The recording, the transcript and your notes are deleted from this iPhone." = "The recording, the transcript and your notes are deleted from this iPhone.";
-"To record. Audio stays on this iPhone." = "To record. Audio stays on this iPhone.";
+"To record. Your audio is never sent to Ata's servers." = "To record. Your audio is never sent to Ata's servers.";
 "When a transcript is ready." = "When a transcript is ready.";
 "Start using Ata" = "Start using Ata";
 "Not now" = "Not now";
@@ -865,7 +865,7 @@
 /* Connect AI: the account screen (WP-A4) */
 "Step %d of 3" = "Step %d of 3";
 "Connect your AI" = "Connect your AI";
-"Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Ask Claude or ChatGPT about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there.";
+"Ask Claude about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there." = "Ask Claude about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there.";
 "Your audio is never sent to Ata's servers." = "Your audio is never sent to Ata's servers.";
 "Continue with Apple" = "Continue with Apple";
 "or" = "or";
@@ -994,7 +994,6 @@
 "Ata could not start recording. Try again." = "Ata could not start recording. Try again.";
 "Your words, written down" = "Your words, written down";
 "Your meetings are written down the same way, with everyone's name. This test was not saved." = "Your meetings are written down the same way, with everyone's name. This test was not saved.";
-"Connect your AI" = "Connect your AI";
 "Then ask it about any meeting, in your own words." = "Then ask it about any meeting, in your own words.";
 "Then ask" = "Then ask";
 "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything.";

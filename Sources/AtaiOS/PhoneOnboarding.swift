@@ -190,7 +190,7 @@ struct PhoneOnboarding: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: Theme.Space.m) {
                 PermissionCard(ok: micGranted, title: L("Microphone"),
-                               detail: L("To record. Audio stays on this iPhone.")) {
+                               detail: L("To record. Your audio is never sent to Ata's servers.")) {
                     // App Review rejects "Allow" before the system prompt (5.1.1(iv)):
                     // the choice is the system's, this button only leads to it.
                     Button(mic == .denied ? L("Open Settings") : L("Continue")) { requestMic() }
