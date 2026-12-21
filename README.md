@@ -55,8 +55,8 @@ All of it on your Mac: Whisper for the words, Apple Intelligence for the summary
 - **Works with every meeting app.** It records your microphone and your Mac's own audio, so there's
   no bot joining the call and no per-app integration to break.
 - **Private by default.** Whisper runs on your Mac's GPU. Your audio is never sent to Ata's servers,
-  and it goes to your own iCloud only if you turn on sync. No account, and the only stats are an
-  anonymous daily count, sent only if you say yes.
+  and it goes to your own iCloud only if you turn on sync. No account needed, and the only stats
+  are an anonymous daily count, sent only if you say yes.
 - **Nothing to set up.** Everything Ata needs ships inside the app, except a 1.1 GB Whisper model
   it downloads once.
 - **Notices the meeting for you.** When Zoom or Slack grabs the mic, Ata asks if it should record —
@@ -284,6 +284,15 @@ claude mcp add --scope user ata -- "/Applications/Ata.app/Contents/MacOS/Ata" --
 ```
 
 For other apps, "Set up another app by hand" in the same page shows the configuration.
+
+### From the web or your phone: the Ata account
+
+To ask Claude on claude.ai or in the Claude app on your phone, create an Ata account in Settings,
+Connect AI (an emailed 6-digit code, no password). Ata then keeps the text of the meetings you
+choose in your account: titles, summaries, notes and transcripts. Your audio and voice fingerprints
+are never sent to Ata's servers. Copy the connector link, add it to Claude as a custom connector,
+and sign in once. The account is optional; everything above works without it. See the
+[privacy policy](docs/privacy.md) for what is kept, where, and for how long.
 
 ## Ata for iPhone
 

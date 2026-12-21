@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>AtaCloudURL</key>
-	<string></string>
+	<string>https://cloud.ata.peixotolabs.com</string>
 	<key>AtaDonateURL</key>
 	<string>https://buymeacoffee.com/mcpeixoto</string>
 	<key>AtaLicenceURL</key>
@@ -39,7 +39,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>4.2.1</string>
+	<string>5.0.0</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0
+
+- **Ask Claude about your meetings from anywhere.** An optional Ata account lets Claude on the web or on your phone read the meetings you choose. Sign in with a 6-digit code sent to your email, pick what syncs (every meeting, some categories, or only the ones you mark), copy the connector link into Claude, and approve it once. You can see and disconnect your AI apps, sign out or delete the account in Settings, Connect AI.
+- **Only text leaves.** The account keeps titles, summaries, your notes and transcripts, in the EU. Your audio and voice fingerprints are never sent to Ata's servers. Without an account nothing changes.
+- **New iPhone setup.** The sound test starts when you tap, there is one Continue, it says when it heard nothing or the speech model for your language is missing, a failed purchase says why, and turning notifications off explains what the trial reminder needs. A new step connects your AI.
+- **Mac setup** shows the account in its last step, without repeating the title.
+- **Plainer promises.** The sign-in and settings say Claude, since ChatGPT takes custom connectors only on its Business, Enterprise and Edu plans, and the iPhone microphone card no longer says the audio stays on the phone, which is not true with iCloud sync.
+
 ## 4.2.1
 
 - **Recording works without Mac audio.** If you said no to Mac audio, Ata refused to record at all and opened the setup window in the middle of your call. Now it records your microphone and says how to add the other side.
