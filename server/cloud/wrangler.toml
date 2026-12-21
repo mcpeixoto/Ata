@@ -6,9 +6,9 @@ compatibility_date = "2026-12-19"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 workers_dev = false
 # The domain is not decided. It appears here, in ISSUER and in MCP_RESOURCE, always as
-# <DOMAIN>; README.md ("Setting the domain") has the one command that sets all three.
+# cloud.ata.peixotolabs.com; README.md ("Setting the domain") has the one command that sets all three.
 # Every connected AI app stores this address, so changing it later disconnects them all.
-routes = [{ pattern = "<DOMAIN>", custom_domain = true }]
+routes = [{ pattern = "cloud.ata.peixotolabs.com", custom_domain = true }]
 
 # Request logs would hold IP addresses and the text of meetings: off.
 [observability]
@@ -20,8 +20,8 @@ enabled = false
 #   CODE_PEPPER        32 random bytes, hex: keys the HMAC of the emailed codes
 #   DATA_KEY           32 random bytes, base64: AES-GCM key for the few encrypted columns
 [vars]
-ISSUER = "https://<DOMAIN>"
-MCP_RESOURCE = "https://<DOMAIN>/mcp"
+ISSUER = "https://cloud.ata.peixotolabs.com"
+MCP_RESOURCE = "https://cloud.ata.peixotolabs.com/mcp"
 # Sign in with Apple is off while APPLE_SERVICES_ID is empty: people sign in by email code.
 # To turn it on, fill in the three ids and add the Services ID to APPLE_AUDIENCES after a comma.
 APPLE_AUDIENCES = "ai.interactive.ata"
@@ -37,14 +37,14 @@ SMTP_USER = "noreply@peixotolabs.com"
 binding = "DB"
 database_name = "ata-cloud"
 # From `wrangler d1 create ata-cloud --jurisdiction=eu`. The jurisdiction can't be changed later.
-database_id = "<D1_DATABASE_ID>"
+database_id = "d38b8482-3979-45ac-8689-386423bf78c7"
 migrations_dir = "migrations"
 
 # The OAuth library looks for this exact binding name. KV has no EU jurisdiction, so it
 # only ever holds hashed tokens and opaque user ids, never meeting text.
 [[kv_namespaces]]
 binding = "OAUTH_KV"
-id = "<KV_NAMESPACE_ID>"
+id = "bc9f6cf513a344cab2361252c333c1f1"
 
 # Limiter keys (an IP or a user id) are never stored.
 [[ratelimits]]
