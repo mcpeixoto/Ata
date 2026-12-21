@@ -21,4 +21,10 @@ final class PrivacyClaimsTests: XCTestCase {
             XCTAssertFalse(table.contains(claim), "\"\(claim)\" is false once iCloud sync is on")
         }
     }
+
+    func testOnlyTheMacOnboardingDropsTheRepeatedTitle() {
+        XCTAssertTrue(AccountSignIn.stepHasItsOwnTitle(.onboarding))
+        XCTAssertFalse(AccountSignIn.stepHasItsOwnTitle(.settings))
+        XCTAssertFalse(AccountSignIn.stepHasItsOwnTitle(.account))
+    }
 }

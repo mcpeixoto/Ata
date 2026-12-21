@@ -16,20 +16,29 @@ struct AtaAccountView: View {
 
 struct AccountSignIn: View {
     /// Claude takes a connector on every plan; ChatGPT only on work plans, so it is not promised here.
+    /// The Mac onboarding titles this step "Connect your AI" beside the panel; saying it
+    /// twice reads as a glitch. The iPhone step has no title of its own, so it keeps this one.
+    static func stepHasItsOwnTitle(_ style: ConnectAIView.Style) -> Bool {
+        #if os(macOS)
+        style == .onboarding
+        #else
+        false
+        #endif
+    }
+
     static var detail: String {
         L("Ask Claude about any meeting. Ata keeps the text of your meetings in your Ata account, and your AI reads it from there.")
     }
 
 
     var state: ConnectAIState
-    /// Onboarding already titles this step "Connect your AI"; saying it twice reads as a glitch.
     var style: ConnectAIView.Style = .settings
     var localOption: (() -> Void)?
     var act: (ConnectAIAction) -> Void
     @State private var email = ""
 
     var body: some View {
-        if style == .onboarding {
+        if AccountSignIn.stepHasItsOwnTitle(style) {
             Text(verbatim: AccountSignIn.detail).connectBody().foregroundStyle(.secondary)
         } else {
             ConnectHeading(title: L("Connect your AI"), detail: AccountSignIn.detail)
