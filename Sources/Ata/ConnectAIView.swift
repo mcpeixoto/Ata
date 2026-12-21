@@ -144,7 +144,7 @@ struct ConnectAIContent: View {
             case .choose where style == .account, .connect where style == .account:
                 EmptyView()
             case .signIn:
-                AccountSignIn(state: state, localOption: localOption, act: act)
+                AccountSignIn(state: state, style: style, localOption: localOption, act: act)
             case .code(let email):
                 AccountCode(state: state, email: email, act: act)
             case .choose:

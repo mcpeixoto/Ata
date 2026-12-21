@@ -86,6 +86,9 @@ that provider's policy. You can turn it off in Settings at any time.
 - **Model downloads.** The first time it needs them, Ata downloads speech and
   speaker models from Hugging Face. Nothing about you is sent with the request.
 - **Updates on the Mac.** The Mac app checks GitHub for new releases.
+- **Licence check on the Mac.** If you bought a licence, Ata sends its key to our
+  licence server to confirm it. The payment is handled by Stripe; we never see
+  your card details.
 - **The daily count** described above, unless you turn it off.
 
 ## Purchases
