@@ -146,7 +146,7 @@ struct PhoneSettings: View {
                     Section {
                         NavigationLink("Connect your AI") { ConnectAIScreen() }
                     } footer: {
-                        Text("Ask Claude or ChatGPT about your meetings.")
+                        Text("Ask Claude about your meetings, from any device.")
                     }
                 }
 

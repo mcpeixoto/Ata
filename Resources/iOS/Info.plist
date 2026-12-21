@@ -5,7 +5,7 @@
 	<key>AtaAppleSignIn</key>
 	<false/>
 	<key>AtaCloudURL</key>
-	<string></string>
+	<string>https://cloud.ata.peixotolabs.com</string>
 	<key>AtaMetricsURL</key>
 	<string>https://ata-metrics.miguelpeixoto457.workers.dev/v1/ping</string>
 	<key>AtaRepository</key>

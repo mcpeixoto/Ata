@@ -5,7 +5,7 @@ permalink: /privacy/
 
 # Privacy Policy
 
-_Last updated: 22 November 2026_
+_Last updated: 21 December 2026_
 
 Ata records meetings and turns them into transcripts. It is built so that
 your recordings belong to you and nobody else, including us.
@@ -52,9 +52,10 @@ used to track you. The privacy manifest lists it as product interaction (the
 funnel counts) and other usage data (the rest of the daily count, including
 the campaign id), both for analytics, with linked and tracking set to false.
 
-That is all. Ata has no accounts and no crash reporting service. The app
+That is all. Ata has no crash reporting service. The Ata account below is
+optional, and without it nothing else reaches us. The app
 does not show ads; the campaign id above only says which Search Ads campaign
-an install came from, when it came from one. We never receive your audio,
+an install came from, when it came from one. Without an Ata account, we never receive your audio,
 your transcripts, your notes, meeting titles or the names of the people in
 them.
 
@@ -79,6 +80,41 @@ Mac can read your meetings through Ata. Ata opens no network port and sends
 no meeting anywhere. The agent app may send what it reads to its own AI provider, under
 that provider's policy. You can turn it off in Settings at any time.
 
+## Ata account (optional)
+
+You only need an Ata account to ask an AI on the web or on your phone, such as
+Claude, about your meetings. Without one, Ata works as before and none of this
+applies.
+
+**What we keep.** With an account and sync turned on, Ata sends the text of your
+meetings to our server: the title, date, length, app, category, participants'
+names, summary, your notes, bookmarks and the transcript with speaker names. You
+choose which meetings: all of them, only some categories, or only the ones you
+pick. Your audio and the voice fingerprints are never sent to Ata's servers.
+
+**Your email.** We use it to send you a 6-digit sign-in code. We store a one-way
+hash of it and an encrypted short hint (like m***@gmail.com), not the address
+itself. The code is sent through our email provider, SMTP2GO.
+
+**Where.** On Cloudflare, in a database kept in the European Union. The sign-in
+tokens of your connected AI apps are stored only as hashes.
+
+**Who reads it.** Only you, and the AI apps you connect and approve. An AI app
+reads your meetings when you ask it to and may send what it reads to its
+provider, under that provider's policy. You can see and disconnect your AI apps
+in Ata at any time. We do not read your meetings, sell them or use them to train
+any model.
+
+**How long.** Until you delete them. Deleting a meeting removes its text from our
+server at once; its id stays for 30 days so your other devices know it was
+deleted. A device that has not been used for 180 days is signed out. Cloudflare
+keeps backups of the database for up to 30 days, then they are gone.
+
+**Deleting your account.** In Ata, choose Delete account. Your account, every
+meeting text and every connected AI app are removed from our server at once, and
+the backups age out within 30 days. The meetings on your devices are not
+touched. To get a copy of what we hold, write to ata@peixotolabs.com.
+
 ## What leaves your device
 
 - **Transcription and summaries run on your device** with Apple's speech
@@ -89,6 +125,8 @@ that provider's policy. You can turn it off in Settings at any time.
 - **Licence check on the Mac.** If you bought a licence, Ata sends its key to our
   licence server to confirm it. The payment is handled by Stripe; we never see
   your card details.
+- **Your Ata account,** if you create one and turn on sync: the meeting text
+  described above.
 - **The daily count** described above, unless you turn it off.
 
 ## Purchases
