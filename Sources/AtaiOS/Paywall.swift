@@ -267,7 +267,7 @@ struct Paywall: View {
             for feature in features { lines.append((feature.rawValue, feature.title)) }
         }
         lines.append(("mac", L("Unlocks your Mac too")))
-        lines.append(("private", L("Private: stays on device")))
+        lines.append(("private", L("Private: transcribed on this iPhone")))
         return lines
     }
 

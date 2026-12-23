@@ -12,6 +12,8 @@ from datetime import datetime, timedelta, timezone
 
 out = sys.argv[1]
 now = datetime.now(timezone.utc).replace(microsecond=0)
+# "pt" writes the meeting people read in Portuguese, for the Portuguese screenshots.
+portuguese = os.environ.get("ATA_FIXTURE_LANG") == "pt"
 random.seed(7)  # same screenshots every run
 
 
@@ -137,6 +139,28 @@ if support:
         "- Sam asked whether the old pricing page stays live during the switch.\n"
         "- A 30-minute check-in is booked for Thursday."
     )
+    notes = "Ask Sam about the beta numbers before Thursday.\nCheck the pricing page copy with legal.\n"
+    if portuguese:
+        spoken = [
+            "Bom dia aos dois. Começamos pela data de lançamento?",
+            "Sim. O design está pronto; só falta o texto do primeiro arranque, que acabo até quarta-feira.",
+            "O QA precisa de dois dias depois disso, por isso sexta-feira dá, se nada se atrasar.",
+            "Fica sexta-feira. Rita, envias o texto ao Sam quando estiver pronto?",
+            "Envio. E atualizo também os ecrãs.",
+            "Uma dúvida: mantemos a página de preços antiga no ar durante a mudança?",
+            "Decidimos isso na quinta-feira, quando virmos os números da beta.",
+            "Parece-me bem. Marco trinta minutos.",
+        ]
+        lines = [(a, b, sp, text) for (a, b, sp, _), text in zip(lines, spoken)]
+        summary = (
+            "**Visão geral** — A equipa decidiu lançar na sexta-feira, depois de o texto do primeiro arranque "
+            "estar pronto e de o QA ter dois dias com ele.\n\n"
+            "**Pontos principais**\n- O lançamento passa para sexta-feira, para o QA ter dois dias com a versão.\n"
+            "- A Rita acaba o texto do primeiro arranque até quarta-feira e atualiza os ecrãs.\n"
+            "- O Sam perguntou se a página de preços antiga fica no ar durante a mudança.\n"
+            "- Ficou marcada uma conversa de 30 minutos para quinta-feira."
+        )
+        notes = "Perguntar ao Sam pelos números da beta antes de quinta-feira.\nRever o texto da página de preços com o jurídico.\n"
     with open(os.path.join(zoom, "transcript.json"), "w") as f:
         json.dump({
             "segments": [{"start": a * 1000, "end": b * 1000, "speaker": sp, "text": t} for a, b, sp, t in lines],
@@ -156,7 +180,7 @@ if support:
     with open(os.path.join(zoom, "transcript.md"), "w") as f:
         f.write("# Zoom\n")
     with open(os.path.join(zoom, "notes.md"), "w") as f:
-        f.write("Ask Sam about the beta numbers before Thursday.\nCheck the pricing page copy with legal.\n")
+        f.write(notes)
     rita = next(v for v in voices if v["name"] == "Rita Almeida")
     unnamed = voices[1]
     with open(os.path.join(zoom, "speakers.json"), "w") as f:

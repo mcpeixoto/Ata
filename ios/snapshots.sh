@@ -5,6 +5,10 @@
 #   ./ios/generate.sh
 #   ./ios/snapshots.sh [simulator udid]     # default: the iPhone 17 simulator
 #
+# ATA_SNAPSHOT_LANG=pt takes them in Portuguese, meetings included, and
+# ATA_SNAPSHOT_SCREENS=record-idle,people takes only those. For the App Store use
+# an iPhone 17 Pro Max simulator (1320 x 2868).
+#
 # The AtaUITests target launches Ata once per screen with -AtaSnapshots and the
 # made-up meetings from scripts/lib/make-fixtures.py. Nothing real is read: not
 # your meetings, not the simulator's, not its microphone.
@@ -19,7 +23,7 @@ RESULT="$PWD/ios/build/Snapshots.xcresult"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-ATA_FIXTURE_SUPPORT="$WORK/fixtures/support" python3 -I scripts/lib/make-fixtures.py "$WORK/fixtures/meetings"
+ATA_FIXTURE_LANG="${ATA_SNAPSHOT_LANG:-en}" ATA_FIXTURE_SUPPORT="$WORK/fixtures/support" python3 -I scripts/lib/make-fixtures.py "$WORK/fixtures/meetings"
 rm -rf "$OUT" "$RESULT"
 mkdir -p "$OUT"
 
@@ -31,12 +35,16 @@ if [ -n "$UDID" ]; then
 fi
 
 # xcodebuild passes TEST_RUNNER_* to the test runner without the prefix.
+ONLY=()
+[ -n "${ATA_SNAPSHOT_SCREENS:-}" ] && ONLY=(-only-testing:AtaUITests/AtaSnapshotTests)
 status=0
+TEST_RUNNER_ATA_SNAPSHOT_LANG="${ATA_SNAPSHOT_LANG:-en}" TEST_RUNNER_ATA_SNAPSHOT_SCREENS="${ATA_SNAPSHOT_SCREENS:-}" \
 TEST_RUNNER_ATA_FIXTURES="$WORK/fixtures" TEST_RUNNER_ATA_SNAPSHOT_DIR="$OUT" \
   xcodebuild -project ios/Ata.xcodeproj -scheme AtaSnapshots \
     -destination "$DEST" \
     -derivedDataPath ios/build/DerivedData \
     -resultBundlePath "$RESULT" \
+    ${ONLY[@]+"${ONLY[@]}"} \
     CODE_SIGNING_ALLOWED=NO \
     test || status=$?
 

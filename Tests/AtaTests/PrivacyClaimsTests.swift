@@ -17,7 +17,7 @@ final class PrivacyClaimsTests: XCTestCase {
 
     func testNoStringSaysAudioStaysOnTheDevice() throws {
         let table = try englishTable().lowercased()
-        for claim in ["audio stays on this", "audio never leaves"] {
+        for claim in ["audio stays on this", "audio never leaves", "stays on device"] {
             XCTAssertFalse(table.contains(claim), "\"\(claim)\" is false once iCloud sync is on")
         }
     }
