@@ -76,15 +76,31 @@ enum LaunchWindow {
     }
 }
 
+/// Where in the menu bar the icon goes.
+///
+/// Left to itself, macOS adds a new icon at the far left of the row. On a full
+/// menu bar that is behind the notch, where the icon exists, reports itself as
+/// visible, and cannot be seen or clicked. AppKit restores each icon to a saved
+/// distance from the clock, so saving one before the icon is created decides
+/// where it first appears.
+enum MenuBarPlace {
+    /// AppKit's own key, where a ⌘-drag is saved. `Item-0` is the name SwiftUI
+    /// gives the first `MenuBarExtra`.
+    static let key = "NSStatusItem Preferred Position Item-0"
+
+    /// Only when nothing is saved: a place the user dragged it to is theirs.
+    static func askForTheClockSide(in defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: key) == nil else { return }
+        defaults.set(0.0, forKey: key)
+    }
+}
+
 /// Where Ata can be found: a menu bar icon, a Dock icon, or both.
 ///
 /// Ata ships as a menu bar app (`LSUIElement`), which is right until the menu
-/// bar is full. macOS gives an app no say in where its icon sits or whether it
-/// is shown at all — the system drops the ones that don't fit, starting from
-/// the left of the clock, and only the user can reorder them by ⌘-dragging. So
-/// an icon that cannot be reached cannot be fixed from inside the app, and the
-/// way out is to be somewhere else as well: in the Dock, in ⌘-Tab, and in
-/// Spotlight.
+/// bar is full: macOS hides the icons that don't fit, starting from the left.
+/// `MenuBarPlace` keeps Ata's out of that end. An app that needs the whole bar
+/// for its own menus can still cover it, so Ata can be in the Dock as well.
 ///
 /// Opening Ata when it is already running is handled too
 /// (`applicationShouldHandleReopen`), so ⌘-Space, "Ata", Return brings its

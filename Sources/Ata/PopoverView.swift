@@ -388,7 +388,9 @@ struct PopoverView: View {
             .foregroundStyle(Theme.accent)
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
+        // Borderless draws the label at the system's own size, bigger than "See all"
+        // beside it, and puts the chevron first.
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
     }
@@ -622,6 +624,9 @@ struct MeetingRow: View {
             if meeting.hasAudio || meeting.hasMergedAudio {
                 Button("Play") { WindowManager.shared.showMeeting(meeting.id, play: true) }
             }
+        }
+        if !meeting.isPlaceholder, meeting.status != .recording {
+            Button("Rename…") { WindowManager.shared.showMeeting(meeting.id, rename: true) }
         }
         if meeting.status == .done {
             Button("Open transcript") {

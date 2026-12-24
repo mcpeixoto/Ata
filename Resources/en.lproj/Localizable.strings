@@ -611,7 +611,7 @@
 "Show transcript in Files" = "Show transcript in Files";
 /* Connect AI */
 "Let AI agents on this Mac read your meetings" = "Let AI agents on this Mac read your meetings";
-"Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything.";
+"Agents can read your meetings and may send what they read to their own AI provider. They cannot change or delete anything." = "Agents can read your meetings and may send what they read to their own AI provider. They cannot change or delete anything.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move Ata to the Applications folder first. This path stops working if the app moves.";
 "Copy configuration" = "Copy configuration";
 "Paste it into your agent's MCP settings. For Claude Code: %@" = "Paste it into your agent's MCP settings. For Claude Code: %@";
@@ -1084,3 +1084,7 @@
 "Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar." = "Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar.";
 "None of them is on this Mac yet. When one is, connect it in Settings, under “%@”." = "None of them is on this Mac yet. When one is, connect it in Settings, under “%@”.";
 "Recording (settings)" = "Recording";
+"Name this meeting" = "Name this meeting";
+"Leave it empty to call it “%@”." = "Leave it empty to call it “%@”.";
+"The name could not be saved. Try again." = "The name could not be saved. Try again.";
+"Clear search" = "Clear search";

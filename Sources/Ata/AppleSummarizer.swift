@@ -36,6 +36,15 @@ enum AppleModel {
         #endif
     }
 
+    /// The model's reply when asked to title a conversation from its overview, as it
+    /// came; `MeetingNaming.written` reads it.
+    static func title(from overview: String) async -> String? {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, iOS 26.0, *) { return await AppleSummarizer.title(from: overview) }
+        #endif
+        return nil
+    }
+
     /// The summary as Markdown, or nil when the model is unavailable, does not
     /// write the app's language, or fails, so the caller can fall back.
     static func summarize(markdown: String, myName: String,
@@ -336,6 +345,16 @@ enum AppleSummarizer {
                                        instructions: overviewInstructions(vocabulary: vocabulary))
         let written = SummaryNotes.overview(fromReply: reply ?? "")
         return written.isEmpty ? parts.map(\.topic).filter { !$0.isEmpty }.joined(separator: "; ") : written
+    }
+
+    static func title(from overview: String) async -> String? {
+        guard unavailableReason == nil else { return nil }
+        return try? await respond(to: overview, instructions: """
+        You are given one or two sentences about a conversation. Reply with a title for it, on one line: \
+        the subject, in two to six words, like the subject line of an email. Name the thing talked about, \
+        not what was decided about it. No verbs like "discussed", no date unless it is the subject, no \
+        quotes, no full stop. Write in \(Summarizer.replyLanguage).
+        """)
     }
 
     /// A fresh session for every call: the context window is small, and earlier pieces

@@ -19,7 +19,7 @@ struct SettingsAgentPane: View {
             appsSection
             Section {
                 Toggle("Let AI agents on this Mac read your meetings", isOn: $agentAccess)
-                SettingsNote(L("Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything."))
+                SettingsNote(L("Agents can read your meetings and may send what they read to their own AI provider. They cannot change or delete anything."))
             }
             testSection
             Section {

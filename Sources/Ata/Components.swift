@@ -557,6 +557,43 @@ struct MeetingRowContent<Detail: View>: View {
     }
 }
 
+/// The one search field: meetings, voices, people and a transcript. `label` and
+/// `prompt` are already localized.
+struct SearchField: View {
+    let label: String
+    let prompt: String
+    @Binding var text: String
+    var focus: FocusState<Bool>.Binding? = nil
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            field
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Clear search"))
+            }
+        }
+        .ataBody()
+        .padding(.horizontal, Theme.Space.s)
+        .padding(.vertical, Theme.Space.xs)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
+        )
+    }
+
+    @ViewBuilder private var field: some View {
+        let field = TextField(label, text: $text, prompt: Text(verbatim: prompt)).textFieldStyle(.plain)
+        if let focus { field.focused(focus) } else { field }
+    }
+}
+
 /// Full-width capsule. The brand gradient and ink that stays readable on it.
 struct PrimaryButtonStyle: ButtonStyle {
     /// 50 pt on iPhone, 32 pt on Mac: the capsule's height on each platform.

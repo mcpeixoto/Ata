@@ -50,6 +50,9 @@ struct Meeting: Codable, Identifiable, Equatable {
     /// `MeetingCategory`. Nil on every meeting from before Ata 3.1, and on any
     /// meeting nothing pointed either way for.
     var category: CategoryTag? = nil
+    /// A name of its own, over the calendar's or the app's; see `MeetingNaming`. Nil on
+    /// every meeting from before Ata 5.1 that nobody has renamed.
+    var name: NameTag? = nil
     /// The bundled example. It never counts toward the free minutes and is not
     /// copied into iCloud. Nil on every meeting a person actually recorded.
     var isSample: Bool? = nil
@@ -161,14 +164,16 @@ struct Meeting: Codable, Identifiable, Equatable {
         keptAudioFiles.reduce(0) { $0 + Paths.fileSize($1) }
     }
 
-    /// What this meeting is called: the calendar event's title when it came from
-    /// one, otherwise the app that was on the microphone.
+    /// What this meeting is called: its own name when it has one, otherwise the
+    /// calendar event's title or the app that was on the microphone.
     ///
     /// `Insights` must not group by this — see the comment where it groups.
-    var title: String { event?.title ?? app ?? L("Meeting") }
+    var title: String { ownName ?? defaultTitle }
 
+    /// Where, when and how long. The app only when the title isn't already the app.
     var subtitle: String {
         var parts = [Self.dayFormatter.string(from: startedAt)]
+        if let app, !app.isEmpty, app != title { parts.insert(app, at: 0) }
         if let duration, duration >= 1 {
             let m = Int((duration / 60).rounded())
             parts.append(m < 1 ? L("<1 min") : L("%d min", m))
@@ -393,10 +398,13 @@ enum Library {
         var m = m
         // A copy held since before the user changed the category (a recording
         // being stopped, a transcript being finished) must not put the old one back.
-        // The same for whether it goes to the Ata account.
+        // The same for its name, and for whether it goes to the Ata account.
         let disk = diskTags(m)
         if let category = disk?.category, category.at > (m.category?.at ?? .distantPast) {
             m.category = category
+        }
+        if let name = disk?.name, name.at > (m.name?.at ?? .distantPast) {
+            m.name = name
         }
         if let cloud = disk?.cloud, cloud.at > (m.cloud?.at ?? .distantPast) {
             m.cloud = cloud
@@ -413,6 +421,7 @@ enum Library {
 
     private struct DiskTags: Decodable {
         var category: CategoryTag?
+        var name: NameTag?
         var cloud: CloudTag?
     }
 

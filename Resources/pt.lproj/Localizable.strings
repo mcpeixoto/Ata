@@ -611,7 +611,7 @@
 "Show transcript in Files" = "Mostrar a transcrição em Ficheiros";
 /* Connect AI */
 "Let AI agents on this Mac read your meetings" = "Deixar os agentes de IA neste Mac ler as tuas reuniões";
-"Claude, Cursor and other agents that speak MCP can list, search and read your meetings. Ata itself sends nothing. What an agent reads, it may send to its own AI provider. Agents cannot change or delete anything." = "O Claude, o Cursor e outros agentes que falam MCP podem listar, pesquisar e ler as tuas reuniões. A Ata não envia nada. O que um agente lê, pode enviá-lo ao seu fornecedor de IA. Os agentes não podem alterar nem apagar nada.";
+"Agents can read your meetings and may send what they read to their own AI provider. They cannot change or delete anything." = "Os agentes podem ler as tuas reuniões e enviar o que leem ao seu fornecedor de IA. Não podem alterar nem apagar nada.";
 "Move Ata to the Applications folder first. This path stops working if the app moves." = "Move primeiro a Ata para a pasta Aplicações. Este caminho deixa de funcionar se a app mudar de sítio.";
 "Copy configuration" = "Copiar configuração";
 "Paste it into your agent's MCP settings. For Claude Code: %@" = "Cola-a nas definições MCP do teu agente. No Claude Code: %@";
@@ -1084,3 +1084,7 @@
 "Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar." = "A Ata lê os calendários que já estão no Calendário, incluindo a tua conta Google. Nunca escreve num calendário.";
 "None of them is on this Mac yet. When one is, connect it in Settings, under “%@”." = "Nenhuma delas está neste Mac. Quando instalares uma, liga-a nas Definições, em “%@”.";
 "Recording (settings)" = "Gravação";
+"Name this meeting" = "Dar nome a esta reunião";
+"Leave it empty to call it “%@”." = "Deixa em branco para lhe chamar “%@”.";
+"The name could not be saved. Try again." = "Não foi possível guardar o nome. Tenta outra vez.";
+"Clear search" = "Limpar pesquisa";

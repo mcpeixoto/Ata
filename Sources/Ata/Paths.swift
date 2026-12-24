@@ -251,9 +251,8 @@ enum Pref {
         #if os(macOS)
         return [
             // Ata has always been a menu bar app, and stays one unless you say
-            // otherwise. The Dock icon is there for a menu bar too full to find
-            // it in — macOS gives an app no say in where its icon sits, and hides
-            // the ones that don't fit.
+            // otherwise. The Dock icon is there for a menu bar too full to show
+            // it; see `MenuBarPlace`.
             // Off until the user has both granted calendar access and asked for
             // this: Ata never requests a permission it was not asked to use.
             calendarPrompt: false,

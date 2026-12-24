@@ -1086,6 +1086,10 @@ final class AppStore: ObservableObject {
                     let draft = Transcriber.render(stored, meeting: m, names: Speakers.names(for: m, myName: options.myName))
                     guard let text = await Summarizer.summarize(markdown: draft, options: options),
                           (try? MeetingNotes.addSummary(text, to: m, myName: options.myName)) != nil else { continue }
+                    if let name = await MeetingNaming.tag(for: m, summary: text), MeetingNaming.adopt(name, for: m.id),
+                       let named = Library.load(m.id) {
+                        try? Transcriber.rerender(named, myName: options.myName)
+                    }
                 }
                 if var fresh = Library.load(m.id) {
                     fresh.summaryPending = nil
