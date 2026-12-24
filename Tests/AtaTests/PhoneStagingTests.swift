@@ -35,6 +35,24 @@ final class PhoneStagingTests: XCTestCase {
 
     // MARK: Publishing a recording
 
+    func testAStopTheDiskCannotSaveStaysInStagingForTheNextLaunch() throws {
+        let staged = try StagingFolder.create(app: label("Full"))
+        let folder = staged.folder
+        try wav(seconds: 1, at: folder.appendingPathComponent("mic.wav"))
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        defer {
+            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            try? fm.removeItem(at: folder)
+        }
+        var m = staged.meeting
+        m.status = .pending
+        m.duration = 1
+
+        XCTAssertFalse(StagingFolder.publish(m).moved)
+        XCTAssertTrue(isStaged(m.id), "where the next launch looks for recordings to recover")
+        XCTAssertTrue(fm.fileExists(atPath: folder.appendingPathComponent("mic.wav").path))
+    }
+
     func testAnIPhoneRecordingIsPublishedIntoTheMeetingsFolder() throws {
         let staged = try StagingFolder.create(app: label("Phone"))
         XCTAssertEqual(staged.folder.deletingLastPathComponent().path, Device.stagingDir.path)
@@ -200,23 +218,5 @@ private final class Made: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return made
-    }
-
-    func testAStopTheDiskCannotSaveStaysInStagingForTheNextLaunch() throws {
-        let staged = try StagingFolder.create(app: label("Full"))
-        let folder = staged.folder
-        try wav(seconds: 1, at: folder.appendingPathComponent("mic.wav"))
-        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
-        defer {
-            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
-            try? fm.removeItem(at: folder)
-        }
-        var m = staged.meeting
-        m.status = .pending
-        m.duration = 1
-
-        XCTAssertFalse(StagingFolder.publish(m).moved)
-        XCTAssertTrue(isStaged(m.id), "where the next launch looks for recordings to recover")
-        XCTAssertTrue(fm.fileExists(atPath: folder.appendingPathComponent("mic.wav").path))
     }
 }

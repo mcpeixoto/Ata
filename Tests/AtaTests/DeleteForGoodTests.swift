@@ -24,12 +24,21 @@ final class DeleteForGoodTests: XCTestCase {
     }
 
     func testWithoutATrashToOpenTheAudioIsDeleted() throws {
-        let name = "ata-delete-\(UUID().uuidString)"
-        let dir = try meeting(in: folder(), named: name)
+        let parent = try folder()
+        let dir = try meeting(in: parent)
+        // A second name for the same audio counts how many are left: moved to a
+        // Trash, wherever that is, the first would still be there.
+        let link = parent.appendingPathComponent("link.wav")
+        try FileManager.default.linkItem(at: dir.appendingPathComponent("mic.wav"), to: link)
+        func names() throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: link.path)[.referenceCount] as? Int
+        }
+        XCTAssertEqual(try names(), 2)
+
         try Coordinated.trash(dir, keepsCopy: false)
+
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
-        let trash = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: dir, create: false)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: trash.appendingPathComponent(name).path))
+        XCTAssertEqual(try names(), 1, "the audio is gone, not hidden")
     }
 
     func testTheMacKeepsACopyInTheTrash() {
