@@ -339,7 +339,7 @@ struct PhoneOnboarding: View {
                 }
                 .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
                 .accessibilityIdentifier("onboarding-share-usage")
-                Text("Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.")
+                Text("Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names.")
                     .ataBody()
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

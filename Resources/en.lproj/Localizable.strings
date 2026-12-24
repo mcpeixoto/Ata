@@ -590,7 +590,7 @@
 "Key points" = "Key points";
 "Part of this conversation could not be summarized." = "Part of this conversation could not be summarized.";
 "Share anonymous usage stats" = "Share anonymous usage stats";
-"Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names." = "Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.";
+"Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names." = "Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names.";
 /* iPhone onboarding */
 "Records with the screen locked" = "Records with the screen locked";
 "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down." = "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down.";

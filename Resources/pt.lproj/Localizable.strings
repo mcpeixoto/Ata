@@ -590,7 +590,7 @@
 "Key points" = "Pontos principais";
 "Part of this conversation could not be summarized." = "Não foi possível resumir parte desta conversa.";
 "Share anonymous usage stats" = "Partilhar estatísticas de uso anónimas";
-"Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names." = "Uma vez por dia: a versão da app, o teu país, os minutos que gravaste e contagens de passos na app, como a configuração, o ecrã do Pro e uma compra. Também qual dos nossos anúncios te trouxe, se foi um deles. Nunca o teu áudio, as transcrições ou nomes.";
+"Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names." = "Por dia: versão da app, país, minutos gravados, passos como configurar ou comprar, e o anúncio que te trouxe. Nunca áudio, transcrições ou nomes.";
 /* iPhone onboarding */
 "Records with the screen locked" = "Grava com o ecrã bloqueado";
 "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down." = "Uma reunião, uma aula, uma consulta. Toca uma vez e pousa o iPhone.";

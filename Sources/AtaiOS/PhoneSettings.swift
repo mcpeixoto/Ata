@@ -177,7 +177,7 @@ struct PhoneSettings: View {
                 Section {
                     Toggle("Share anonymous usage stats", isOn: sharesUsage)
                 } footer: {
-                    Text("Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.")
+                    Text("Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names.")
                 }
 
                 Section {

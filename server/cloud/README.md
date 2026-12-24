@@ -4,7 +4,7 @@ The optional account behind Ata: a Cloudflare Worker that keeps the text of the 
 someone chose to sync, so an AI app they connect can read them. Transcripts, summaries and
 notes; never audio, never voice prints. Nothing here is needed to record or transcribe.
 
-Not deployed yet. There is no user-facing address.
+It runs at https://cloud.ata.peixotolabs.com. `npm run deploy` publishes a change.
 
 ## What is stored, and how
 
