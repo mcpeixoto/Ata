@@ -114,6 +114,15 @@ final class MeetingNameTests: XCTestCase {
         XCTAssertEqual(Library.load(m.id)?.title, "Zoom")
     }
 
+    /// On one line an iPhone cut "Launch date and onboarding copy" short, in the one
+    /// place that has room to show a name whole.
+    func testTheMeetingWindowGivesANameTwoLines() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("Sources/Ata/MeetingView.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("Text(meeting.title).ataLargeTitle().lineLimit(2)"))
+    }
+
     /// Apple's own model, asked for real. Opt-in: a CI machine has none.
     func testARealSummaryGetsAUsableName() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ATA_AUDIO_TESTS"] == "1" && AppleModel.isAvailable,
