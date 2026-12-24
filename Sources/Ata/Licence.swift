@@ -1,5 +1,6 @@
 #if os(macOS)
 import Foundation
+import Network
 
 /// What the licence Worker last said about a key. `active` and `past_due` unlock;
 /// `canceled` and `refunded` do not. The Worker already folds Stripe's longer list
@@ -312,6 +313,9 @@ final class LicenceStore: ObservableObject {
     private let access: ProAccess
     private let instanceName: String
     private let now: () -> Date
+    private var checking = false
+    private var checkAgain = false
+    private var daily: Timer?
 
     init(api: LicenceAPI = LicenceHTTP(),
          fileURL: URL = Paths.supportDir.appendingPathComponent("licence.json"),
@@ -336,8 +340,48 @@ final class LicenceStore: ObservableObject {
     }
 
     func revalidateIfDue() async {
-        guard let file = load(), LicencePolicy.shouldRevalidate(file, now: now()) else { return }
-        await revalidate(file)
+        // The network coming back while a check is still timing out asks for
+        // another one after it, or that would be it until tomorrow.
+        guard !checking else { checkAgain = true; return }
+        checking = true
+        defer { checking = false }
+        repeat {
+            checkAgain = false
+            guard let file = load(), LicencePolicy.shouldRevalidate(file, now: now()) else { return }
+            await revalidate(file)
+        } while checkAgain
+    }
+
+    /// Checks now, once a day while Ata runs, and when the network returns. Ata
+    /// stays open for weeks as a login item: with a check only at launch, 31 days
+    /// of that used up the offline grace, and a relaunch before the Wi-Fi was up
+    /// locked out someone who had paid.
+    func startChecking(every interval: TimeInterval = 24 * 60 * 60,
+                       networkReturned: @MainActor (@escaping @MainActor () -> Void) -> Void
+                           = LicenceStore.watchNetwork) {
+        guard daily == nil else { return }
+        let check: @MainActor () -> Void = { [weak self] in
+            Task { await self?.revalidateIfDue() }
+        }
+        daily = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
+            MainActor.assumeIsolated { check() }
+        }
+        networkReturned(check)
+        check()
+    }
+
+    private static var monitor: NWPathMonitor?
+
+    /// The first answer, right after starting, counts too: it costs nothing when
+    /// no check is due.
+    static func watchNetwork(_ returned: @escaping @MainActor () -> Void) {
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            Task { @MainActor in returned() }
+        }
+        monitor.start(queue: .global(qos: .utility))
+        self.monitor = monitor
     }
 
     func restore() async {
@@ -416,9 +460,11 @@ final class LicenceStore: ObservableObject {
     private func revalidate(_ file: LicenceFile) async {
         do {
             let reply = try await api.validate(key: file.key, instanceID: file.instanceID)
+            // Removed, or replaced by another key, while the server was answering.
+            guard load() == file else { return }
             switch LicencePolicy.decision(reply, file: file, now: now()) {
             case .keep:
-                apply(file)
+                break
             case .forget:
                 try? FileManager.default.removeItem(at: fileURL)
                 apply(nil)
@@ -427,7 +473,8 @@ final class LicenceStore: ObservableObject {
                 apply(updated)
             }
         } catch {
-            apply(file)
+            // No answer changes nothing. Judging the saved date again here would
+            // lock a Mac that is running Pro because one request failed.
         }
     }
 

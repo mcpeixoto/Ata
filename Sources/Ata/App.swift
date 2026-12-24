@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Notifier.shared.setUp()
         ProAccess.shared.start()
         LicenceStore.shared.applySaved()
-        Task { await LicenceStore.shared.revalidateIfDue() }
+        LicenceStore.shared.startChecking()
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleGetURL(_:withReplyEvent:)),
