@@ -5,7 +5,7 @@ import { fold, words } from "../fold";
 import type { UserStore } from "../store";
 import { excerpts, listLine, meetingText, personLine } from "./format";
 
-const schema = (properties: Record<string, { type: string }>, required?: string[]) =>
+const schema = (properties: Record<string, { type: string; description?: string }>, required?: string[]) =>
   ({ type: "object" as const, properties, ...(required ? { required } : {}) });
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
@@ -16,7 +16,11 @@ export const TOOLS = [
   },
   {
     name: "get_meeting", title: "Read a meeting", description: "Read one meeting, including its notes and transcript.", annotations,
-    inputSchema: schema({ id: { type: "string" }, transcript: { type: "boolean" } }, ["id"]),
+    inputSchema: schema({
+      id: { type: "string" },
+      offset: { type: "integer", description: "Only to read on after an answer that was cut: the number it gave." },
+      transcript: { type: "boolean" },
+    }, ["id"]),
   },
   {
     name: "search_meetings", title: "Search meetings", description: "Search meetings for every word of a query.", annotations,
@@ -33,10 +37,12 @@ class ToolError extends Error {}
 
 type Args = Record<string, unknown>;
 
-function boundedInt(v: unknown, fallback: number, max: number): number {
+function boundedInt(name: string, v: unknown, fallback: number, max: number): number {
   if (v === undefined) return fallback;
-  if (typeof v !== "number" || !Number.isInteger(v) || Math.abs(v) >= 2 ** 63) throw new ToolError("The limit has to be a whole number.");
-  return Math.min(max, Math.max(0, v));
+  // Some agents write a number as text: "5".
+  const n = typeof v === "string" && /^\s*[+-]?[0-9]+\s*$/.test(v) ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isInteger(n) || Math.abs(n) >= 2 ** 63) throw new ToolError(`The ${name} has to be a whole number.`);
+  return Math.min(max, Math.max(0, n));
 }
 
 const TIME = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{2}):(\d{2})(\.\d+)?(?:Z|([+-])(\d{2})(?::?(\d{2}))?)$/;
@@ -46,7 +52,9 @@ const DAY = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})/;
 function parseWhen(v: unknown): { at: number; wholeDay: boolean } | null {
   if (v === undefined || v === "") return null;
   if (typeof v === "string") {
-    const real = (m: RegExpExecArray) => Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31;
+    // Day 0 of the next month is the last day of this one, so 31 February is refused.
+    const real = (m: RegExpExecArray) => Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1
+      && Number(m[3]) <= new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
     const t = TIME.exec(v);
     if (t && real(t) && Number(t[4]) <= 24 && Number(t[5]) < 60 && Number(t[6]) < 60) {
       const offset = (t[8] === "-" ? -1 : 1) * (Number(t[9] ?? 0) * 60 + Number(t[10] ?? 0));
@@ -60,7 +68,7 @@ function parseWhen(v: unknown): { at: number; wholeDay: boolean } | null {
 }
 
 async function listMeetings(store: UserStore, args: Args): Promise<string> {
-  const limit = boundedInt(args.limit, 20, 100);
+  const limit = boundedInt("limit", args.limit, 20, 100);
   const after = parseWhen(args.after);
   const before = parseWhen(args.before);
   if (args.query !== undefined && typeof args.query !== "string") throw new ToolError("Say which words to search for.");
@@ -71,22 +79,26 @@ async function listMeetings(store: UserStore, args: Args): Promise<string> {
     before: before?.wholeDay ? before.at + 86_400_000 : undefined, // "before" a day includes that day
     limit,
   });
-  return found.map(listLine).join("\n") || "No meetings yet";
+  if (found.length > 0) return found.map(listLine).join("\n");
+  return (await store.findMeetings({ limit: 1 })).length > 0 ? "No meetings match." : "No meetings yet";
 }
 
 async function getMeeting(store: UserStore, args: Args): Promise<string> {
   const id = typeof args.id === "string" ? args.id.trim() : "";
   if (!id) throw new ToolError("Say which meeting.");
   if (args.transcript !== undefined && typeof args.transcript !== "boolean") throw new ToolError("That value has to be true or false.");
+  const offset = boundedInt("offset", args.offset, 0, Number.MAX_SAFE_INTEGER);
   const meeting = await store.getMeeting(id.normalize("NFC"));
   if (!meeting) throw new ToolError("No meeting with that id.");
-  return meetingText(meeting, args.transcript ?? true);
+  const text = meetingText(meeting, args.transcript ?? true, offset);
+  if (text === null) throw new ToolError("There is nothing at that offset: the transcript is shorter.");
+  return text;
 }
 
 async function searchMeetings(store: UserStore, args: Args): Promise<string> {
   const query = typeof args.query === "string" ? words(fold(args.query)) : [];
   if (query.length === 0) throw new ToolError("Say which words to search for.");
-  const hits = await store.findMeetings({ words: query, limit: boundedInt(args.limit, 10, 50) });
+  const hits = await store.findMeetings({ words: query, limit: boundedInt("limit", args.limit, 10, 50) });
   const blocks: string[] = [];
   // One at a time: fifty long transcripts would not fit in memory together.
   for (const hit of hits) {

@@ -21,6 +21,13 @@ final class AgentSelfTestTests: XCTestCase {
         XCTAssertEqual(AgentSelfTest.parse(try output(AgentCloudNote.append(to: "No meetings yet"))), .empty)
     }
 
+    func testParseDoesNotCountTheNoteAboutDamagedMeetings() throws {
+        for count in [1, 3] {
+            let text = AgentUnreadableNote.append(to: "a — One\nb — Two", count: count)
+            XCTAssertEqual(AgentSelfTest.parse(try output(text)), .meetings(2))
+        }
+    }
+
     func testParseEmptyLibrary() throws {
         XCTAssertEqual(AgentSelfTest.parse(try output("No meetings yet")), .empty)
     }
