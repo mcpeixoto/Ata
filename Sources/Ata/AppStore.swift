@@ -247,7 +247,8 @@ final class AppStore: ObservableObject {
         return await Task.detached(priority: .utility) {
             let items = Library.loadAll().map {
                 AudioRetention.Item(startedAt: $0.startedAt, isMine: $0.isMine, isDone: $0.status == .done,
-                                    hasKeptAudio: !$0.keptAudioFiles.isEmpty, repairing: repairing.contains($0.id))
+                                    hasKeptAudio: !$0.keptAudioFiles.isEmpty && !$0.hasEmptyTranscript,
+                                    repairing: repairing.contains($0.id))
             }
             return AudioRetention.wouldDelete(days: days, items: items, now: now)
         }.value
@@ -261,7 +262,7 @@ final class AppStore: ObservableObject {
         // Every meeting folder is read and every audio file stat'ed: not on the main thread.
         Task {
             await Task.detached(priority: .utility) {
-                for m in Library.loadAll() where m.isMine && m.status == .done && m.startedAt < cutoff
+                for m in Library.loadAll() where AudioRetention.removes(m, before: cutoff)
                     && !repairing.contains(m.id) {
                     for url in m.keptAudioFiles {
                         try? Coordinated.remove(url)
@@ -963,15 +964,9 @@ final class AppStore: ObservableObject {
         // The tracks are about to be compressed or deleted: let the MP3 finish
         // reading them first, or write it now if it was never started.
         await saveMergedAudio(of: m)?.value
-        guard Pref.d.bool(forKey: Pref.keepAudio) else {
-            for url in m.audioFilesToDiscard { try? Coordinated.remove(url) }
-            return
-        }
-        guard Pref.d.bool(forKey: Pref.compressAudio) else { return }
-        await TranscriptionLoad.waitForQuiet()
-        for wav in [m.micURL, m.systemURL] where Paths.fileSize(wav) > 44 {
-            _ = await AudioFiles.compressToM4A(wav)
-        }
+        await AudioFiles.settle(m, keep: Pref.d.bool(forKey: Pref.keepAudio),
+                                compress: Pref.d.bool(forKey: Pref.compressAudio),
+                                beforeCompressing: { await TranscriptionLoad.waitForQuiet() })
     }
 
     /// Writes meeting.mp3 in the background, when the settings ask for one and
@@ -1124,6 +1119,12 @@ enum AudioRetention {
         return items.contains {
             $0.isMine && $0.isDone && $0.hasKeptAudio && !$0.repairing && $0.startedAt < cutoff
         }
+    }
+
+    /// A meeting whose transcript came back empty keeps its audio: there is
+    /// nothing else of it.
+    static func removes(_ m: Meeting, before cutoff: Date) -> Bool {
+        m.isMine && m.status == .done && m.startedAt < cutoff && !m.hasEmptyTranscript
     }
 
     static func needsConfirmation(from old: Int, to new: Int, items: [Item], now: Date) -> Bool {

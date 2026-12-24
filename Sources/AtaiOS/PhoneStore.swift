@@ -911,14 +911,8 @@ final class PhoneStore: ObservableObject {
     private func handleAudio(of m: Meeting) async {
         guard m.isMine else { return }
         await saveMergedAudio(of: m)?.value
-        guard Pref.d.bool(forKey: Pref.keepAudio) else {
-            for url in m.audioFilesToDiscard { try? Coordinated.remove(url) }
-            return
-        }
-        guard Pref.d.bool(forKey: Pref.compressAudio) else { return }
-        for wav in [m.micURL, m.systemURL] where Paths.fileSize(wav) > 44 {
-            _ = await AudioFiles.compressToM4A(wav)
-        }
+        await AudioFiles.settle(m, keep: Pref.d.bool(forKey: Pref.keepAudio),
+                                compress: Pref.d.bool(forKey: Pref.compressAudio))
     }
 
     /// Writes meeting.mp3 in the background, once per meeting; see the Mac's AppStore.

@@ -114,6 +114,11 @@ struct Meeting: Codable, Identifiable, Equatable {
 
     var latestTranscription: TranscriptionRecord? { transcriptions?.last }
 
+    /// The latest run finished without hearing a word: a wrong language, a bad
+    /// track, or silence. The recording is then all there is of the meeting, so no
+    /// setting removes or compresses it. False for a meeting with no run on record.
+    var hasEmptyTranscript: Bool { latestTranscription?.words == 0 }
+
     var micAudioURL: URL? { Self.resolveAudio(micURL) }
     var systemAudioURL: URL? { Self.resolveAudio(systemURL) }
 
