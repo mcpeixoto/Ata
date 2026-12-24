@@ -150,13 +150,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false))
     }
 
-    /// Day 5 of a free trial: a local reminder, and only when the person has
-    /// already allowed notifications. Asking for permission here would be a
-    /// second prompt on top of the purchase.
+    /// Day 5 of a free trial: a local reminder. The paywall has just promised it,
+    /// so this asks for permission when nobody has yet. iOS asks only once: a
+    /// person who already said no sees nothing here, and was not promised it.
     func scheduleTrialReminder(fireAfterDays days: Int, daysLeft: Int, price: String) {
         guard days > 0, daysLeft > 0, !price.isEmpty else { return }
-        center.getNotificationSettings { settings in
-            guard settings.authorizationStatus == .authorized else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
             let seconds = TimeInterval(days) * 24 * 60 * 60
             self.post(id: "trial-reminder", category: "",
                       title: L("Your free trial ends in %d days", daysLeft),

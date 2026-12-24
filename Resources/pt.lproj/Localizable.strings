@@ -1059,3 +1059,12 @@
 "Ata heard you. The speech model for your language isn't on this iPhone yet, so your words appear with your first recording." = "A Ata ouviu-te. O modelo de fala da tua língua ainda não está neste iPhone, por isso as tuas palavras aparecem na primeira gravação.";
 "Notifications are off, so Ata can't remind you before the trial ends. Turn them on in Settings." = "As notificações estão desligadas, por isso a Ata não te consegue lembrar antes de acabarem os dias grátis. Ativa-as nas Definições.";
 "Let's ship it on Friday." = "Vamos lançar na sexta-feira.";
+
+/* Recap of a meeting, and the trial line without a reminder */
+"Send recap" = "Enviar resumo";
+"Check it before you send" = "Revê antes de enviar";
+"Recap" = "Resumo";
+"Add “Written with Ata”" = "Juntar “Escrito com a Ata”";
+"Only this text is sent. No audio." = "Só este texto é enviado. Sem áudio.";
+"Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Escrito com a Ata · https://ata.peixotolabs.com/pt/app/?c=recap";
+"Today: full access · Day %d: %@" = "Hoje: acesso total · Dia %d: %@";

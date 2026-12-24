@@ -686,6 +686,12 @@ final class MeetingModel: ObservableObject {
         say(L("Follow-up draft copied — paste it into your email."))
     }
 
+    /// What "Send recap" starts from. Empty for the example meeting, which never happened.
+    var recapText: String {
+        guard let meeting, meeting.isSample != true, let summary else { return "" }
+        return Recap.body(summary: summary, title: meeting.title)
+    }
+
     /// There is something to hand to an AI app: a transcript still in iCloud is not it yet.
     var hasDigest: Bool { !lines.isEmpty || markdown != nil || summary != nil }
 

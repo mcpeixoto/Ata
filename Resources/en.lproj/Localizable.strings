@@ -1059,3 +1059,12 @@
 "Ata heard you. The speech model for your language isn't on this iPhone yet, so your words appear with your first recording." = "Ata heard you. The speech model for your language isn't on this iPhone yet, so your words appear with your first recording.";
 "Notifications are off, so Ata can't remind you before the trial ends. Turn them on in Settings." = "Notifications are off, so Ata can't remind you before the trial ends. Turn them on in Settings.";
 "Let's ship it on Friday." = "Let's ship it on Friday.";
+
+/* Recap of a meeting, and the trial line without a reminder */
+"Send recap" = "Send recap";
+"Check it before you send" = "Check it before you send";
+"Recap" = "Recap";
+"Add “Written with Ata”" = "Add “Written with Ata”";
+"Only this text is sent. No audio." = "Only this text is sent. No audio.";
+"Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Written with Ata · https://ata.peixotolabs.com/app/?c=recap";
+"Today: full access · Day %d: %@" = "Today: full access · Day %d: %@";

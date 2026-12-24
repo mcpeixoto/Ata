@@ -182,6 +182,7 @@ enum Pref {
     static let sampleDismissed = "sampleDismissed"
     /// Successful transcripts on this iPhone, for the App Store review prompt.
     static let reviewTranscripts = "reviewTranscripts"
+    static let signRecap = "signRecap"       // "Written with Ata" at the end of a recap; on until someone turns it off
     /// The version that last asked for an App Store review. One ask per version.
     static let reviewPromptedVersion = "reviewPromptedVersion"
     /// Transcribe finished stretches while the meeting is still recording.

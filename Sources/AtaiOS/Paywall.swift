@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import UIKit
 
 /// What the paywall was opened for, and the two prompts that are not the paywall
@@ -110,6 +111,8 @@ struct Paywall: View {
     @ObservedObject private var prompts = ProPromptCenter.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Refused, so the paywall must not promise a reminder.
+    @State private var notificationsDenied = false
     @State private var yearlySelected = ProPromptCenter.shared.preferYearly
 
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
@@ -198,6 +201,10 @@ struct Paywall: View {
             .padding(.trailing, Theme.Space.s)
         }
         .onAppear { yearlySelected = prompts.preferYearly }
+        .task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            notificationsDenied = settings.authorizationStatus == .denied
+        }
         .task {
             if pro.monthly == nil, pro.yearly == nil { await pro.load() }
         }
@@ -355,11 +362,13 @@ struct Paywall: View {
     }
 
     private var timeline: String? {
-        guard yearlySelected, pro.trialEligible, pro.introductoryDays > 2,
+        guard yearlySelected, pro.trialEligible, pro.introductoryDays > 0,
               let amount = pro.amount(for: .yearly) else { return nil }
         let days = pro.introductoryDays
-        return L("Today: full access · Day %d: reminder · Day %d: %@",
-                 PlanMath.reminderDay(trialDays: days), days, amount)
+        guard let reminder = PlanMath.promisedReminderDay(trialDays: days, notificationsDenied: notificationsDenied) else {
+            return L("Today: full access · Day %d: %@", days, amount)
+        }
+        return L("Today: full access · Day %d: reminder · Day %d: %@", reminder, days, amount)
     }
 
     private var renewal: String? {

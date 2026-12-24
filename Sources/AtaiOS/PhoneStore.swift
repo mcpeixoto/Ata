@@ -972,23 +972,30 @@ final class PhoneStore: ObservableObject {
         if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
     }
 
-    /// A transcript that landed. The third one may ask for a review: never while
-    /// recording, at most once for this version, and not on a day the Pro sheet
-    /// was already shown.
+    /// A transcript that landed. Counted here and nothing more: this often runs in
+    /// the background, where asking for a review shows nothing and used up this
+    /// version's one attempt.
     private func noteSuccessfulTranscript() {
         let count = Pref.d.integer(forKey: Pref.reviewTranscripts) + 1
         Pref.d.set(count, forKey: Pref.reviewTranscripts)
         if count == 1 { Funnel.count(.firstTranscript) }
+    }
+
+    /// A finished meeting is on screen. From the third transcript on this may ask
+    /// for a review: never while recording, at most once for this version, and not
+    /// on a day the Pro sheet was already shown.
+    func askForReviewIfDue() {
+        let count = Pref.d.integer(forKey: Pref.reviewTranscripts)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let lastShown = Pref.d.double(forKey: Pref.proPromptLastShown)
         let proToday = lastShown > 0 && Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastShown))
         guard ReviewPrompt.shouldRequest(successfulTranscripts: count, isRecording: isRecording,
                                          lastPromptedVersion: Pref.d.string(forKey: Pref.reviewPromptedVersion),
-                                         currentVersion: version, proSheetShownToday: proToday) else { return }
+                                         currentVersion: version, proSheetShownToday: proToday),
+              ReviewPrompt.requestReview() else { return }
         Pref.d.set(version, forKey: Pref.reviewPromptedVersion)
         // The first-transcript sheet reads this so the two never share a day.
         Pref.d.set(ProPrompt.dayID(Date()), forKey: ProPrompt.reviewPromptDayKey)
-        ReviewPrompt.requestReview()
     }
 
     /// Pause or resume the transcription queue. Cancelling the running job is
