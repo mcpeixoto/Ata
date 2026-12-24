@@ -1,5 +1,20 @@
 # Changelog
 
+## Next
+
+- **Send a recap.** A meeting's summary has a Send recap button: edit the text, then share it by email or message.
+- **A recording you start yourself is yours to stop.** Another app using the microphone and letting it go no longer ends it. When Ata does stop a recording by itself, because the call ended, it tells you.
+- **Problems during a recording reach you.** A full disk, a silent microphone or lost Mac audio now send a notification, once each, instead of waiting in the menu.
+- **A transcript with no words never costs you the audio**, even with "Keep the audio" off.
+- **A full disk at Stop** no longer leaves the meeting unsaved until you reopen Ata. It tells you and keeps trying.
+- **Updates:** quitting Ata soon after an update no longer brings the old version back.
+- **Mac licence:** checked while Ata runs, not only when it opens, so a Mac that starts without internet doesn't lose Pro. Deactivating asks first.
+- **iPhone: deleting a meeting frees its audio.** Without iCloud it stayed hidden on the phone. Copies left by earlier versions go 30 days after you deleted them.
+- **iPhone: clearer about what you buy.** Setup's offer shows the period, how it renews and how to cancel. Ata Pro lists only what your iPhone can run, and the trial promises a reminder only when it can send one.
+- **iPhone: says before you record** if the phone can't write transcripts, or if Apple's speech recognition doesn't know its language.
+- **Your AI reads long meetings to the end**, and hears "No meetings match" instead of "No meetings yet" when a filter finds nothing.
+- **Plainer promises.** A Mac licence unlocks the Mac, and the app says so. The usage-stats sentence lists everything that is counted, and the privacy policy says when your device's name is sent.
+
 ## 5.0.0
 
 - **Ask Claude about your meetings from anywhere.** An optional Ata account lets Claude on the web or on your phone read the meetings you choose. Sign in with a 6-digit code sent to your email, pick what syncs (every meeting, some categories, or only the ones you mark), copy the connector link into Claude, and approve it once. You can see and disconnect your AI apps, sign out or delete the account in Settings, Connect AI.
