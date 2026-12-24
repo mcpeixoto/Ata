@@ -14,9 +14,6 @@ struct MeetingView: View {
     @State private var tab: Tab
     @State private var confirmDelete = false
     @State private var newName = ""
-    #if os(iOS)
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #endif
 
     /// The window's height. Only the snapshot renderer asks for a fixed one.
     var height: CGFloat? = nil
@@ -150,16 +147,6 @@ struct MeetingView: View {
         #endif
     }
 
-    /// Two lines once the iPhone's text is large enough that one line is crushed
-    /// by the buttons beside it. The Mac has no text-size setting.
-    private var titleLines: Int {
-        #if os(iOS)
-        dynamicTypeSize.isAccessibilitySize ? 2 : 1
-        #else
-        1
-        #endif
-    }
-
     private static var deleteMessage: String {
         #if os(iOS)
         return CloudLibrary.isActive
@@ -191,7 +178,7 @@ struct MeetingView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
                 Button { model.renaming = true } label: {
-                    Text(meeting.title).ataLargeTitle().lineLimit(titleLines).multilineTextAlignment(.leading)
+                    Text(meeting.title).ataLargeTitle().lineLimit(2).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
                 .disabled(meeting.isPlaceholder)
