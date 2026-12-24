@@ -305,7 +305,7 @@ final class AppStore: ObservableObject {
 
     private func meetingStarted(_ app: String) {
         detectedApp = app
-        autoStop.appReturned()
+        autoStop.appArrived(app, after: startedAt.map { Date().timeIntervalSince($0) } ?? 0)
         // Already recording because the calendar said so, and only now is Zoom
         // on the microphone: the meeting keeps the event's title and gains the
         // app, so Insights' "Where" chart still has something to group it under.
@@ -394,7 +394,7 @@ final class AppStore: ObservableObject {
             return
         }
         // An auto-stop armed for an earlier meeting must never end this one.
-        autoStop = AutoStop(app: app)
+        autoStop = AutoStop(app: app, scheduled: event != nil)
         alerts = RecordingAlerts()
         setup.refresh()
         guard setup.mic || AVAuthorization.micUndetermined else {
@@ -1198,23 +1198,35 @@ enum RecordingStart {
 /// When a recording ends by itself. Only one that began for an app does: Ata
 /// started it for a meeting, or the meeting's app was already on the microphone.
 /// One started with no app around is the person's to stop, whatever borrows the
-/// microphone and lets it go meanwhile.
+/// microphone and lets it go meanwhile. In between is a calendar meeting recorded
+/// from its prompt, a minute before Zoom opens: the app that arrives early on is
+/// the meeting's, and without it the recording would run on after everyone left.
 struct AutoStop: Equatable {
     /// How long the Mac's audio must have been quiet too: a muted participant is
     /// not the end of a call.
     static let quietFor: TimeInterval = 10
+    /// How late the call can open and still be the calendar meeting's own.
+    static let joinsWithin: TimeInterval = 10 * 60
 
     /// The app the recording began for.
     private(set) var app: String?
     private(set) var armed = false
+    private var scheduled = false
 
-    init(app: String? = nil) { self.app = app }
+    init(app: String? = nil, scheduled: Bool = false) {
+        self.app = app
+        self.scheduled = scheduled
+    }
 
     mutating func appLeft(enabled: Bool) {
         if enabled && app != nil { armed = true }
     }
 
-    mutating func appReturned() { armed = false }
+    /// A meeting app took the microphone, `seconds` into the recording.
+    mutating func appArrived(_ name: String, after seconds: TimeInterval) {
+        armed = false
+        if app == nil, scheduled, seconds <= Self.joinsWithin { app = name }
+    }
 
     /// The app the recording should end for now, or nil to go on.
     func due(detected: String?, quiet: TimeInterval) -> String? {

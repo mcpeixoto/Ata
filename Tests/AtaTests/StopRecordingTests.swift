@@ -145,7 +145,7 @@ final class RecordingEndTests: XCTestCase {
 final class AutoStopTests: XCTestCase {
     func testARecordingStartedByHandIsNeverStoppedByAnotherApp() {
         var stop = AutoStop(app: nil)
-        stop.appReturned() // Slack takes the microphone halfway through…
+        stop.appArrived("Slack", after: 60) // Slack takes the microphone halfway through…
         stop.appLeft(enabled: true) // …and lets it go
         XCTAssertNil(stop.due(detected: nil, quiet: 3_600))
     }
@@ -162,8 +162,22 @@ final class AutoStopTests: XCTestCase {
     func testAnAppThatComesBackCallsItOff() {
         var stop = AutoStop(app: "Zoom")
         stop.appLeft(enabled: true)
-        stop.appReturned()
+        stop.appArrived("Zoom", after: 600)
         XCTAssertNil(stop.due(detected: nil, quiet: 60))
+    }
+
+    func testACalendarMeetingEndsWithTheCallThatOpenedJustAfterIt() {
+        var stop = AutoStop(app: nil, scheduled: true)
+        stop.appArrived("Zoom", after: 90)
+        stop.appLeft(enabled: true)
+        XCTAssertEqual(stop.due(detected: nil, quiet: 11), "Zoom")
+    }
+
+    func testACallTakenHalfwayThroughACalendarMeetingInARoomDoesNotEndIt() {
+        var stop = AutoStop(app: nil, scheduled: true)
+        stop.appArrived("Slack", after: 25 * 60)
+        stop.appLeft(enabled: true)
+        XCTAssertNil(stop.due(detected: nil, quiet: 3_600))
     }
 
     func testTheSettingTurnsItOff() {
