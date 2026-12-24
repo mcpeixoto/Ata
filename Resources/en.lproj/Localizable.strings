@@ -1074,3 +1074,8 @@
 "The file is damaged, or it isn't a kind of audio Ata can read." = "The file is damaged, or it isn't a kind of audio Ata can read.";
 "This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here." = "This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here.";
 "Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly." = "Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly.";
+
+/* Recording problems, automatic stop and unsaved recordings */
+"Recording stopped" = "Recording stopped";
+"%@ stopped using the microphone, so Ata stopped recording." = "%@ stopped using the microphone, so Ata stopped recording.";
+"Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself." = "Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself.";

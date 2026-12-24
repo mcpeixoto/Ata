@@ -315,12 +315,14 @@ final class Updater: ObservableObject {
     private func relaunch(_ app: URL, backup: URL) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", Self.relaunchScript(app: app.path, backup: backup.path)]
+        p.arguments = ["-c", Self.relaunchScript(app: app.path, backup: backup.path, trial: UpdateTrial.file)]
+        UpdateTrial.handingOver = true
         do {
             try p.run()
         } catch {
             // Nothing would bring Ata back, so don't leave. Next launch runs the new copy.
             NSLog("Ata: could not schedule the relaunch: \(error)")
+            UpdateTrial.handingOver = false
             try? FileManager.default.removeItem(at: backup)
             state = .failed(L("The update is installed. Quit Ata and open it again to finish."))
             return
@@ -329,22 +331,45 @@ final class Updater: ObservableObject {
     }
 
     /// Runs after Ata has quit, which is the only moment a build that won't start
-    /// can still be undone: the new copy gets `settle` seconds to be running, and
-    /// otherwise the old one goes back. The old one is only thrown away once the new one has run.
+    /// can still be undone: the new copy gets `settle` seconds to be running, or to
+    /// have been quit by the person (`UpdateTrial`), and otherwise the old one goes
+    /// back. The old one is only thrown away once the new one has run.
+    ///
+    /// Only the app itself counts as running. An `--mcp` child an agent started
+    /// before the update has the same path and outlives it, whatever the new copy does.
     nonisolated static func relaunchScript(app: String, backup: String, open: String = "/usr/bin/open",
-                                           settle: Int = 20) -> String {
+                                           settle: Int = 20, trial: URL? = nil) -> String {
         let a = shellQuoted(app), b = shellQuoted(backup), o = shellQuoted(open)
+        let mark = trial.map {
+            "/bin/mkdir -p \(shellQuoted($0.deletingLastPathComponent().path)); trial=\(shellQuoted($0.path))"
+        } ?? "trial="
         return """
+        bin=\(shellQuoted(app + "/Contents/MacOS/Ata"))
+        running() {
+          /bin/ps -xww -o command= | while IFS= read -r line; do
+            case "$line " in
+              "$bin "*|"/private$bin "*)
+                case "$line " in
+                  *" --mcp "*) ;;
+                  *) echo yes ;;
+                esac ;;
+            esac
+          done
+        }
         sleep 1
+        \(mark)
+        marked=no
+        [ -n "$trial" ] && /usr/bin/touch "$trial" && marked=yes
         \(o) \(a) --args \(LaunchWindow.quietArgument)
         sleep \(settle)
-        if /usr/bin/pgrep -f \(shellQuoted(app + "/Contents/MacOS/Ata")) >/dev/null; then
+        if [ -n "$(running)" ] || { [ $marked = yes ] && [ ! -e "$trial" ]; }; then
           /bin/rm -rf \(b)
         else
           /bin/rm -rf \(a)
           /bin/mv \(b) \(a)
           \(o) \(a) --args \(LaunchWindow.quietArgument)
         fi
+        [ -z "$trial" ] || /bin/rm -f "$trial"
         """
     }
 
@@ -464,5 +489,19 @@ final class Updater: ObservableObject {
                 try? await Task.sleep(nanoseconds: 200_000_000)
             }
         }
+    }
+}
+
+/// Tells the relaunch script that a new version which is no longer running was
+/// quit, not crashed. The script leaves a file before it opens the new copy, and
+/// an orderly quit takes it away. A crash can't.
+enum UpdateTrial {
+    static let file = Paths.supportDir.appendingPathComponent("update-trial")
+    /// This copy is the old one, quitting to make room: the file isn't about it.
+    @MainActor static var handingOver = false
+
+    @MainActor static func quitCleanly(_ file: URL = file) {
+        guard !handingOver else { return }
+        try? FileManager.default.removeItem(at: file)
     }
 }

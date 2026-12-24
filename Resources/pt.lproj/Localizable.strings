@@ -1074,3 +1074,8 @@
 "The file is damaged, or it isn't a kind of audio Ata can read." = "O ficheiro está danificado ou não é um tipo de áudio que a Ata consiga ler.";
 "This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here." = "Este iPhone não consegue usar o reconhecimento de voz da Apple no dispositivo. A Ata grava, mas aqui não escreve transcrições.";
 "Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly." = "O reconhecimento de voz da Apple ainda não suporta %@, por isso o que for dito nessa língua não fica bem escrito.";
+
+/* Recording problems, automatic stop and unsaved recordings */
+"Recording stopped" = "Gravação terminada";
+"%@ stopped using the microphone, so Ata stopped recording." = "%@ deixou de usar o microfone, por isso a Ata parou de gravar.";
+"Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself." = "A Ata ainda não conseguiu guardar uma gravação: o disco pode estar cheio. O que foi gravado continua lá. Liberta espaço e a Ata guarda a reunião sozinha.";

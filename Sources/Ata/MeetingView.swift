@@ -13,7 +13,6 @@ struct MeetingView: View {
     enum Tab: Hashable { case notes, transcript, people }
     @State private var tab: Tab
     @State private var confirmDelete = false
-    @State private var showRecap = false
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #endif
@@ -686,6 +685,8 @@ private struct PlayerBar: View {
 private struct NotesTab: View {
     @ObservedObject var model: MeetingModel
     let meeting: Meeting
+    @State private var showRecap = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {

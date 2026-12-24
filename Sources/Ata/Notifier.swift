@@ -71,7 +71,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              title: notice.title, body: notice.body, info: ["app": app, "bundle": bundle])
     }
 
-    /// The same sentence the screen is showing, for when the phone is locked.
+    /// The same sentence the screen is showing, for when nobody is looking at it.
     func recordingAlert(_ message: String, id: String) {
         post(id: id, category: "", title: L("Recording"), body: message, info: [:])
     }
@@ -79,6 +79,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
     func recordingStarted(app: String?) {
         post(id: "recording", category: ID.recording, title: L("Recording") + (app.map { " · \($0)" } ?? ""),
              body: L("Ata is recording your microphone and your Mac's audio."), info: [:], sound: false)
+    }
+
+    /// Ata ended the recording, not the person: say so, in case the meeting went on.
+    func recordingAutoStopped(app: String) {
+        post(id: "auto-stopped", category: "", title: L("Recording stopped"),
+             body: L("%@ stopped using the microphone, so Ata stopped recording.", app), info: [:])
     }
 
     func transcriptReady(_ m: Meeting) {
