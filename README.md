@@ -122,13 +122,25 @@ installs it in `/Applications` and opens it. There's no Xcode project — it's a
 
 ## How it transcribes
 
-Whisper Large, on your Mac. Nothing is uploaded and nothing costs anything. It takes about 11 minutes
+Whisper Large, on your Mac. Your audio is never sent to Ata's servers. It takes about 11 minutes
 per hour of audio on an M4, per track. Right-click a meeting to **transcribe it again**; earlier
 transcripts are kept in the meeting's `versions/` folder.
 
 **Summaries** are written by Apple Intelligence, which needs macOS 26 on a Mac that supports it.
 Without it you still get every transcript; only the summary is missing, and it is written once
 Apple Intelligence is turned on.
+
+## What is free, and Ata Pro
+
+You can record or import 300 minutes a month for free on the Mac, and another 300 on the iPhone.
+Both start again on the first of the month. Transcribing a meeting again, reading it and exporting
+its text never count.
+
+**Ata Pro** removes the limit. It also lets you ask a question across all your meetings, write your own
+summary formats, and export a meeting as PDF or Word. There are two ways to get it:
+
+- **Subscribe on the iPhone**, through Apple. It unlocks the iPhone and, through iCloud, your Mac.
+- **Buy a licence for the Mac**, on the web. It unlocks the Mac, not the iPhone.
 
 ## What you get
 
@@ -166,7 +178,7 @@ Duration: 47 min · Participants: Alex, Others
 **Audio is kept by default**, compressed to m4a — about a tenth of the raw size — so you can always
 re-transcribe or listen back. Ata also mixes both tracks into one `meeting.mp3` (about 21 MB an
 hour) that opens anywhere. Turn either off, or have Ata delete audio after 7, 30 or 90 days, in
-**Settings → Audio**.
+**Settings → Storage** and **Settings → Advanced**.
 
 ## Every meeting in its own window
 
@@ -188,7 +200,7 @@ Click a meeting in the menu to open it:
 Meetings recorded before Ata 2.4 work the same way: their MP3 is made in the background after
 the update, from whatever audio is still kept.
 
-The menu bar icon while recording is yours to choose in **Settings → Menu bar**: a record dot,
+The menu bar icon while recording is yours to choose in **Settings → Advanced**: a record dot,
 a waveform, a microphone or Ata's glyph; in the menu bar's colour, red or your accent colour;
 with or without the timer; pulsing or still.
 
@@ -245,9 +257,15 @@ working copy is put back if the install fails halfway.
 
 ## Privacy
 
-Ata talks to the network only to download models once (Whisper, and the
+Ata talks to the network to download models once (Whisper, and the
 voice-recognition models if you turn that on), to ask the GitHub API for the latest release
-once a day, and to send one anonymous usage ping a day. That's it.
+once a day, and to send one anonymous usage ping a day. Three more things do, only if you use them:
+
+- **A Mac licence.** Its key and your Mac's name go to Ata's licence server, which is asked again
+  from time to time whether the licence is still valid.
+- **An Ata account.** Your sign-in, your device's name and the text of the meetings you choose go to
+  Ata's server, in the EU. Never the audio.
+- **iCloud sync.** Your meetings go to your own iCloud Drive.
 
 The ping is the whole of it: a random id made for this purpose alone, the platform, app and OS
 version, your language setting, and how many meetings and minutes you recorded since the last
@@ -264,7 +282,7 @@ is in [`metrics/`](metrics/).
 ## Connect your AI
 
 Claude, Claude Code and Cursor can list, search and read your meetings: the summary, your notes and
-the transcript. Open Settings, Connect AI, and press Connect next to the app. Ata adds itself to
+the transcript. Open Settings, AI apps on this Mac, and press Connect next to the app. Ata adds itself to
 that app's settings and keeps a copy of the old file first. Test the connection says how many
 meetings the app can see. If you move Ata, the same page offers to repair the link.
 
