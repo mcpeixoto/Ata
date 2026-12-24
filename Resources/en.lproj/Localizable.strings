@@ -135,7 +135,6 @@
 "No active microphone was found." = "No active microphone was found.";
 "No microphone — retrying…" = "No microphone — retrying…";
 "Reconnecting system audio…" = "Reconnecting system audio…";
-"Ata %@ · everything runs on your Mac" = "Ata %@ · everything runs on your Mac";
 "Ask me" = "Ask me";
 "Stop on its own when the meeting ends" = "Stop on its own when the meeting ends";
 "Apple speech recognition" = "Apple speech recognition";
@@ -298,7 +297,6 @@
 "Turn on Apple Intelligence in Settings to use it." = "Turn on Apple Intelligence in Settings to use it.";
 "This iPhone does not support Apple Intelligence." = "This iPhone does not support Apple Intelligence.";
 "Ask the people you record first. In many places it is the law." = "Ask the people you record first. In many places it is the law.";
-"Written on this Mac. Nothing leaves it." = "Written on this Mac. Nothing leaves it.";
 "Write notes on this Mac" = "Write notes on this Mac";
 "In person" = "In person";
 "Call on speaker" = "Call on speaker";
@@ -348,7 +346,6 @@
 /* The same sentences on the iPhone */
 "Show in Files" = "Show in Files";
 "Write notes on this iPhone" = "Write notes on this iPhone";
-"Written on this iPhone. Nothing leaves it." = "Written on this iPhone. Nothing leaves it.";
 "Ata can tell the other participants apart and learn their voices across meetings. Fingerprints stay on this iPhone." = "Ata can tell the other participants apart and learn their voices across meetings. Fingerprints stay on this iPhone.";
 "%d voices learned, all on this iPhone." = "%d voices learned, all on this iPhone.";
 "Voice fingerprints stay on this iPhone. Turning this on downloads 21 MB of models once." = "Voice fingerprints stay on this iPhone. Turning this on downloads 21 MB of models once.";
@@ -400,7 +397,6 @@
 "Voice recognition isn't available on this iPhone." = "Voice recognition isn't available on this iPhone.";
 "The whole recording. Tap to jump." = "The whole recording. Tap to jump.";
 "Add an AI summary" = "Add an AI summary";
-"Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone. Nothing leaves it." = "Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone. Nothing leaves it.";
 "Transcribe again in" = "Transcribe again in";
 "Heard once" = "Heard once";
 "This iPhone can't run Apple's on-device speech recognition." = "This iPhone can't run Apple's on-device speech recognition.";
@@ -454,7 +450,6 @@
 "Turn on notifications for Ata and the prompt arrives there. Until then the next meeting shows in Ata's window." = "Turn on notifications for Ata and the prompt arrives there. Until then the next meeting shows in Ata's window.";
 "Recording starts on its own when the meeting does, because \"When a meeting is detected\" is set to start recording." = "Recording starts on its own when the meeting does, because \"When a meeting is detected\" is set to start recording.";
 "A notification before the meeting, with a Record button. The recording is filed under the event's title, and the people invited are what Ata offers when it asks whose voice it heard." = "A notification before the meeting, with a Record button. The recording is filed under the event's title, and the people invited are what Ata offers when it asks whose voice it heard.";
-"Ata reads the calendars already in Calendar.app, your Google account included. Nothing leaves your Mac, and Ata never writes to a calendar." = "Ata reads the calendars already in Calendar.app, your Google account included. Nothing leaves your Mac, and Ata never writes to a calendar.";
 "Ata could not hear the other side of this call: the system audio track is silent, so only your side could be transcribed. Check that the call plays through the Mac's chosen output device, and that Ata still has System Audio permission in System Settings → Privacy & Security." = "Ata could not hear the other side of this call: the system audio track is silent, so only your side could be transcribed. Check that the call plays through the Mac's chosen output device, and that Ata still has System Audio permission in System Settings → Privacy & Security.";
 "Ata could not hear you in this recording: the microphone track is silent, so only the other side could be transcribed. Check the microphone in System Settings → Privacy & Security → Microphone." = "Ata could not hear you in this recording: the microphone track is silent, so only the other side could be transcribed. Check the microphone in System Settings → Privacy & Security → Microphone.";
 "The other side of this recording was corrupted: it arrived in pieces shorter than a second, playing too fast. Ata slowed those pieces back down. Longer stretches were left as recorded, and anything that was never captured is still missing." = "The other side of this recording was corrupted: it arrived in pieces shorter than a second, playing too fast. Ata slowed those pieces back down. Longer stretches were left as recorded, and anything that was never captured is still missing.";
@@ -533,9 +528,7 @@
 "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once." = "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once.";
 "Quit Ata" = "Quit Ata";
 "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there." = "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there.";
-"Whisper Large is the model Ata uses. It runs on this Mac, and nothing you record is uploaded." = "Whisper Large is the model Ata uses. It runs on this Mac, and nothing you record is uploaded.";
 "People you have named are included on their own. In a summary, they are spelled as written here." = "People you have named are included on their own. In a summary, they are spelled as written here.";
-"Written on this Mac by Apple Intelligence. Nothing leaves it." = "Written on this Mac by Apple Intelligence. Nothing leaves it.";
 "This month" = "This month";
 "Whisper Large" = "Whisper Large";
 "Remove older models (%@)?" = "Remove older models (%@)?";
@@ -680,12 +673,9 @@
 "Say “Record with Ata” to Siri to start a recording." = "Say “Record with Ata” to Siri to start a recording.";
 "Add the Ata widget to your Home Screen to see your last meeting." = "Add the Ata widget to your Home Screen to see your last meeting.";
 /* Track 2 */
-"Unlimited meetings on Mac and iPhone" = "Unlimited meetings on Mac and iPhone";
 "No monthly limit" = "No monthly limit";
 "Still transcribed on your Mac, private" = "Still transcribed on your Mac, private";
-"One subscription, both devices" = "One subscription, both devices";
 "Have Ata on iPhone?" = "Have Ata on iPhone?";
-"Subscribe there; this Mac unlocks by itself through iCloud." = "Subscribe there; this Mac unlocks by itself through iCloud.";
 "How it works" = "How it works";
 "Subscribe in Ata on your iPhone. This Mac unlocks through iCloud, and stays unlocked for three days after that subscription ends." = "Subscribe in Ata on your iPhone. This Mac unlocks through iCloud, and stays unlocked for three days after that subscription ends.";
 "Get Ata Pro for Mac — %@" = "Get Ata Pro for Mac — %@";
@@ -997,7 +987,6 @@
 "Then ask it about any meeting, in your own words." = "Then ask it about any meeting, in your own words.";
 "Then ask" = "Then ask";
 "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything.";
-"None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI." = "None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI.";
 "Pick up where you left off." = "Pick up where you left off.";
 "You can record already. Ata writes it up once this has arrived." = "You can record already. Ata writes it up once this has arrived.";
 "Ata stays in your menu bar" = "Ata stays in your menu bar";
@@ -1079,3 +1068,19 @@
 "Recording stopped" = "Recording stopped";
 "%@ stopped using the microphone, so Ata stopped recording." = "%@ stopped using the microphone, so Ata stopped recording.";
 "Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself." = "Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself.";
+
+/* What a Mac licence gives, wording that holds with an Ata account, and the name of a pane.
+   "Recording (settings)" is the pane; "Recording" is what Ata is doing right now. */
+"Unlimited meetings on this Mac" = "Unlimited meetings on this Mac";
+"Subscribe there and both are unlocked. This Mac follows by itself, through iCloud." = "Subscribe there and both are unlocked. This Mac follows by itself, through iCloud.";
+"%@/year" = "%@/year";
+"Deactivate your licence on this Mac?" = "Deactivate your licence on this Mac?";
+"This Mac goes back to the free minutes, unless an iPhone subscription covers it. You can use the key again, here or on another Mac." = "This Mac goes back to the free minutes, unless an iPhone subscription covers it. You can use the key again, here or on another Mac.";
+"Ata %@ · transcribes on your Mac" = "Ata %@ · transcribes on your Mac";
+"Whisper Large is the model Ata uses. It runs on this Mac, and your audio is never sent to Ata's servers." = "Whisper Large is the model Ata uses. It runs on this Mac, and your audio is never sent to Ata's servers.";
+"Written on this Mac by Apple Intelligence." = "Written on this Mac by Apple Intelligence.";
+"Written on this iPhone by Apple Intelligence." = "Written on this iPhone by Apple Intelligence.";
+"Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone." = "Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone.";
+"Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar." = "Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar.";
+"None of them is on this Mac yet. When one is, connect it in Settings, under “%@”." = "None of them is on this Mac yet. When one is, connect it in Settings, under “%@”.";
+"Recording (settings)" = "Recording";

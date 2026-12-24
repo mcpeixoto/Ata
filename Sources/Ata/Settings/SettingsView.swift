@@ -35,7 +35,7 @@ struct SettingsView: View {
         List(selection: $selection) {
             identity
             Label("General", systemImage: "gearshape").tag(SettingsPane.general)
-            Label("Recording", systemImage: "record.circle").tag(SettingsPane.recording)
+            Label("Recording (settings)", systemImage: "record.circle").tag(SettingsPane.recording)
             Label("Transcription", systemImage: "waveform").tag(SettingsPane.transcription)
             Label("Storage", systemImage: "internaldrive").tag(SettingsPane.storage)
             Label("Ata Pro", systemImage: "sparkles").tag(SettingsPane.pro)
@@ -59,7 +59,7 @@ struct SettingsView: View {
             AppGlyph(size: 32)
             Text("Settings")
                 .ataTitle()
-            Text(L("Ata %@ · everything runs on your Mac", Updater.currentVersion))
+            Text(L("Ata %@ · transcribes on your Mac", Updater.currentVersion))
                 .ataCaption()
                 .foregroundStyle(.secondary)
                 .lineLimit(3)

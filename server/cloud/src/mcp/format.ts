@@ -35,7 +35,13 @@ export const listLine = (m: MeetingLine) => [
 export const personLine = (p: CloudPerson) =>
   `${p.name} — ${p.meetings} ${p.meetings === 1 ? "meeting" : "meetings"}, latest ${p.last_seen_local}`;
 
-export function meetingText(m: CloudMeeting, transcript: boolean): string {
+/** `offset` is where in the transcript to start. Null when the transcript ends before it. */
+export function meetingText(m: CloudMeeting, transcript: boolean, offset = 0): string | null {
+  const rows = transcript && m.has_transcript
+    ? m.transcript.map((r) => ({ t: r.t, line: `[${r.t}] ${r.speaker}: ${r.text}` })) : [];
+  // The first answer already gave the summary and the notes.
+  if (transcript && offset > 0) return capped([`# ${m.title}`, "", m.started_local, "", "## Transcript"].join("\n"), rows, offset);
+
   const header = [`# ${m.title}`, "", m.started_local];
   if (m.duration_s !== null) header.push(`Duration: ${minutes(m.duration_s)}`);
   if (m.participants.length) header.push(`Participants: ${m.participants.join(", ")}`);
@@ -50,33 +56,54 @@ export function meetingText(m: CloudMeeting, transcript: boolean): string {
       header.push(`- [${o.t}]${o.line === null ? "" : ` ${o.line}`}${note ? ` — ${note}` : ""}`);
     }
   }
-  const rows: { t: string; line: string }[] = [];
-  if (transcript && m.has_transcript) {
-    header.push("", "## Transcript");
-    for (const r of m.transcript) rows.push({ t: r.t, line: `[${r.t}] ${r.speaker}: ${r.text}` });
-  }
-  return capped(header.join("\n"), rows);
+  if (transcript && m.has_transcript) header.push("", "## Transcript");
+  return capped(header.join("\n"), rows, 0);
 }
 
 const cutNotice = (time: string) => `\n\nThe transcript is cut at about 150,000 characters, through ${time}.`;
 
-function capped(header: string, rows: { t: string; line: string }[]): string {
-  const whole = [header, ...rows.map((r) => r.line)].join("\n");
-  // Never fewer code units than characters, so this is certainly short enough.
-  if (whole.length <= TEXT_CAP) return whole;
+/** Room for the transcript when the notes alone fill an answer, so reading on always moves forward. */
+const LEAST_PIECE = 1_000;
 
-  let size = count(header);
-  const kept = [header];
-  let last = "00:00";
-  for (const row of rows) {
-    size += 1 + count(row.line);
-    if (size > TEXT_CAP) return kept.join("\n") + cutNotice(last);
-    kept.push(row.line);
-    last = row.t;
+/** Offsets count characters of the transcript: its lines joined by newlines. */
+function capped(header: string, rows: { t: string; line: string }[], offset: number): string | null {
+  if (offset === 0) {
+    const whole = [header, ...rows.map((r) => r.line)].join("\n");
+    // Never fewer code units than characters, so this is certainly short enough.
+    if (whole.length <= TEXT_CAP) return whole;
   }
-  if (size <= TEXT_CAP) return whole;
+
+  const room = Math.max(TEXT_CAP - count(header), LEAST_PIECE);
+  const kept = [header];
+  let used = 0;
+  let last = "00:00";
+  let start = 0; // of this line, in the transcript
+  for (const row of rows) {
+    const length = count(row.line);
+    const skip = Math.max(0, offset - start);
+    if (skip < length) {
+      const left = length - skip;
+      if (used + 1 + left > room) {
+        let next = start + skip;
+        // A line longer than a whole answer is given in pieces.
+        if (used === 0) {
+          kept.push(graphemes(row.line).slice(skip, skip + room - 1).join(""));
+          next += room - 1;
+          last = row.t;
+        }
+        return kept.join("\n") + cutNotice(last) + ` To read on, call get_meeting again with offset ${next}.`;
+      }
+      kept.push(skip === 0 ? row.line : graphemes(row.line).slice(skip).join(""));
+      used += 1 + left;
+      last = row.t;
+    }
+    start += length + 1;
+  }
+  if (used === 0 && offset > 0) return null;
+  const text = kept.join("\n");
+  if (rows.length > 0 || count(text) <= TEXT_CAP) return text;
   const notice = cutNotice("00:00");
-  return graphemes(whole).slice(0, TEXT_CAP - count(notice)).join("") + notice;
+  return graphemes(text).slice(0, TEXT_CAP - count(notice)).join("") + notice;
 }
 
 /** Up to three places where the words are, for a search result. */

@@ -27,7 +27,7 @@ struct SettingsProPane: View {
                     }
                 }
                 if licence.isActive {
-                    Button("Deactivate") { Task { await licence.deactivate() } }
+                    DeactivateLicenceButton { Text("Deactivate") }
                 }
             }
         }

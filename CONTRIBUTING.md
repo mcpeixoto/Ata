@@ -71,7 +71,7 @@ CI also attaches a fresh set to every pull request as a downloadable artifact.
 | `Diarization.swift`, `Voices.swift`, `People*.swift` | who spoke when, the voice library, the People tab |
 | `MergedAudio.swift`, `AudioFiles.swift` | `meeting.mp3`, compression, decoding, splitting for upload |
 | `MeetingView.swift`, `MeetingModel.swift` | a meeting's own window: player, notes, transcript, its voices |
-| `MenuIcon.swift` | the menu bar icon while recording, as set in Settings → Menu bar |
+| `MenuIcon.swift` | the menu bar icon while recording, as set in Settings → Advanced |
 | `PopoverView.swift`, `SettingsView.swift`, `OnboardingView.swift` | the UI |
 | `Sources/CLame/` | the LAME MP3 encoder, vendored unchanged; see its README |
 
