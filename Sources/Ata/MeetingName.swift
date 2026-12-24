@@ -43,13 +43,13 @@ enum MeetingNaming {
     }
 
     /// The model's reply as a title, or nil when it isn't one. Measured on Apple's
-    /// model: the first line is usually the title, sometimes labelled "Title:" or in
+    /// model: the first line is usually the title, sometimes labelled "Title:" or "Subject:" or in
     /// bold, and what follows repeats the summary.
     static func written(fromReply reply: String) -> String? {
         guard var line = reply.split(whereSeparator: \.isNewline).map(String.init)
             .first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return nil }
         line = line.replacingOccurrences(of: "**", with: "")
-        if let label = line.range(of: #"^\s*(title|título)\s*:\s*"#, options: [.regularExpression, .caseInsensitive]) {
+        if let label = line.range(of: #"^\s*(title|título|subject|assunto)\s*:\s*"#, options: [.regularExpression, .caseInsensitive]) {
             line.removeSubrange(label)
         }
         line = line.trimmingCharacters(in: CharacterSet(charactersIn: " \t\"“”«»#*-."))

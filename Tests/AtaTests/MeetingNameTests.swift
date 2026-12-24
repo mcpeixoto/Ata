@@ -77,6 +77,8 @@ final class MeetingNameTests: XCTestCase {
         XCTAssertEqual(MeetingNaming.written(fromReply: "**Jantar no sábado**\n\n- Jantar no sábado às 20h"),
                        "Jantar no sábado")
         XCTAssertEqual(MeetingNaming.written(fromReply: "Título: Orçamento 2027."), "Orçamento 2027")
+        XCTAssertEqual(MeetingNaming.written(fromReply: "Subject: Launch Date Confirmation"), "Launch Date Confirmation")
+        XCTAssertEqual(MeetingNaming.written(fromReply: "Assunto: Atrasos na entrega"), "Atrasos na entrega")
         XCTAssertNil(MeetingNaming.written(fromReply: ""))
         XCTAssertNil(MeetingNaming.written(fromReply: "Onboarding copy finished, QA gets two days with build. Rita finishes copy."),
                      "a sentence is not a title")
@@ -124,6 +126,7 @@ final class MeetingNameTests: XCTestCase {
             let tag = try XCTUnwrap(written, overview)
             print("NAMED:", tag.text)
             XCTAssertFalse(tag.manual)
+            XCTAssertFalse(tag.text.contains(":"), "a label was left in: \(tag.text)")
             XCTAssertLessThanOrEqual(tag.text.count, 60)
         }
     }
