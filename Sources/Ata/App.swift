@@ -226,6 +226,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
+    /// Not reached by a crash, which is how the updater tells the two apart.
+    func applicationWillTerminate(_ notification: Notification) {
+        UpdateTrial.quitCleanly()
+    }
+
     /// Ends any other copy of Ata running from this same app bundle — typically
     /// the pre-update copy, which Ata 2.1 and 2.2 left hung after updating.
     /// Two copies would also fight over the microphone and the meetings folder.
