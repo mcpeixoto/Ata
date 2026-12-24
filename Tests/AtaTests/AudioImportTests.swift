@@ -74,4 +74,18 @@ final class AudioImportTests: XCTestCase {
         XCTAssertEqual(Library.stagedIDs(), staged)
         XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "not audio")
     }
+
+    func testABrokenFileSaysSoInsteadOfAnErrorNumber() throws {
+        let copy = try folder().appendingPathComponent("not-audio.m4a")
+        try Data("not audio".utf8).write(to: copy)
+        XCTAssertThrowsError(try AudioImport.meeting(from: copy)) { error in
+            XCTAssertEqual(error as? AudioImport.Failure, .unreadable)
+            XCTAssertFalse(error.localizedDescription.contains("coreaudio"))
+        }
+    }
+
+    func testAFullDiskIsNotCalledADamagedFile() {
+        let full = CocoaError(.fileWriteOutOfSpace)
+        XCTAssertEqual((AudioImport.Failure.explaining(full) as? CocoaError)?.code, .fileWriteOutOfSpace)
+    }
 }

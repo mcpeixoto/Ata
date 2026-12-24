@@ -135,4 +135,27 @@ final class RecordHomeModelTests: XCTestCase {
         XCTAssertFalse(RecordHomeModel.showsSavedToast(wasStopping: false, isIdle: true, failed: false))
         XCTAssertFalse(RecordHomeModel.showsSavedToast(wasStopping: true, isIdle: false, failed: false))
     }
+
+    func testTheExampleAloneStillAsksForAFirstRecording() {
+        let cards = RecordHomeModel.cards(libraryIsEmpty: true, hasRecents: true, transcribing: false, isPro: false,
+                                          usedMinutes: 0, limitMinutes: 300,
+                                          bannerDismissedThisMonth: false, tip: nil)
+        XCTAssertTrue(cards.firstRun)
+        XCTAssertTrue(cards.recents, "the example is still there to open")
+    }
+
+    func testAPhoneThatCannotWriteTranscriptsSaysSoBeforeRecording() {
+        func gap(engine: Bool = true, setting: String = "auto", device: String? = "pl",
+                 supported: Bool = false, dismissed: String = "") -> RecordHomeModel.SpeechGap? {
+            RecordHomeModel.speechGap(engineAvailable: engine, setting: setting, deviceLanguage: device,
+                                      supported: supported, dismissedLanguage: dismissed)
+        }
+        XCTAssertEqual(gap(engine: false, device: "en", supported: true), .noEngine)
+        XCTAssertEqual(gap(), .language("pl"))
+        XCTAssertNil(gap(device: "pt", supported: true))
+        XCTAssertNil(gap(setting: "en"), "a language chosen by hand is a supported one")
+        XCTAssertNil(gap(dismissed: "pl"))
+        XCTAssertEqual(gap(device: "nl", dismissed: "pl"), .language("nl"))
+        XCTAssertNil(gap(device: nil))
+    }
 }

@@ -5,7 +5,7 @@ permalink: /privacy/
 
 # Privacy Policy
 
-_Last updated: 21 December 2026_
+_Last updated: 24 December 2026_
 
 Ata records meetings and turns them into transcripts. It is built so that
 your recordings belong to you and nobody else, including us.
@@ -52,8 +52,8 @@ used to track you. The privacy manifest lists it as product interaction (the
 funnel counts) and other usage data (the rest of the daily count, including
 the campaign id), both for analytics, with linked and tracking set to false.
 
-That is all. Ata has no crash reporting service. The Ata account below is
-optional, and without it nothing else reaches us. The app
+That is all. Ata has no crash reporting service. The Ata account and the Mac
+licence below are optional, and without them nothing else reaches us. The app
 does not show ads; the campaign id above only says which Search Ads campaign
 an install came from, when it came from one. Without an Ata account, we never receive your audio,
 your transcripts, your notes, meeting titles or the names of the people in
@@ -96,6 +96,13 @@ pick. Your audio and the voice fingerprints are never sent to Ata's servers.
 hash of it and an encrypted short hint (like m***@gmail.com), not the address
 itself. The code is sent through our email provider, SMTP2GO.
 
+**Your device.** When you sign in, Ata sends the name of your device and whether
+it is a Mac or an iPhone. On a Mac that is the computer name from System
+Settings, which often includes your own, like "Ana's MacBook Air". An iPhone
+normally says only "iPhone". We keep the name with that sign-in, to tell your
+devices apart, until you sign out on that device, it goes 180 days without use,
+or you delete the account.
+
 **Where.** On Cloudflare, in a database kept in the European Union. The sign-in
 tokens of your connected AI apps are stored only as hashes.
 
@@ -122,18 +129,22 @@ touched. To get a copy of what we hold, write to ata@peixotolabs.com.
 - **Model downloads.** The first time it needs them, Ata downloads speech and
   speaker models from Hugging Face. Nothing about you is sent with the request.
 - **Updates on the Mac.** The Mac app checks GitHub for new releases.
-- **Licence check on the Mac.** If you bought a licence, Ata sends its key to our
-  licence server to confirm it. The payment is handled by Stripe; we never see
-  your card details.
-- **Your Ata account,** if you create one and turn on sync: the meeting text
-  described above.
+- **Licence check on the Mac.** If you turn on a licence, Ata sends its key and the
+  name of your Mac (the computer name from System Settings) to our licence server.
+  We keep the name with the key until you deactivate the licence on that Mac.
+  Afterwards Ata sends the key and the id it was given, to check that the licence
+  is still valid. If you ask for your key by email, Ata sends the address you type;
+  we store the buyer's address only as a one-way hash. The payment is handled by
+  Stripe; we never see your card details.
+- **Your Ata account,** if you create one: your sign-in and your device's name, and
+  the meeting text once you turn on sync, as described above.
 - **The daily count** described above, unless you turn it off.
 
 ## Purchases
 
 The optional Ata Pro subscription on iPhone is sold and managed by Apple. We
 receive no payment details; Apple only tells the app whether a subscription is
-active.
+active. A licence for the Mac is sold on the web and paid through Stripe.
 
 ## Recording other people
 
@@ -142,7 +153,7 @@ you record for their consent first.
 
 ## Children
 
-Ata is not directed at children and collects no personal data from anyone.
+Ata is not directed at children.
 
 ## Contact
 

@@ -392,8 +392,25 @@ enum Coordinated {
         if let coordinationError { throw coordinationError }
     }
 
+    /// Whether a deleted meeting can still be got back. The Mac has a Trash the
+    /// person can open and iCloud Drive has Recently Deleted. An iPhone without
+    /// iCloud has neither: iOS only hides the folder in `Documents/.Trash`, audio
+    /// and all, after Ata has said it is deleted.
+    static var keepsDeletedCopy: Bool {
+        #if os(iOS)
+        CloudLibrary.isActive
+        #else
+        true
+        #endif
+    }
+
     /// Moves `url` to the Trash, so the other device sees it go as one change.
-    static func trash(_ url: URL) throws {
+    /// Without a Trash to open, it is deleted.
+    static func trash(_ url: URL, keepsCopy: Bool = keepsDeletedCopy) throws {
+        guard keepsCopy else {
+            try remove(url)
+            return
+        }
         guard CloudLibrary.isActive else {
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             return

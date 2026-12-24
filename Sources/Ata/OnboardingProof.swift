@@ -388,7 +388,8 @@ struct LocalAgentsProof: View {
                         .toggleStyle(AppSwitchStyle())
                     }
                     Text(verbatim: connections.noneInstalled
-                         ? L("None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI.")
+                         ? L("None of them is on this Mac yet. When one is, connect it in Settings, under “%@”.",
+                             L(SettingsPane.agentTitle(showsCloud: AtaCloud.isConfigured)))
                          : L("Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything."))
                         .ataCaption().foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -114,6 +114,11 @@ struct Meeting: Codable, Identifiable, Equatable {
 
     var latestTranscription: TranscriptionRecord? { transcriptions?.last }
 
+    /// The latest run finished without hearing a word: a wrong language, a bad
+    /// track, or silence. The recording is then all there is of the meeting, so no
+    /// setting removes or compresses it. False for a meeting with no run on record.
+    var hasEmptyTranscript: Bool { latestTranscription?.words == 0 }
+
     var micAudioURL: URL? { Self.resolveAudio(micURL) }
     var systemAudioURL: URL? { Self.resolveAudio(systemURL) }
 
@@ -380,9 +385,11 @@ enum Library {
         return d
     }()
 
-    static func save(_ m: Meeting) {
+    /// False when meeting.json could not be written; what was there before stays.
+    @discardableResult
+    static func save(_ m: Meeting) -> Bool {
         // A stand-in for a meeting.json still in iCloud: writing it would replace the real one.
-        guard !m.isPlaceholder else { return }
+        guard !m.isPlaceholder else { return false }
         var m = m
         // A copy held since before the user changed the category (a recording
         // being stopped, a transcript being finished) must not put the old one back.
@@ -397,8 +404,10 @@ enum Library {
         do {
             try FileManager.default.createDirectory(at: m.dir, withIntermediateDirectories: true)
             try Coordinated.write(encoder.encode(m), to: m.metaURL)
+            return true
         } catch {
             NSLog("Ata: could not save \(m.id): \(error)")
+            return false
         }
     }
 
@@ -722,7 +731,25 @@ enum Library {
         return url
     }
 
-    /// Moves the meeting's folder to the Trash. False when it is still there.
+    /// How long iOS says a deleted file stays in Recently Deleted.
+    static let deletedCopyLifetime: TimeInterval = 30 * 24 * 3600
+
+    /// Removes meetings an older Ata left hidden in `trash` on the iPhone more
+    /// than 30 days ago. Only folders that are a meeting: anything else there
+    /// was deleted by someone else, in Files. One whose date can't be read stays.
+    static func sweepDeletedCopies(in trash: URL, now: Date = Date()) {
+        let fm = FileManager.default
+        guard let kids = try? fm.contentsOfDirectory(at: trash,
+                                                     includingPropertiesForKeys: [.addedToDirectoryDateKey]) else { return }
+        for folder in kids where fm.fileExists(atPath: folder.appendingPathComponent("meeting.json").path) {
+            guard let deleted = try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate,
+                  now.timeIntervalSince(deleted) > deletedCopyLifetime else { continue }
+            try? fm.removeItem(at: folder)
+        }
+    }
+
+    /// Moves the meeting's folder to the Trash, or deletes it where there is no
+    /// Trash to open. False when it is still there.
     @discardableResult
     static func trash(_ m: Meeting) -> Bool {
         do {

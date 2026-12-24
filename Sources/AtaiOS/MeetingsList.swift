@@ -297,6 +297,13 @@ private struct MeetingScreen: View {
             }
             .onChange(of: navigation.pendingSeek) { _, _ in consumeSeek() }
             .onDisappear { model.close() }
+            .task {
+                // After a moment to read, and not if they have already left.
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let meeting = model.meeting,
+                      meeting.isSample != true, meeting.status == .done else { return }
+                PhoneStore.shared.askForReviewIfDue()
+            }
     }
 
     /// An Ask citation opened this meeting at a time. Applied once, including

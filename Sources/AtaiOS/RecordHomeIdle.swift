@@ -11,13 +11,19 @@ struct RecordHomeIdle: View {
     @AppStorage(RecordHomeModel.bannerDismissedMonthKey) private var bannerMonth = ""
     @AppStorage(RecordHomeModel.dismissedTipsKey) private var dismissedTips = ""
 
+    @AppStorage(Pref.language) private var language = "auto"
+    @AppStorage("speechGapDismissedLanguage") private var dismissedLanguage = ""
+    @State private var speechGap: RecordHomeModel.SpeechGap?
+
     private var navigation: PhoneNavigation { .shared }
 
     var body: some View {
         let now = Date()
         let library = store.meetings.filter { $0.status != .recording }
+        let own = library.filter { $0.isSample != true }
         let cards = RecordHomeModel.cards(
-            libraryIsEmpty: library.isEmpty,
+            libraryIsEmpty: own.isEmpty,
+            hasRecents: !library.isEmpty,
             transcribing: transcribingMeeting != nil,
             isPro: access.isPro,
             usedMinutes: store.freeUsed,
@@ -28,7 +34,7 @@ struct RecordHomeIdle: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                header(library: library, now: now)
+                header(library: own, now: now)
                 banners(cards)
                 hero
                 if cards.transcribing, let meeting = transcribingMeeting {
@@ -45,6 +51,19 @@ struct RecordHomeIdle: View {
             .padding(.vertical, Theme.Space.l)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .task(id: language + dismissedLanguage) { await checkSpeech() }
+    }
+
+    /// The simulator has no speech engine, so the screenshots never ask.
+    private func checkSpeech() async {
+        guard !Snapshots.rendering else { return }
+        let code = Locale.preferredLanguages.first
+            .flatMap { Locale(identifier: $0).language.languageCode?.identifier }
+        var supported = true
+        if let code { supported = await AppleSpeechEngine.localeID(for: code) != nil }
+        speechGap = RecordHomeModel.speechGap(engineAvailable: AppleSpeechEngine.isAvailable, setting: language,
+                                              deviceLanguage: code, supported: supported,
+                                              dismissedLanguage: dismissedLanguage)
     }
 
     // MARK: Header
@@ -98,6 +117,18 @@ struct RecordHomeIdle: View {
         }
         if let warning = store.warning {
             Banner(kind: .warning, mark: .symbol("exclamationmark.circle.fill"), title: Text(verbatim: warning))
+        }
+        switch speechGap {
+        case .noEngine:
+            Banner(kind: .warning, mark: .symbol("exclamationmark.circle.fill"),
+                   title: Text("This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here."))
+        case .language(let code):
+            Banner(kind: .warning, mark: .symbol("exclamationmark.circle.fill"),
+                   title: Text(verbatim: L("Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly.",
+                                           AppleSpeech.languageName(code))),
+                   dismiss: { dismissedLanguage = code })
+        case nil:
+            EmptyView()
         }
         if cards.quotaBanner {
             let left = FreeQuota.remaining(used: store.freeUsed)

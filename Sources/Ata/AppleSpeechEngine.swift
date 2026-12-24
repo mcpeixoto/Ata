@@ -29,7 +29,9 @@ enum AppleSpeechEngine {
     static func transcribe(audio: URL, speaker: String, language: String, plausible: [String],
                            progress: @escaping @Sendable (Double) -> Void,
                            stage: @escaping @Sendable (TranscribeStage) -> Void = { _ in }) async throws -> [Segment] {
-        guard #available(macOS 26.0, iOS 26.0, *) else { throw AppleSpeechError.unavailable }
+        // Without the engine the list of languages is empty, and every one of them
+        // would be reported as the problem.
+        guard #available(macOS 26.0, iOS 26.0, *), isAvailable else { throw AppleSpeechError.unavailable }
 
         let supported = await AppleSpeechRecognizer.supportedLocaleIDs()
         let codes = language == "auto" ? plausible : [language]

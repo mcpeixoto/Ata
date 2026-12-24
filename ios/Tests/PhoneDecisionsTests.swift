@@ -316,4 +316,11 @@ final class WidgetRecordingFaceTests: XCTestCase {
         XCTAssertEqual(WidgetRecordingFace.clock(3661), "1:01:01")
         XCTAssertEqual(WidgetRecordingFace.clock(0), "0:00")
     }
+
+    /// The paywall says "Day 5: reminder" only when a reminder can arrive.
+    func testTheReminderIsPromisedOnlyWhenItCanBeKept() {
+        XCTAssertEqual(PlanMath.promisedReminderDay(trialDays: 7, notificationsDenied: false), 5)
+        XCTAssertNil(PlanMath.promisedReminderDay(trialDays: 7, notificationsDenied: true))
+        XCTAssertNil(PlanMath.promisedReminderDay(trialDays: 2, notificationsDenied: false))
+    }
 }

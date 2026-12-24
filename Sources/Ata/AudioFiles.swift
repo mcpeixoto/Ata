@@ -15,6 +15,23 @@ enum AudioFiles {
         try data.write(to: destination, options: .atomic)
     }
 
+    /// What the user's settings do to a meeting's tracks once it has a transcript:
+    /// nothing, compress them, or remove them. The same on the Mac and the iPhone.
+    /// A transcript with no words in it leaves them exactly as they are.
+    static func settle(_ m: Meeting, keep: Bool, compress: Bool,
+                       beforeCompressing: () async -> Void = {}) async {
+        guard !m.hasEmptyTranscript else { return }
+        guard keep else {
+            for url in m.audioFilesToDiscard { try? Coordinated.remove(url) }
+            return
+        }
+        guard compress else { return }
+        await beforeCompressing()
+        for wav in [m.micURL, m.systemURL] where Paths.fileSize(wav) > 44 {
+            _ = await compressToM4A(wav)
+        }
+    }
+
     /// Re-encodes a WAV to AAC in an m4a container and deletes the WAV on success.
     ///
     /// Speech at 16 kHz mono shrinks roughly tenfold, which is what makes keeping

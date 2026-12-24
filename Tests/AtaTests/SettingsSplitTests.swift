@@ -46,4 +46,17 @@ final class SettingsSplitTests: XCTestCase {
     func testAnUnmeasuredColumnDoesNotCollapse() {
         XCTAssertFalse(SettingsNoteLayout.collapses(String(repeating: "word ", count: 80), width: 0))
     }
+
+    /// What is counted is read next to the switch, not behind a button. 400 pt is
+    /// narrower than the pane ever draws the note.
+    func testTheUsageStatsNoteStaysInTheOpenInBothLanguages() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        for language in ["en", "pt"] {
+            let url = root.appendingPathComponent("Resources/\(language).lproj/Localizable.strings")
+            let table = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
+            let note = try XCTUnwrap(table.first { $0.key.hasPrefix("Once a day: app version") }?.value)
+            XCTAssertFalse(SettingsNoteLayout.collapses(note, width: 400), language)
+        }
+    }
 }

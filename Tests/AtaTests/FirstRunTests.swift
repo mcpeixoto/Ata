@@ -156,4 +156,93 @@ final class UpdateRollbackTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: binary.path))
     }
+
+    /// An installed new version and the old one set aside, both with a "v" file.
+    private func update(in root: URL, binary source: String) throws -> (app: URL, backup: URL, binary: URL) {
+        let fm = FileManager.default
+        let app = root.appendingPathComponent("Ata.app"), backup = root.appendingPathComponent("old.app")
+        let binary = app.appendingPathComponent("Contents/MacOS/Ata")
+        try fm.createDirectory(at: binary.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(atPath: source, toPath: binary.path)
+        try "new".write(to: app.appendingPathComponent("v"), atomically: true, encoding: .utf8)
+        try fm.createDirectory(at: backup, withIntermediateDirectories: true)
+        try "old".write(to: backup.appendingPathComponent("v"), atomically: true, encoding: .utf8)
+        return (app, backup, binary)
+    }
+
+    /// Stands in for /usr/bin/open: runs `body` instead of opening the app.
+    private func opener(in root: URL, _ body: String) throws -> URL {
+        let url = root.appendingPathComponent("open.sh")
+        try "#!/bin/sh\n\(body)\n".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    /// An agent's `--mcp` child from before the update has the app's path too.
+    func testALeftoverMCPProcessDoesNotVouchForACrashedVersion() throws {
+        let root = try folder()
+        let (app, backup, binary) = try update(in: root, binary: "/bin/bash")
+
+        let agent = Process()
+        agent.executableURL = binary
+        agent.arguments = ["-c", "/bin/sleep 20; true", "--mcp"]
+        try agent.run()
+        defer { agent.terminate() }
+
+        try run(Updater.relaunchScript(app: app.path, backup: backup.path, open: "/usr/bin/true", settle: 0))
+
+        XCTAssertTrue(agent.isRunning)
+        XCTAssertEqual(try String(contentsOf: app.appendingPathComponent("v"), encoding: .utf8), "old")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
+    }
+
+    /// Quit within the settling time: the new version ran, so it stays, and Ata stays closed.
+    @MainActor
+    func testAVersionThePersonQuitIsKept() throws {
+        let root = try folder()
+        let (app, backup, _) = try update(in: root, binary: "/bin/sleep")
+        let trial = root.appendingPathComponent("support/update-trial")
+        let opened = root.appendingPathComponent("opened")
+        let open = try opener(in: root, "echo x >> '\(opened.path)'")
+
+        let script = Process()
+        script.executableURL = URL(fileURLWithPath: "/bin/sh")
+        script.arguments = ["-c", Updater.relaunchScript(app: app.path, backup: backup.path, open: open.path,
+                                                         settle: 3, trial: trial)]
+        try script.run()
+        let deadline = Date().addingTimeInterval(10)
+        while !FileManager.default.fileExists(atPath: opened.path), Date() < deadline { usleep(50_000) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: trial.path), "left before the new copy opens")
+        // What applicationWillTerminate does in the new copy.
+        UpdateTrial.quitCleanly(trial)
+        script.waitUntilExit()
+
+        XCTAssertEqual(try String(contentsOf: app.appendingPathComponent("v"), encoding: .utf8), "new")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: backup.path))
+        XCTAssertEqual(try String(contentsOf: opened, encoding: .utf8), "x\n", "not opened a second time")
+    }
+
+    /// The same, but it went down without quitting.
+    func testAVersionThatCrashedIsReplaced() throws {
+        let root = try folder()
+        let (app, backup, _) = try update(in: root, binary: "/bin/sleep")
+        let trial = root.appendingPathComponent("support/update-trial")
+
+        try run(Updater.relaunchScript(app: app.path, backup: backup.path, open: "/usr/bin/true", settle: 0,
+                                       trial: trial))
+
+        XCTAssertEqual(try String(contentsOf: app.appendingPathComponent("v"), encoding: .utf8), "old")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: trial.path), "nothing left behind")
+    }
+
+    /// The old copy quits to make room for the new one: that is not the new one quitting.
+    @MainActor
+    func testTheOldCopyQuittingDoesNotCountAsTheNewOneQuitting() throws {
+        let file = try folder().appendingPathComponent("update-trial")
+        try Data().write(to: file)
+        UpdateTrial.handingOver = true
+        defer { UpdateTrial.handingOver = false }
+        UpdateTrial.quitCleanly(file)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    }
 }

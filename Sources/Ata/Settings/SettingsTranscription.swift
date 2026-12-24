@@ -16,7 +16,7 @@ struct SettingsTranscriptionPane: View {
         Form {
             Section("Transcription") {
                 LocalModelRows()
-                SettingsNote(L("Whisper Large is the model Ata uses. It runs on this Mac, and nothing you record is uploaded."))
+                SettingsNote(L("Whisper Large is the model Ata uses. It runs on this Mac, and your audio is never sent to Ata's servers."))
                 TextField("Your name in the transcript", text: $myName, prompt: Text("Me"))
                 Picker("Language", selection: $language) {
                     Text("Automatic").tag("auto")
@@ -54,7 +54,7 @@ struct SettingsTranscriptionPane: View {
     @ViewBuilder
     private var summaryFootnote: some View {
         if AppleModel.isAvailable {
-            SettingsNote(L("Written on this Mac by Apple Intelligence. Nothing leaves it."))
+            SettingsNote(L("Written on this Mac by Apple Intelligence."))
         } else {
             if let reason = AppleModel.unavailableReason {
                 SettingsNote(reason, tone: .warning)

@@ -101,6 +101,9 @@ final class PhoneStore: ObservableObject {
         OnboardingMigration.migrate(steps: OnboardingMigration.iphone)
         mode = Pref.d.string(forKey: Pref.recordingMode).flatMap(RecordingMode.init(rawValue:)) ?? .inPerson
         try? CloudLibrary.createFolder(Paths.meetingsDir)
+        Task.detached(priority: .background) {
+            Library.sweepDeletedCopies(in: URL.documentsDirectory.appendingPathComponent(".Trash", isDirectory: true))
+        }
         // Meetings play through the speaker even with the silent switch on.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
 
@@ -911,14 +914,8 @@ final class PhoneStore: ObservableObject {
     private func handleAudio(of m: Meeting) async {
         guard m.isMine else { return }
         await saveMergedAudio(of: m)?.value
-        guard Pref.d.bool(forKey: Pref.keepAudio) else {
-            for url in m.audioFilesToDiscard { try? Coordinated.remove(url) }
-            return
-        }
-        guard Pref.d.bool(forKey: Pref.compressAudio) else { return }
-        for wav in [m.micURL, m.systemURL] where Paths.fileSize(wav) > 44 {
-            _ = await AudioFiles.compressToM4A(wav)
-        }
+        await AudioFiles.settle(m, keep: Pref.d.bool(forKey: Pref.keepAudio),
+                                compress: Pref.d.bool(forKey: Pref.compressAudio))
     }
 
     /// Writes meeting.mp3 in the background, once per meeting; see the Mac's AppStore.
@@ -972,23 +969,30 @@ final class PhoneStore: ObservableObject {
         if snapshot.save() { WidgetCenter.shared.reloadAllTimelines() }
     }
 
-    /// A transcript that landed. The third one may ask for a review: never while
-    /// recording, at most once for this version, and not on a day the Pro sheet
-    /// was already shown.
+    /// A transcript that landed. Counted here and nothing more: this often runs in
+    /// the background, where asking for a review shows nothing and used up this
+    /// version's one attempt.
     private func noteSuccessfulTranscript() {
         let count = Pref.d.integer(forKey: Pref.reviewTranscripts) + 1
         Pref.d.set(count, forKey: Pref.reviewTranscripts)
         if count == 1 { Funnel.count(.firstTranscript) }
+    }
+
+    /// A finished meeting is on screen. From the third transcript on this may ask
+    /// for a review: never while recording, at most once for this version, and not
+    /// on a day the Pro sheet was already shown.
+    func askForReviewIfDue() {
+        let count = Pref.d.integer(forKey: Pref.reviewTranscripts)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let lastShown = Pref.d.double(forKey: Pref.proPromptLastShown)
         let proToday = lastShown > 0 && Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastShown))
         guard ReviewPrompt.shouldRequest(successfulTranscripts: count, isRecording: isRecording,
                                          lastPromptedVersion: Pref.d.string(forKey: Pref.reviewPromptedVersion),
-                                         currentVersion: version, proSheetShownToday: proToday) else { return }
+                                         currentVersion: version, proSheetShownToday: proToday),
+              ReviewPrompt.requestReview() else { return }
         Pref.d.set(version, forKey: Pref.reviewPromptedVersion)
         // The first-transcript sheet reads this so the two never share a day.
         Pref.d.set(ProPrompt.dayID(Date()), forKey: ProPrompt.reviewPromptDayKey)
-        ReviewPrompt.requestReview()
     }
 
     /// Pause or resume the transcription queue. Cancelling the running job is

@@ -17,6 +17,8 @@ final class LicenceTests: XCTestCase {
         var reply = LicenceReply(ok: true, instanceID: "11111111-1111-1111-1111-111111111111",
                                  status: .active, plan: "yearly", expiresAt: nil, error: nil, httpStatus: 200)
         var thrown: Error?
+        /// Runs before `validate` answers.
+        var whileValidating: (() async throws -> Void)?
 
         func activate(key: String, instanceName: String) async throws -> LicenceReply {
             calls.append("activate")
@@ -29,6 +31,7 @@ final class LicenceTests: XCTestCase {
             calls.append("validate")
             lastKey = key
             lastInstanceID = instanceID
+            try await whileValidating?()
             if let thrown { throw thrown }
             return reply
         }
@@ -182,6 +185,101 @@ final class LicenceTests: XCTestCase {
         XCTAssertTrue(access.isPro)
         XCTAssertEqual(store.notice, .unreachable)
         XCTAssertEqual(try Data(contentsOf: file), saved)
+    }
+
+    /// Relaunched after 31 days, before the network was up: locked, and unlocked
+    /// again by itself once the server can be reached.
+    func testTheNetworkReturningUnlocksALicencePastItsGrace() async {
+        await store.activate(rawKey: key)
+        clock.date = clock.date.addingTimeInterval(31 * 24 * 60 * 60)
+        api.thrown = URLError(.notConnectedToInternet)
+        store.applySaved()
+        XCTAssertFalse(access.isPro)
+
+        var networkReturned: (@MainActor () -> Void)?
+        store.startChecking { networkReturned = $0 }
+        await eventually { self.api.calls.contains("validate") }
+        XCTAssertFalse(access.isPro, "an unanswered check neither locks nor unlocks")
+
+        api.thrown = nil
+        networkReturned?()
+        await eventually { self.access.isPro }
+        XCTAssertTrue(access.isPro)
+    }
+
+    /// Ata open for weeks asks again by itself, so the grace never runs out.
+    func testARunningAtaKeepsChecking() async throws {
+        await store.activate(rawKey: key)
+        api.calls.removeAll()
+        store.startChecking(every: 0.05) { _ in }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(api.calls, [], "the server is still asked only once a week")
+
+        clock.date = clock.date.addingTimeInterval(8 * 24 * 60 * 60)
+        await eventually { self.api.calls.contains("validate") }
+        XCTAssertEqual(api.calls, ["validate"])
+
+        // 31 days after the key was entered, 23 after the last answer.
+        clock.date = clock.date.addingTimeInterval(23 * 24 * 60 * 60)
+        api.thrown = URLError(.notConnectedToInternet)
+        store.applySaved()
+        XCTAssertTrue(access.isPro)
+    }
+
+    /// Running past the grace with no network: the failed request is not a refusal.
+    func testAFailedCheckNeverLocksARunningAta() async {
+        await store.activate(rawKey: key)
+        clock.date = clock.date.addingTimeInterval(31 * 24 * 60 * 60)
+        api.thrown = URLError(.timedOut)
+        await store.revalidateIfDue()
+        XCTAssertTrue(access.isPro)
+
+        // A rate limit is an answer, but not about the licence.
+        api.thrown = nil
+        api.reply = reply(error: "rate_limited", code: 429)
+        await store.revalidateIfDue()
+        XCTAssertTrue(access.isPro)
+    }
+
+    /// A refund found by the check while running locks at once.
+    func testARefusedCheckLocksARunningAta() async {
+        await store.activate(rawKey: key)
+        clock.date = clock.date.addingTimeInterval(8 * 24 * 60 * 60)
+        api.reply = LicenceReply(ok: false, instanceID: nil, status: .refunded, plan: nil, expiresAt: nil,
+                                 error: nil, httpStatus: 403)
+        store.startChecking { _ in }
+        await eventually { !self.access.isPro }
+        XCTAssertFalse(access.isPro)
+    }
+
+    /// The licence is removed while the server is being asked about it: the
+    /// answer must not bring it back.
+    func testAnAnswerAboutARemovedLicenceIsDropped() async {
+        await store.activate(rawKey: key)
+        clock.date = clock.date.addingTimeInterval(8 * 24 * 60 * 60)
+        api.whileValidating = { [store] in await store?.deactivate() }
+        await store.revalidateIfDue()
+        XCTAssertFalse(access.isPro)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// The network came back while a check was still timing out.
+    func testANetworkThatReturnsDuringACheckIsNotMissed() async {
+        await store.activate(rawKey: key)
+        api.calls.removeAll()
+        clock.date = clock.date.addingTimeInterval(8 * 24 * 60 * 60)
+        api.whileValidating = { [store, api] in
+            api?.whileValidating = nil
+            await store?.revalidateIfDue()
+            throw URLError(.timedOut)
+        }
+        await store.revalidateIfDue()
+        XCTAssertEqual(api.calls, ["validate", "validate"])
+    }
+
+    private func eventually(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition(), Date() < deadline { try? await Task.sleep(nanoseconds: 10_000_000) }
     }
 
     /// The three server reasons the paywall can say, and a rate limit is none of them.

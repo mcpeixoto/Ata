@@ -16,6 +16,13 @@ enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
 
     var id: String { rawValue }
 
+    /// What the sidebar (`SettingsView`) calls the `agent` pane, in English: also the key
+    /// for `L()`. "Connect AI" is the account's pane once a build has one. Text that sends
+    /// someone to this pane asks here, so it names the one they will find.
+    static func agentTitle(showsCloud: Bool) -> String {
+        showsCloud ? "AI apps on this Mac" : "Connect AI"
+    }
+
     /// `settings` is the old full-window shot. It now shows General; the other
     /// panes are `settings-<name>`.
     var snapshotName: String {

@@ -62,7 +62,7 @@ struct SettingsGeneralPane: View {
             }
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Toggle("Share anonymous usage stats", isOn: sharesUsage)
-                SettingsNote(L("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names."))
+                SettingsNote(L("Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names."))
             }
         }
     }

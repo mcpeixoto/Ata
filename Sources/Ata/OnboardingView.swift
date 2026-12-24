@@ -324,7 +324,7 @@ struct OnboardingView: View {
         Toggle(isOn: Snapshots.rendering ? .constant(true) : $shareUsage) {
             VStack(alignment: .leading, spacing: 2) { // 2 pt under the toggle title; Space.xs is 4
                 Text("Share anonymous usage stats").ataCallout()
-                Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
+                Text("Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names.")
                     .ataCaption().foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

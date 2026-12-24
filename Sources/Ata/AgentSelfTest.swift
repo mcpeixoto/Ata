@@ -37,7 +37,9 @@ enum AgentSelfTest {
                   let content = result["content"] as? [[String: Any]],
                   let text = content.first?["text"] as? String else { break }
             if result["isError"] as? Bool == true { return .failed(text) }
-            let lines = text.components(separatedBy: "\n").filter { !$0.isEmpty && $0 != AgentCloudNote.line }
+            let lines = text.components(separatedBy: "\n").filter {
+                !$0.isEmpty && $0 != AgentCloudNote.line && !AgentUnreadableNote.matches($0)
+            }
             return lines.isEmpty || lines == ["No meetings yet"] ? .empty : .meetings(lines.count)
         }
         return .failed(L("Ata did not answer."))

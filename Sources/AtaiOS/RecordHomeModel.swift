@@ -94,13 +94,15 @@ enum RecordHomeModel {
         var tip: Tip?
     }
 
-    static func cards(libraryIsEmpty: Bool, transcribing: Bool, isPro: Bool,
+    /// `libraryIsEmpty` leaves the example out: it can sit under Recent beside the
+    /// card that asks for a first recording. `hasRecents` counts it.
+    static func cards(libraryIsEmpty: Bool, hasRecents: Bool? = nil, transcribing: Bool, isPro: Bool,
                       usedMinutes: Int, limitMinutes: Int, bannerDismissedThisMonth: Bool,
                       tip: Tip?) -> Cards {
         Cards(quotaBanner: showsQuotaBanner(usedMinutes: usedMinutes, limitMinutes: limitMinutes,
                                             isPro: isPro, dismissedThisMonth: bannerDismissedThisMonth),
               transcribing: transcribing,
-              recents: !libraryIsEmpty,
+              recents: hasRecents ?? !libraryIsEmpty,
               firstRun: libraryIsEmpty,
               quotaMeter: !isPro,
               tip: tip)
@@ -125,6 +127,24 @@ enum RecordHomeModel {
 
     static func dismissedThisMonth(stored: String, now: Date, calendar: Calendar = .current) -> Bool {
         !stored.isEmpty && stored == month(now, calendar: calendar)
+    }
+
+    // MARK: Speech this iPhone can't write down
+
+    enum SpeechGap: Equatable {
+        case noEngine
+        /// The code of the phone's own language, which Apple's list doesn't have.
+        case language(String)
+    }
+
+    /// Said before the first recording rather than after a bad transcript. A
+    /// language picked in Settings comes from the supported list, so only
+    /// "auto" can meet one that isn't.
+    static func speechGap(engineAvailable: Bool, setting: String, deviceLanguage: String?,
+                          supported: Bool, dismissedLanguage: String) -> SpeechGap? {
+        guard engineAvailable else { return .noEngine }
+        guard setting == "auto", let deviceLanguage, !supported, deviceLanguage != dismissedLanguage else { return nil }
+        return .language(deviceLanguage)
     }
 
     // MARK: Tips

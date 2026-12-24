@@ -150,3 +150,65 @@ final class PipelineFixesTests: XCTestCase {
         XCTAssertTrue(ledger.mayStart("review"), "other meetings are unaffected")
     }
 }
+
+/// What the audio settings do after a transcript, on the Mac and the iPhone alike.
+final class AudioAfterTranscriptTests: XCTestCase {
+    override class func setUp() {
+        super.setUp()
+        FilesTests.setUp()
+    }
+
+    /// A meeting with one second of tone, transcribed to `words` words.
+    private func transcribed(words: Int?) throws -> Meeting {
+        var m = try Meeting.new(app: "Zoom")
+        let samples = (0..<16_000).map { Int16(8_000 * sin(Double($0) * 0.17)).littleEndian }
+        let pcm = samples.withUnsafeBytes { Data($0) }
+        try (WavWriter.header(dataBytes: UInt32(pcm.count)) + pcm).write(to: m.micURL)
+        m.status = .done
+        m.transcriptions = words.map {
+            [TranscriptionRecord(engine: "local", model: "large-v3", finishedAt: Date(), audioSeconds: 1,
+                                 processingSeconds: 1, costUSD: 0, words: $0, mySpeechSeconds: 0,
+                                 othersSpeechSeconds: 0, archivedAs: nil)]
+        }
+        let dir = m.dir
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return m
+    }
+
+    func testATranscriptWithNoWordsNeverCostsTheRecording() async throws {
+        let m = try transcribed(words: 0)
+        let before = try Data(contentsOf: m.micURL)
+        await AudioFiles.settle(m, keep: false, compress: false)
+        XCTAssertEqual(try? Data(contentsOf: m.micURL), before)
+        await AudioFiles.settle(m, keep: true, compress: true)
+        XCTAssertEqual(try? Data(contentsOf: m.micURL), before)
+    }
+
+    func testATranscriptWithWordsStillFollowsTheSettings() async throws {
+        let dropped = try transcribed(words: 12)
+        await AudioFiles.settle(dropped, keep: false, compress: false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dropped.micURL.path))
+
+        let kept = try transcribed(words: 12)
+        await AudioFiles.settle(kept, keep: true, compress: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.micURL.path))
+
+        let compressed = try transcribed(words: 12)
+        await AudioFiles.settle(compressed, keep: true, compress: true)
+        XCTAssertEqual(compressed.micAudioURL?.pathExtension, "m4a")
+    }
+
+    func testRetentionKeepsTheAudioOfAnEmptyTranscriptToo() throws {
+        let later = Date().addingTimeInterval(90 * 86_400)
+        XCTAssertFalse(AudioRetention.removes(try transcribed(words: 0), before: later))
+        XCTAssertTrue(AudioRetention.removes(try transcribed(words: 12), before: later))
+        XCTAssertFalse(AudioRetention.removes(try transcribed(words: 12), before: .distantPast))
+    }
+
+    /// Meetings from before Ata kept a record of its runs follow the settings as ever.
+    func testOnlyARunOnRecordCountsAsEmpty() throws {
+        XCTAssertTrue(try transcribed(words: 0).hasEmptyTranscript)
+        XCTAssertFalse(try transcribed(words: 1).hasEmptyTranscript)
+        XCTAssertFalse(try transcribed(words: nil).hasEmptyTranscript)
+    }
+}

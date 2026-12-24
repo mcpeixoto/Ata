@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Notifier.shared.setUp()
         ProAccess.shared.start()
         LicenceStore.shared.applySaved()
-        Task { await LicenceStore.shared.revalidateIfDue() }
+        LicenceStore.shared.startChecking()
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleGetURL(_:withReplyEvent:)),
@@ -224,6 +224,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// Not reached by a crash, which is how the updater tells the two apart.
+    func applicationWillTerminate(_ notification: Notification) {
+        UpdateTrial.quitCleanly()
     }
 
     /// Ends any other copy of Ata running from this same app bundle — typically

@@ -685,6 +685,8 @@ private struct PlayerBar: View {
 private struct NotesTab: View {
     @ObservedObject var model: MeetingModel
     let meeting: Meeting
+    @State private var showRecap = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
@@ -724,20 +726,35 @@ private struct NotesTab: View {
     }
 
     @ViewBuilder
+    private var summaryActions: some View {
+        if !model.recapText.isEmpty {
+            Button { showRecap = true } label: {
+                Label("Send recap", systemImage: "paperplane")
+            }
+            .controlSize(.small)
+            .accessibilityIdentifier("send-recap")
+        }
+        Button { model.copyFollowUp() } label: {
+            Label("Copy follow-up draft", systemImage: "envelope")
+        }
+        .controlSize(.small)
+        // On the iPhone too: the paywall there sells "your own summary
+        // formats", and this menu is the only place one is used.
+        if AppleModel.isAvailable {
+            rewriteMenu
+        }
+    }
+
+    @ViewBuilder
     private var summary: some View {
         if let summary = model.summary {
             SummaryText(summary: summary)
-            HStack(spacing: Theme.Space.s) {
-                Button { model.copyFollowUp() } label: {
-                    Label("Copy follow-up draft", systemImage: "envelope")
-                }
-                .controlSize(.small)
-                // On the iPhone too: the paywall there sells "your own summary
-                // formats", and this menu is the only place one is used.
-                if AppleModel.isAvailable {
-                    rewriteMenu
-                }
+            // Side by side where they fit, stacked on an iPhone or in large type.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.s) { summaryActions }
+                VStack(alignment: .leading, spacing: Theme.Space.s) { summaryActions }
             }
+            .sheet(isPresented: $showRecap) { RecapSheet(text: model.recapText) }
         } else if model.writingNotes {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
@@ -751,11 +768,11 @@ private struct NotesTab: View {
                 if AppleModel.isAvailable {
                     #if os(iOS)
                     Button("Write notes on this iPhone") { Task { await model.writeNotes() } }
-                    Text("Written on this iPhone. Nothing leaves it.")
+                    Text("Written on this iPhone by Apple Intelligence.")
                         .ataFont(10).foregroundStyle(.secondary)
                     #else
                     Button("Write notes on this Mac") { Task { await model.writeNotes() } }
-                    Text("Written on this Mac. Nothing leaves it.")
+                    Text("Written on this Mac by Apple Intelligence.")
                         .ataFont(10).foregroundStyle(.secondary)
                     #endif
                 } else {

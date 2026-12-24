@@ -667,6 +667,157 @@ final class AgentServerTests: XCTestCase {
         }
     }
 
+    // MARK: What a long, filtered or damaged library answers
+
+    func testAFilterThatMatchesNothingDoesNotSayTheLibraryIsEmpty() throws {
+        for args: [String: Any] in [["query": "zebra"], ["before": "1990-01-01"], ["after": "3000-01-01"], ["limit": 0]] {
+            let (text, isError, _) = try callTool("list_meetings", args)
+            XCTAssertFalse(isError, "\(args)")
+            XCTAssertEqual(text, "No meetings match.", "\(args)")
+        }
+    }
+
+    func testALongTranscriptCanBeReadToTheEnd() throws {
+        let segments = (0..<400).map { i in
+            StoredTranscript.Line(start: i * 5_000, end: i * 5_000 + 400,
+                                  text: "line\(i) " + String(repeating: "é", count: 1_000), speaker: Speakers.me)
+        }
+        let meeting = try makeMeeting(id: "agent-read-on", title: "Read on", at: date("2090-01-01T00:00:00Z"))
+        try "MY_NOTES".write(to: meeting.notesURL, atomically: true, encoding: .utf8)
+        try StoredTranscript(segments: segments, coarse: false, summary: "Short.", engine: "local", model: "large-v3")
+            .save(to: meeting.storedTranscriptURL)
+
+        let (whole, calls) = try readOn("agent-read-on")
+        XCTAssertEqual(calls, 3)
+        XCTAssertEqual(whole.count, 400)
+        for (i, line) in whole.enumerated() {
+            XCTAssertTrue(line.contains("Alex: line\(i) "), "line \(i) is missing or out of order")
+        }
+
+        // The rest comes without the summary and notes the first answer already gave.
+        let rest = try callTool("get_meeting", ["id": "agent-read-on", "offset": 1]).text
+        XCTAssertTrue(rest.hasPrefix("# Read on\n"), String(rest.prefix(80)))
+        XCTAssertFalse(rest.contains("MY_NOTES"))
+        // Zero is the first answer again, as if no offset was given.
+        XCTAssertEqual(try callTool("get_meeting", ["id": "agent-read-on", "offset": 0]).text,
+                       try callTool("get_meeting", ["id": "agent-read-on"]).text)
+    }
+
+    /// Someone talking for hours without a pause is one line, longer than one answer.
+    func testOneLineLongerThanAnAnswerIsReadInPieces() throws {
+        let said = (0..<40_000).map { "w\($0)" }.joined(separator: " ")
+        let meeting = try makeMeeting(id: "agent-lecture", title: "Lecture", at: date("2090-01-01T00:00:00Z"))
+        try StoredTranscript(segments: [.init(start: 0, end: 9_000_000, text: said, speaker: Speakers.me)],
+                             coarse: false, summary: nil, engine: "local", model: "large-v3")
+            .save(to: meeting.storedTranscriptURL)
+        let (pieces, calls) = try readOn("agent-lecture")
+        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(pieces.joined(), "[00:00] Alex: " + said)
+    }
+
+    func testABadOffsetIsAToolError() throws {
+        let far = try callTool("get_meeting", ["id": "agent-mid", "offset": 5_000_000])
+        XCTAssertTrue(far.isError)
+        XCTAssertTrue(far.text.contains("nothing at that offset"), far.text)
+        let words = try callTool("get_meeting", ["id": "agent-mid", "offset": "later"])
+        XCTAssertTrue(words.isError)
+        XCTAssertEqual(words.text, "The offset has to be a whole number.")
+    }
+
+    func testAnIdCannotLeaveTheMeetingsFolder() throws {
+        let outside = Paths.meetingsDir.deletingLastPathComponent().appendingPathComponent("agent-outside")
+        let inside = try makeMeeting(id: "agent-secret", title: "SECRET_TITLE", at: date("2025-01-01T00:00:00Z"))
+        try? FileManager.default.removeItem(at: outside)
+        try FileManager.default.moveItem(at: inside.dir, to: outside)
+        made.append(outside)
+        let link = Paths.meetingsDir.appendingPathComponent("agent-link")
+        try? FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
+        made.append(link)
+
+        for id in ["../agent-outside", "agent-mid/../../agent-outside", "./../agent-outside", outside.path,
+                   "agent-link", "..", "."] {
+            let (text, isError, _) = try callTool("get_meeting", ["id": id])
+            XCTAssertTrue(isError, id)
+            XCTAssertEqual(text, "No meeting with that id.", id)
+        }
+        XCTAssertFalse(try callTool("get_meeting", ["id": "agent-mid"]).isError)
+    }
+
+    func testAnImpossibleDateIsRefused() throws {
+        for day in ["2026-02-31", "2026-02-29", "2026-04-31", "2026-00-10", "2026-02-31T10:00:00Z"] {
+            for bound in ["after", "before"] {
+                let (text, isError, _) = try callTool("list_meetings", [bound: day])
+                XCTAssertTrue(isError, "\(bound) \(day)")
+                XCTAssertEqual(text, "That date has to be ISO 8601.")
+            }
+        }
+        for day in ["2024-02-29", "2026-12-31", "2026-02-28T23:59:59+01:00"] {
+            XCTAssertFalse(try callTool("list_meetings", ["after": day]).isError, day)
+        }
+    }
+
+    func testALimitWrittenAsTextIsANumber() throws {
+        for tool in ["list_meetings", "search_meetings"] {
+            let asText = try callTool(tool, ["query": "agentorder", "limit": "1"])
+            XCTAssertFalse(asText.isError, tool)
+            XCTAssertEqual(asText.text, try callTool(tool, ["query": "agentorder", "limit": 1]).text)
+        }
+        XCTAssertTrue(try callTool("list_meetings", ["limit": "5.5"]).isError)
+        XCTAssertTrue(try callTool("list_meetings", ["limit": ""]).isError)
+    }
+
+    func testADamagedMeetingIsCounted() throws {
+        XCTAssertFalse(try callTool("list_meetings").text.contains("could not be read"))
+        func damage(_ id: String) throws {
+            let meeting = try makeMeeting(id: id, title: "x", at: date("2025-01-01T00:00:00Z"))
+            try Data("{ \"id\": ".utf8).write(to: meeting.dir.appendingPathComponent("meeting.json"))
+        }
+        // A folder that never was a meeting is not a damaged one.
+        let plain = Paths.meetingsDir.appendingPathComponent("agent-plain-folder")
+        try FileManager.default.createDirectory(at: plain, withIntermediateDirectories: true)
+        made.append(plain)
+
+        try damage("agent-broken-1")
+        let one = "1 meeting is left out: its meeting.json could not be read."
+        let listed = try callTool("list_meetings", ["query": "agentorder"])
+        XCTAssertFalse(listed.isError)
+        XCTAssertEqual(lines(listed.text).last, one)
+        XCTAssertTrue(listed.text.contains("agent-mid"))
+        XCTAssertEqual(try callTool("list_meetings", ["query": "zebra"]).text, "No meetings match.\n" + one)
+        XCTAssertEqual(try callTool("search_meetings", ["query": "zebra"]).text, "No meetings match.\n" + one)
+
+        try damage("agent-broken-2")
+        XCTAssertEqual(lines(try callTool("list_meetings").text).last,
+                       "2 meetings are left out: their meeting.json could not be read.")
+    }
+
+    /// Follows the offsets as an agent would. The transcript's lines, and how many answers it took.
+    private func readOn(_ id: String) throws -> (lines: [String], calls: Int) {
+        var out: [String] = []
+        var offset: Int?
+        for call in 1...10 {
+            var args: [String: Any] = ["id": id]
+            if let offset { args["offset"] = offset }
+            let (text, isError, _) = try callTool("get_meeting", args)
+            XCTAssertFalse(isError, text)
+            XCTAssertLessThan(text.count, AgentMCP.textCap + 300)
+            let body = try XCTUnwrap(text.range(of: "## Transcript\n"))
+            guard let cut = text.range(of: "\n\nThe transcript is cut at") else {
+                out += lines(String(text[body.upperBound...]))
+                return (out, call)
+            }
+            out += lines(String(text[body.upperBound..<cut.lowerBound]))
+            let next = try XCTUnwrap(text.range(of: #"get_meeting again with offset \d+"#, options: .regularExpression),
+                                     "the reply does not say how to continue: \(text.suffix(120))")
+            let number = try XCTUnwrap(Int(text[next].split(separator: " ").last ?? ""))
+            XCTAssertGreaterThan(number, offset ?? 0)
+            offset = number
+        }
+        XCTFail("still not at the end after ten answers")
+        return (out, 10)
+    }
+
     // MARK: Fixtures
 
     private func writeFixtures() throws {

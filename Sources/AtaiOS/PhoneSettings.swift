@@ -28,7 +28,7 @@ struct PhoneSettings: View {
         if let reason = AppleModel.unavailableReason {
             return reason
         }
-        return L("Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone. Nothing leaves it.")
+        return L("Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone.")
     }
 
     private var version: String {
@@ -177,7 +177,7 @@ struct PhoneSettings: View {
                 Section {
                     Toggle("Share anonymous usage stats", isOn: sharesUsage)
                 } footer: {
-                    Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
+                    Text("Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names.")
                 }
 
                 Section {
@@ -188,7 +188,7 @@ struct PhoneSettings: View {
                     if let url = URL(string: "https://mcpeixoto.github.io/Ata/") {
                         Link("Help", destination: url)
                     }
-                    Link("Terms of Use", destination: Paywall.termsURL)
+                    Link("Terms of Use", destination: StoreLinks.termsURL)
                     if let url = URL(string: "https://mcpeixoto.github.io/Ata/privacy/") {
                         Link("Privacy Policy", destination: url)
                     }

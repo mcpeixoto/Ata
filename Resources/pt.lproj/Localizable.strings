@@ -135,7 +135,6 @@
 "No active microphone was found." = "Não encontrei nenhum microfone ativo.";
 "No microphone — retrying…" = "Sem microfone — a tentar novamente…";
 "Reconnecting system audio…" = "A reconectar o áudio do sistema…";
-"Ata %@ · everything runs on your Mac" = "Ata %@ · tudo corre no teu Mac";
 "Ask me" = "Perguntar";
 "Stop on its own when the meeting ends" = "Parar sozinha quando a reunião acaba";
 "Apple speech recognition" = "reconhecimento de fala da Apple";
@@ -298,7 +297,6 @@
 "Turn on Apple Intelligence in Settings to use it." = "Ativa o Apple Intelligence nas Definições para o usares.";
 "This iPhone does not support Apple Intelligence." = "Este iPhone não suporta o Apple Intelligence.";
 "Ask the people you record first. In many places it is the law." = "Pede autorização a quem vais gravar. Em muitos sítios, é a lei.";
-"Written on this Mac. Nothing leaves it." = "Escrito neste Mac. Nada sai daqui.";
 "Write notes on this Mac" = "Escrever notas neste Mac";
 "In person" = "Presencial";
 "Call on speaker" = "Chamada em alta voz";
@@ -348,7 +346,6 @@
 /* The same sentences on the iPhone */
 "Show in Files" = "Mostrar em Ficheiros";
 "Write notes on this iPhone" = "Escrever notas neste iPhone";
-"Written on this iPhone. Nothing leaves it." = "Escrito neste iPhone. Nada sai daqui.";
 "Ata can tell the other participants apart and learn their voices across meetings. Fingerprints stay on this iPhone." = "A Ata consegue distinguir os outros participantes e aprender as vozes deles de reunião para reunião. As impressões vocais ficam neste iPhone.";
 "%d voices learned, all on this iPhone." = "%d vozes aprendidas, todas neste iPhone.";
 "Voice fingerprints stay on this iPhone. Turning this on downloads 21 MB of models once." = "As impressões de voz ficam neste iPhone. Ativar isto descarrega 21 MB de modelos, uma vez.";
@@ -400,7 +397,6 @@
 "Voice recognition isn't available on this iPhone." = "O reconhecimento de vozes não está disponível neste iPhone.";
 "The whole recording. Tap to jump." = "A gravação toda. Toca para saltar.";
 "Add an AI summary" = "Juntar um resumo de IA";
-"Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone. Nothing leaves it." = "A Ata escreve um resumo curto de cada reunião com o Apple Intelligence, neste iPhone. Nada sai dele.";
 "Transcribe again in" = "Transcrever outra vez em";
 "Heard once" = "Ouvida uma vez";
 "This iPhone can't run Apple's on-device speech recognition." = "Este iPhone não consegue correr o reconhecimento de fala da Apple.";
@@ -454,7 +450,6 @@
 "Turn on notifications for Ata and the prompt arrives there. Until then the next meeting shows in Ata's window." = "Liga as notificações da Ata e o aviso chega aí. Até lá, a próxima reunião aparece na janela da Ata.";
 "Recording starts on its own when the meeting does, because \"When a meeting is detected\" is set to start recording." = "A gravação começa sozinha quando a reunião começa, porque \"Quando é detetada uma reunião\" está em começar a gravar.";
 "A notification before the meeting, with a Record button. The recording is filed under the event's title, and the people invited are what Ata offers when it asks whose voice it heard." = "Uma notificação antes da reunião, com um botão Gravar. A gravação fica arquivada com o nome do evento, e as pessoas convidadas são o que a Ata propõe quando pergunta de quem é a voz que ouviu.";
-"Ata reads the calendars already in Calendar.app, your Google account included. Nothing leaves your Mac, and Ata never writes to a calendar." = "A Ata lê os calendários que já estão no Calendário, incluindo a tua conta Google. Nada sai do teu Mac, e a Ata nunca escreve num calendário.";
 "Ata could not hear the other side of this call: the system audio track is silent, so only your side could be transcribed. Check that the call plays through the Mac's chosen output device, and that Ata still has System Audio permission in System Settings → Privacy & Security." = "A Ata não conseguiu ouvir o outro lado desta chamada: a faixa de áudio do sistema está em silêncio, por isso só o teu lado pôde ser transcrito. Verifica se a chamada está a sair pelo dispositivo de saída escolhido no Mac e se a Ata ainda tem permissão de Áudio do Sistema em Definições do Sistema → Privacidade e Segurança.";
 "Ata could not hear you in this recording: the microphone track is silent, so only the other side could be transcribed. Check the microphone in System Settings → Privacy & Security → Microphone." = "A Ata não conseguiu ouvir-te nesta gravação: a faixa do microfone está em silêncio, por isso só o outro lado pôde ser transcrito. Verifica o microfone em Definições do Sistema → Privacidade e Segurança → Microfone.";
 "The other side of this recording was corrupted: it arrived in pieces shorter than a second, playing too fast. Ata slowed those pieces back down. Longer stretches were left as recorded, and anything that was never captured is still missing." = "O outro lado desta gravação estava corrompido: chegou em bocados mais curtos que um segundo, a tocar depressa demais. A Ata abrandou esses bocados. Os trechos mais longos ficaram como estavam, e o que nunca foi gravado continua em falta.";
@@ -533,9 +528,7 @@
 "Voice fingerprints stay on this Mac. Turning this on downloads 21 MB of models once." = "As impressões de voz ficam neste Mac. Ativar isto descarrega 21 MB de modelos, uma vez.";
 "Quit Ata" = "Sair da Ata";
 "Stops Ata, including the menu bar icon. Closing a window leaves Ata running there." = "Para a Ata, incluindo o ícone da barra de menus. Fechar uma janela deixa a Ata a correr lá.";
-"Whisper Large is the model Ata uses. It runs on this Mac, and nothing you record is uploaded." = "O Whisper Large é o modelo que a Ata usa. Corre neste Mac, e nada do que gravas é enviado.";
 "People you have named are included on their own. In a summary, they are spelled as written here." = "As pessoas a quem já deste nome entram sozinhas. Num resumo, são escritas como aqui estão.";
-"Written on this Mac by Apple Intelligence. Nothing leaves it." = "Escrito neste Mac pelo Apple Intelligence. Nada sai daqui.";
 "This month" = "Este mês";
 "Whisper Large" = "Whisper Large";
 "Remove older models (%@)?" = "Remover modelos antigos (%@)?";
@@ -597,7 +590,7 @@
 "Key points" = "Pontos principais";
 "Part of this conversation could not be summarized." = "Não foi possível resumir parte desta conversa.";
 "Share anonymous usage stats" = "Partilhar estatísticas de uso anónimas";
-"Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names." = "Uma vez por dia: a versão da app, o teu país e quantos minutos gravaste. Nunca o teu áudio, as transcrições ou nomes.";
+"Once a day: app version, country, minutes recorded, steps like setup or a purchase, and which ad brought you. Never audio, transcripts or names." = "Por dia: versão da app, país, minutos gravados, passos como configurar ou comprar, e o anúncio que te trouxe. Nunca áudio, transcrições ou nomes.";
 /* iPhone onboarding */
 "Records with the screen locked" = "Grava com o ecrã bloqueado";
 "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down." = "Uma reunião, uma aula, uma consulta. Toca uma vez e pousa o iPhone.";
@@ -680,12 +673,9 @@
 "Say “Record with Ata” to Siri to start a recording." = "Diz «Gravar com a Ata» à Siri para começares a gravar.";
 "Add the Ata widget to your Home Screen to see your last meeting." = "Adiciona o widget da Ata ao ecrã principal para veres a última reunião.";
 /* Track 2 */
-"Unlimited meetings on Mac and iPhone" = "Reuniões sem limite no Mac e no iPhone";
 "No monthly limit" = "Sem limite mensal";
 "Still transcribed on your Mac, private" = "Continua a ser transcrito no teu Mac, em privado";
-"One subscription, both devices" = "Uma subscrição, nos dois dispositivos";
 "Have Ata on iPhone?" = "Tens a Ata no iPhone?";
-"Subscribe there; this Mac unlocks by itself through iCloud." = "Subscreve lá; este Mac desbloqueia-se sozinho pelo iCloud.";
 "How it works" = "Como funciona";
 "Subscribe in Ata on your iPhone. This Mac unlocks through iCloud, and stays unlocked for three days after that subscription ends." = "Subscreve na Ata no teu iPhone. Este Mac desbloqueia-se pelo iCloud e mantém-se desbloqueado durante três dias depois de essa subscrição acabar.";
 "Get Ata Pro for Mac — %@" = "Obter a Ata Pro para Mac — %@";
@@ -997,7 +987,6 @@
 "Then ask it about any meeting, in your own words." = "Depois pergunta-lhe sobre qualquer reunião, por palavras tuas.";
 "Then ask" = "Depois pergunta";
 "Your AI reads the text on this Mac. What it reads, it may send to its own provider. It cannot change or delete anything." = "A tua IA lê o texto neste Mac. O que ler, pode enviar ao seu fornecedor. Não pode alterar nem apagar nada.";
-"None of them is on this Mac yet. When one is, connect it in Settings, under Connect AI." = "Nenhuma delas está neste Mac. Quando instalares uma, liga-a nas Definições, em Ligar IA.";
 "Pick up where you left off." = "Continua de onde ficaste.";
 "You can record already. Ata writes it up once this has arrived." = "Já podes gravar. A Ata passa tudo a escrito quando a transferência acabar.";
 "Ata stays in your menu bar" = "A Ata fica na barra de menus";
@@ -1059,3 +1048,39 @@
 "Ata heard you. The speech model for your language isn't on this iPhone yet, so your words appear with your first recording." = "A Ata ouviu-te. O modelo de fala da tua língua ainda não está neste iPhone, por isso as tuas palavras aparecem na primeira gravação.";
 "Notifications are off, so Ata can't remind you before the trial ends. Turn them on in Settings." = "As notificações estão desligadas, por isso a Ata não te consegue lembrar antes de acabarem os dias grátis. Ativa-as nas Definições.";
 "Let's ship it on Friday." = "Vamos lançar na sexta-feira.";
+
+/* Recap of a meeting, and the trial line without a reminder */
+"Send recap" = "Enviar resumo";
+"Check it before you send" = "Revê antes de enviar";
+"Recap" = "Resumo";
+"Add “Written with Ata”" = "Juntar “Escrito com a Ata”";
+"Only this text is sent. No audio." = "Só este texto é enviado. Sem áudio.";
+"Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Escrito com a Ata · https://ata.peixotolabs.com/pt/app/?c=recap";
+"Today: full access · Day %d: %@" = "Hoje: acesso total · Dia %d: %@";
+
+/* iPhone checks, December 2026 */
+"Renews at %@/%@. Cancel anytime in Settings." = "Renova a %@/%@. Cancela quando quiseres nas Definições.";
+"The file is damaged, or it isn't a kind of audio Ata can read." = "O ficheiro está danificado ou não é um tipo de áudio que a Ata consiga ler.";
+"This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here." = "Este iPhone não consegue usar o reconhecimento de voz da Apple no dispositivo. A Ata grava, mas aqui não escreve transcrições.";
+"Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly." = "O reconhecimento de voz da Apple ainda não suporta %@, por isso o que for dito nessa língua não fica bem escrito.";
+
+/* Recording problems, automatic stop and unsaved recordings */
+"Recording stopped" = "Gravação terminada";
+"%@ stopped using the microphone, so Ata stopped recording." = "%@ deixou de usar o microfone, por isso a Ata parou de gravar.";
+"Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself." = "A Ata ainda não conseguiu guardar uma gravação: o disco pode estar cheio. O que foi gravado continua lá. Liberta espaço e a Ata guarda a reunião sozinha.";
+
+/* What a Mac licence gives, wording that holds with an Ata account, and the name of a pane.
+   "Recording (settings)" is the pane; "Recording" is what Ata is doing right now. */
+"Unlimited meetings on this Mac" = "Reuniões sem limite neste Mac";
+"Subscribe there and both are unlocked. This Mac follows by itself, through iCloud." = "Subscreve lá e ficam os dois desbloqueados. Este Mac desbloqueia-se sozinho, pelo iCloud.";
+"%@/year" = "%@/ano";
+"Deactivate your licence on this Mac?" = "Desativar a tua licença neste Mac?";
+"This Mac goes back to the free minutes, unless an iPhone subscription covers it. You can use the key again, here or on another Mac." = "Este Mac volta aos minutos grátis, a não ser que tenhas a subscrição no iPhone. Podes voltar a usar a chave, aqui ou noutro Mac.";
+"Ata %@ · transcribes on your Mac" = "Ata %@ · transcreve no teu Mac";
+"Whisper Large is the model Ata uses. It runs on this Mac, and your audio is never sent to Ata's servers." = "O Whisper Large é o modelo que a Ata usa. Corre neste Mac, e o teu áudio nunca é enviado para os servidores da Ata.";
+"Written on this Mac by Apple Intelligence." = "Escrito neste Mac pelo Apple Intelligence.";
+"Written on this iPhone by Apple Intelligence." = "Escrito neste iPhone pelo Apple Intelligence.";
+"Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone." = "A Ata escreve um resumo curto de cada reunião com o Apple Intelligence, neste iPhone.";
+"Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar." = "A Ata lê os calendários que já estão no Calendário, incluindo a tua conta Google. Nunca escreve num calendário.";
+"None of them is on this Mac yet. When one is, connect it in Settings, under “%@”." = "Nenhuma delas está neste Mac. Quando instalares uma, liga-a nas Definições, em “%@”.";
+"Recording (settings)" = "Gravação";

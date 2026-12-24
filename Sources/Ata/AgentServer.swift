@@ -28,6 +28,23 @@ enum AgentCloudNote {
     static func append(to text: String) -> String { text + "\n" + line }
 }
 
+/// Meetings whose `meeting.json` exists but does not open. Without this line they
+/// are missing from an answer and nobody knows.
+enum AgentUnreadableNote {
+    private static let ending = "meeting.json could not be read."
+
+    static func line(_ count: Int) -> String {
+        count == 1 ? "1 meeting is left out: its \(ending)" : "\(count) meetings are left out: their \(ending)"
+    }
+
+    /// `Settings › Test the connection` counts one meeting a line, and this is not one.
+    static func matches(_ line: String) -> Bool { line.hasSuffix(ending) }
+
+    static func append(to text: String, count: Int) -> String {
+        count == 0 ? text : [text, line(count)].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
 enum AgentFolderAccess {
     static func message(path: String) -> String {
         "Ata cannot read the meetings folder at \(path). macOS may be blocking the app that started Ata. In System Settings › Privacy & Security › Files and Folders, let that app use the Documents folder, then try again."
@@ -192,6 +209,8 @@ enum AgentMCP {
                  "Read one meeting, including its notes and transcript.",
                  properties: [
                     "id": ["type": "string"],
+                    "offset": ["type": "integer",
+                               "description": "Only to read on after an answer that was cut: the number it gave."],
                     "transcript": ["type": "boolean"],
                  ],
                  required: ["id"]),
@@ -236,8 +255,7 @@ enum AgentMCP {
         // Off by default. Listing the tools still works, so the agent can say why
         // a call did nothing instead of looking like a broken server.
         guard UserDefaults.standard.bool(forKey: Pref.agentAccess) else {
-            return toolResult(id: id, text: "Agent access is off. Turn it on in Ata's Settings, under Connect AI.",
-                              isError: true)
+            return toolResult(id: id, text: accessOff(showsCloud: AtaCloud.isConfigured), isError: true)
         }
         let read = AgentRead(cloudNote: cloudNote, timeZone: timeZone)
         // A Files-and-Folders denial used to come back as "No meetings yet".
@@ -254,6 +272,10 @@ enum AgentMCP {
         default:
             return toolResult(id: id, text: "Ata has no tool by that name.", isError: true)
         }
+    }
+
+    static func accessOff(showsCloud: Bool) -> String {
+        "Agent access is off. Turn it on in Ata's Settings, under \(SettingsPane.agentTitle(showsCloud: showsCloud))."
     }
 
     // Neither of these checks `Pref.agentAccess`: a prompt reads no meeting, it
@@ -290,7 +312,7 @@ enum AgentMCP {
 
     private static func listMeetings(id: Any, args: [String: Any], read: AgentRead) -> Data? {
         let limit: Int
-        switch boundedInt(args["limit"], default: 20, max: 100) {
+        switch boundedInt("limit", args["limit"], default: 20, max: 100) {
         case .bad(let message): return toolResult(id: id, text: message, isError: true, read: read)
         case .ok(let n): limit = n
         }
@@ -308,15 +330,22 @@ enum AgentMCP {
             return toolResult(id: id, text: "Say which words to search for.", isError: true, read: read)
         }
         let query = AgentRead.words(of: args["query"] as? String ?? "")
-        var meetings = read.all()
+        let library = read.all()
+        var meetings = library.meetings
         if let after { meetings = meetings.filter { read.starts($0, onOrAfter: after) } }
         if let before { meetings = meetings.filter { read.starts($0, onOrBefore: before) } }
         if !query.isEmpty { meetings = meetings.filter { read.matches(query, $0) } }
         let shown = meetings.prefix(limit)
-        let text = shown.isEmpty
-            ? "No meetings yet"
-            : shown.map { read.listLine($0) }.joined(separator: "\n")
-        return toolResult(id: id, text: text, isError: false, read: read)
+        let text: String
+        if !shown.isEmpty {
+            text = shown.map { read.listLine($0) }.joined(separator: "\n")
+        } else if !library.meetings.isEmpty {
+            text = "No meetings match."
+        } else {
+            text = library.unreadable == 0 ? "No meetings yet" : ""
+        }
+        return toolResult(id: id, text: AgentUnreadableNote.append(to: text, count: library.unreadable),
+                          isError: false, read: read)
     }
 
     private static func getMeeting(id: Any, args: [String: Any], read: AgentRead) -> Data? {
@@ -332,11 +361,20 @@ enum AgentMCP {
         } else {
             includeTranscript = true
         }
+        let offset: Int
+        switch boundedInt("offset", args["offset"], default: 0, max: .max) {
+        case .bad(let message): return toolResult(id: id, text: message, isError: true, read: read)
+        case .ok(let n): offset = n
+        }
         let meetingID = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let meeting = read.meeting(meetingID) else {
+        guard AgentRead.staysInLibrary(meetingID), let meeting = read.meeting(meetingID) else {
             return toolResult(id: id, text: "No meeting with that id.", isError: true, read: read)
         }
-        return toolResult(id: id, text: read.meetingText(meeting, transcript: includeTranscript), isError: false, read: read)
+        guard let text = read.meetingText(meeting, transcript: includeTranscript, offset: offset) else {
+            return toolResult(id: id, text: "There is nothing at that offset: the transcript is shorter.",
+                              isError: true, read: read)
+        }
+        return toolResult(id: id, text: text, isError: false, read: read)
     }
 
     private static func searchMeetings(id: Any, args: [String: Any], read: AgentRead) -> Data? {
@@ -348,18 +386,19 @@ enum AgentMCP {
             return toolResult(id: id, text: "Say which words to search for.", isError: true, read: read)
         }
         let limit: Int
-        switch boundedInt(args["limit"], default: 10, max: 50) {
+        switch boundedInt("limit", args["limit"], default: 10, max: 50) {
         case .bad(let message): return toolResult(id: id, text: message, isError: true, read: read)
         case .ok(let n): limit = n
         }
-        let hits = read.all().filter { read.matches(words, $0) }.prefix(limit)
-        if hits.isEmpty { return toolResult(id: id, text: "No meetings match.", isError: false, read: read) }
-        let text = hits.map { meeting -> String in
+        let library = read.all()
+        let hits = library.meetings.filter { read.matches(words, $0) }.prefix(limit)
+        let text = hits.isEmpty ? "No meetings match." : hits.map { meeting -> String in
             var lines = ["\(meeting.id) — \(meeting.title) — \(read.stamp(meeting.startedAt))"]
             lines.append(contentsOf: read.excerpts(meeting, words: words).map { "- \($0)" })
             return lines.joined(separator: "\n")
         }.joined(separator: "\n\n")
-        return toolResult(id: id, text: text, isError: false, read: read)
+        return toolResult(id: id, text: AgentUnreadableNote.append(to: text, count: library.unreadable),
+                          isError: false, read: read)
     }
 
     private static func listPeople(id: Any, read: AgentRead) -> Data? {
@@ -396,13 +435,16 @@ enum AgentMCP {
         case bad(String)
     }
 
-    private static func boundedInt(_ value: Any?, default fallback: Int, max maxValue: Int) -> Parsed<Int> {
+    private static func boundedInt(_ name: String, _ value: Any?, default fallback: Int,
+                                   max maxValue: Int) -> Parsed<Int> {
         guard let value else { return .ok(fallback) }
-        guard let n = jsonInt(value) else { return .bad("The limit has to be a whole number.") }
+        guard let n = jsonInt(value) else { return .bad("The \(name) has to be a whole number.") }
         return .ok(min(maxValue, max(0, n)))
     }
 
     private static func jsonInt(_ value: Any) -> Int? {
+        // Some agents write a number as text: "5".
+        if let text = value as? String { return Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) }
         guard let n = value as? NSNumber else { return nil }
         if CFGetTypeID(n) == CFBooleanGetTypeID() { return nil }
         let d = n.doubleValue
@@ -537,9 +579,26 @@ private struct AgentRead {
 
     func stamp(_ date: Date) -> String { stampFormatter.string(from: date) }
 
-    func all() -> [Meeting] {
-        guard case .ids(let ids) = listing() else { return [] }
-        return ids.compactMap { meeting($0) }.sorted { $0.startedAt > $1.startedAt }
+    /// Every meeting, newest first, and how many have a `meeting.json` that does not open.
+    func all() -> (meetings: [Meeting], unreadable: Int) {
+        guard case .ids(let ids) = listing() else { return ([], 0) }
+        var unreadable = 0
+        let meetings = ids.compactMap { id -> Meeting? in
+            if let meeting = meeting(id) { return meeting }
+            // A folder without the file is something else that was put there.
+            let meta = Library.folder(for: id).appendingPathComponent("meeting.json")
+            if FileManager.default.fileExists(atPath: meta.path) { unreadable += 1 }
+            return nil
+        }
+        return (meetings.sorted { $0.startedAt > $1.startedAt }, unreadable)
+    }
+
+    /// Whether `id` can only be a folder of the library, as `listing()` gives them: one
+    /// name, not a path, not hidden, and not a link to somewhere else.
+    static func staysInLibrary(_ id: String) -> Bool {
+        guard !id.contains("/"), !id.hasPrefix(".") else { return false }
+        let values = try? Library.folder(for: id).resourceValues(forKeys: [.isSymbolicLinkKey])
+        return values?.isSymbolicLink != true
     }
 
     /// The sentence an agent gets when the meetings folder cannot be read.
@@ -585,6 +644,8 @@ private struct AgentRead {
         guard let value else { return .ok(nil) }
         guard let text = value as? String else { return .bad("That date has to be ISO 8601.") }
         if text.isEmpty { return .ok(nil) }
+        // The formatter reads 31 February as 3 March.
+        guard isRealDay(text) else { return .bad("That date has to be ISO 8601.") }
         if let date = internetDate(text) { return .ok(When(date: date, dateOnly: false)) }
         if let date = dayDate(text) { return .ok(When(date: date, dateOnly: true)) }
         return .bad("That date has to be ISO 8601.")
@@ -640,7 +701,8 @@ private struct AgentRead {
         return parts.joined(separator: " — ")
     }
 
-    func meetingText(_ meeting: Meeting, transcript: Bool) -> String {
+    /// `offset` is where in the transcript to start. Nil when the transcript ends before it.
+    func meetingText(_ meeting: Meeting, transcript: Bool, offset: Int) -> String? {
         let map = speakerMap(meeting)
         let names = Speakers.names(map: map, library: library, myName: myName)
         let excluded = Speakers.leftOut(map: map, library: library)
@@ -668,7 +730,12 @@ private struct AgentRead {
             digest.transcriptHeading = !digest.rows.isEmpty
         }
 
-        return capped(digest.header(), rows: digest.rows.map { ($0.time, $0.line) }, cloud: inCloud(meeting))
+        guard transcript, offset > 0 else {
+            return capped(digest.header(), rows: digest.rows, offset: 0, cloud: inCloud(meeting))
+        }
+        // The first answer already gave the summary and the notes.
+        let rest = MeetingDigest(title: digest.title, stamp: digest.stamp, transcriptHeading: true)
+        return capped(rest.header(), rows: digest.rows, offset: offset, cloud: inCloud(meeting))
     }
 
     func excerpts(_ meeting: Meeting, words: [String]) -> [String] {
@@ -897,30 +964,61 @@ private struct AgentRead {
         return urls.contains { CloudFiles.state(of: $0) == .inCloud }
     }
 
-    private func capped(_ header: String, rows: [(time: String, line: String)], cloud: Bool) -> String {
-        var kept: [String] = []
-        var lastTime: String?
-        var cut = false
+    /// Room for the transcript when the notes alone fill an answer, so reading on
+    /// always moves forward.
+    private static let leastPiece = 1_000
+
+    /// Offsets count characters of the transcript: its lines joined by newlines.
+    /// `server/cloud/src/mcp/format.ts` cuts in the same places.
+    private func capped(_ header: String, rows: [MeetingDigest.Row], offset: Int, cloud: Bool) -> String? {
+        let room = max(AgentMCP.textCap - header.count, Self.leastPiece)
+        var kept = [header]
+        var used = 0
+        var lastTime = "00:00"
+        var start = 0 // of this line, in the transcript
+        var next: Int?
         for row in rows {
-            let next = kept + [row.line]
-            if (header + "\n" + next.joined(separator: "\n")).count > AgentMCP.textCap {
-                cut = true
-                break
+            let length = row.line.count
+            let skip = max(0, offset - start)
+            if skip < length {
+                let left = length - skip
+                if used + 1 + left > room {
+                    next = start + skip
+                    // A line longer than a whole answer is given in pieces.
+                    if used == 0 {
+                        kept.append(String(row.line.dropFirst(skip).prefix(room - 1)))
+                        next = start + skip + room - 1
+                        lastTime = row.time
+                    }
+                    break
+                }
+                kept.append(String(row.line.dropFirst(skip)))
+                used += 1 + left
+                lastTime = row.time
             }
-            kept.append(row.line)
-            lastTime = row.time
+            start += length + 1
         }
-        var text = header
-        if !kept.isEmpty { text += "\n" + kept.joined(separator: "\n") }
-        if cut {
-            text += "\n\n" + agentEnglish("The transcript is cut at about 150,000 characters, through %@.", lastTime ?? "00:00")
-        } else if text.count > AgentMCP.textCap {
+        if next == nil, used == 0, offset > 0 { return nil }
+        var text = kept.joined(separator: "\n")
+        if let next {
+            text += "\n\n" + agentEnglish("The transcript is cut at about 150,000 characters, through %@.", lastTime)
+            text += " To read on, call get_meeting again with offset \(next)."
+        } else if rows.isEmpty, text.count > AgentMCP.textCap {
             let notice = "\n\n" + agentEnglish("The transcript is cut at about 150,000 characters, through %@.", "00:00")
             let room = max(0, AgentMCP.textCap - notice.count)
             text = String(text.prefix(room)) + notice
         }
         if cloud { text += "\n\nThe rest is still in iCloud." }
         return text
+    }
+
+    /// False for a day its month does not have. Text that does not start with a
+    /// date is left for the formatters to refuse.
+    private func isRealDay(_ text: String) -> Bool {
+        let parts = text.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber || $0 == "-" }
+            .split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+        guard parts.count == 3, let year = parts[0], let month = parts[1], let day = parts[2] else { return true }
+        return DateComponents(calendar: Calendar(identifier: .gregorian), year: year, month: month, day: day).isValidDate
     }
 
     private func internetDate(_ text: String) -> Date? {

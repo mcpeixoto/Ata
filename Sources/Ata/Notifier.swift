@@ -71,7 +71,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              title: notice.title, body: notice.body, info: ["app": app, "bundle": bundle])
     }
 
-    /// The same sentence the screen is showing, for when the phone is locked.
+    /// The same sentence the screen is showing, for when nobody is looking at it.
     func recordingAlert(_ message: String, id: String) {
         post(id: id, category: "", title: L("Recording"), body: message, info: [:])
     }
@@ -79,6 +79,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
     func recordingStarted(app: String?) {
         post(id: "recording", category: ID.recording, title: L("Recording") + (app.map { " · \($0)" } ?? ""),
              body: L("Ata is recording your microphone and your Mac's audio."), info: [:], sound: false)
+    }
+
+    /// Ata ended the recording, not the person: say so, in case the meeting went on.
+    func recordingAutoStopped(app: String) {
+        post(id: "auto-stopped", category: "", title: L("Recording stopped"),
+             body: L("%@ stopped using the microphone, so Ata stopped recording.", app), info: [:])
     }
 
     func transcriptReady(_ m: Meeting) {
@@ -150,13 +156,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false))
     }
 
-    /// Day 5 of a free trial: a local reminder, and only when the person has
-    /// already allowed notifications. Asking for permission here would be a
-    /// second prompt on top of the purchase.
+    /// Day 5 of a free trial: a local reminder. The paywall has just promised it,
+    /// so this asks for permission when nobody has yet. iOS asks only once: a
+    /// person who already said no sees nothing here, and was not promised it.
     func scheduleTrialReminder(fireAfterDays days: Int, daysLeft: Int, price: String) {
         guard days > 0, daysLeft > 0, !price.isEmpty else { return }
-        center.getNotificationSettings { settings in
-            guard settings.authorizationStatus == .authorized else { return }
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
             let seconds = TimeInterval(days) * 24 * 60 * 60
             self.post(id: "trial-reminder", category: "",
                       title: L("Your free trial ends in %d days", daysLeft),

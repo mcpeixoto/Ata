@@ -48,9 +48,11 @@ enum StagingFolder {
     /// A recording that has stopped: its meeting.json saved in staging, then the
     /// folder moved into the meetings folder, and the meeting as it is now. If the
     /// move fails, `moved` is false and the folder stays in staging, where it is
-    /// still listed and transcribed, until the next launch moves it.
+    /// still listed and transcribed, until the next launch moves it. The same when
+    /// the save fails, on a full disk: moved, its meeting.json would say "recording"
+    /// for good, since only staging is checked for recordings to recover.
     static func publish(_ m: Meeting) -> (meeting: Meeting, moved: Bool) {
-        Library.save(m)
+        guard Library.save(m) else { return (m, false) }
         do {
             let moved = try Library.moveIntoMeetings(m)
             return (moved, true)

@@ -499,19 +499,24 @@ private struct PlayHitTarget: ViewModifier {
 struct MeetingRowContent<Detail: View>: View {
     let meeting: Meeting
     @ViewBuilder var detail: () -> Detail
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At the largest text sizes the tags left no room for the title beside them.
+        let large = dynamicTypeSize.isAccessibilitySize
+        let line = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                         : AnyLayout(HStackLayout(spacing: 5))
         HStack(alignment: .center, spacing: 10) {
             tile
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 5) {
+                line {
                     Text(meeting.title)
                         #if os(iOS)
                         .font(.headline)
                         #else
                         .ataFont(12, weight: .semibold)
                         #endif
-                        .lineLimit(1)
+                        .lineLimit(large ? 3 : 1)
                     if meeting.isSample == true {
                         Text("Example")
                             .ataCaption()
@@ -838,6 +843,7 @@ struct OnboardingScaffold<Content: View, Footer: View>: View {
     var back: (() -> Void)?
     private var content: Content
     private var footer: Footer
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(step: Int, count: Int, back: (() -> Void)? = nil,
          @ViewBuilder content: () -> Content,
@@ -882,9 +888,15 @@ struct OnboardingScaffold<Content: View, Footer: View>: View {
         .padding(.bottom, Theme.Space.s)
     }
 
+    /// The arrow alone at the largest text sizes: beside the dots the word broke
+    /// in two. VoiceOver still reads it.
     private var backButton: some View {
         Button(action: { back?() }) {
-            Label("Back", systemImage: "chevron.left")
+            if dynamicTypeSize.isAccessibilitySize {
+                Label("Back", systemImage: "chevron.left").labelStyle(.iconOnly)
+            } else {
+                Label("Back", systemImage: "chevron.left").fixedSize()
+            }
         }
         .buttonStyle(.plain)
         .opacity(back == nil ? 0 : 1)

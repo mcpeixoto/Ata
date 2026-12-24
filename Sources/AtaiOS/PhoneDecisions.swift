@@ -254,6 +254,12 @@ enum PlanMath {
         guard trialDays > 2 else { return max(trialDays, 1) }
         return trialDays - 2
     }
+
+    /// The day to promise on the paywall, or nil when there is none to keep:
+    /// a trial too short for a reminder, or notifications already refused.
+    static func promisedReminderDay(trialDays: Int, notificationsDenied: Bool) -> Int? {
+        trialDays > 2 && !notificationsDenied ? reminderDay(trialDays: trialDays) : nil
+    }
 }
 
 /// What happens to the transcription queue when a recording starts or stops,

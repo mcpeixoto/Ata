@@ -80,7 +80,7 @@ struct MacPaywall: View {
             AppGlyph(size: 56) // hero mark; not a type size
             Text("Ata Pro")
                 .ataLargeTitle()
-            Text("Unlimited meetings on Mac and iPhone")
+            Text("Unlimited meetings on this Mac")
                 .ataCallout()
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -97,7 +97,6 @@ struct MacPaywall: View {
             }
             featureRow { Text("No monthly limit") }
             featureRow { Text("Still transcribed on your Mac, private") }
-            featureRow { Text("One subscription, both devices") }
             ForEach(rest, id: \.rawValue) { feature in
                 featureRow { Text(verbatim: feature.title) }
             }
@@ -121,7 +120,8 @@ struct MacPaywall: View {
             Text("Have Ata on iPhone?")
                 .ataHeadline()
             HStack(alignment: .top, spacing: Theme.Space.m) {
-                Text("Subscribe there; this Mac unlocks by itself through iCloud.")
+                // The only place that promises both devices: a licence bought here unlocks a Mac.
+                Text("Subscribe there and both are unlocked. This Mac follows by itself, through iCloud.")
                     .ataCallout()
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -152,7 +152,7 @@ struct MacPaywall: View {
                 Button {
                     openURL(url)
                 } label: {
-                    Text(L("Get Ata Pro for Mac — %@", price))
+                    Text(L("Get Ata Pro for Mac — %@", MacProOffer.localised(price)))
                         .ataHeadline()
                 }
                 .buttonStyle(PrimaryButtonStyle())
@@ -208,12 +208,8 @@ struct MacPaywall: View {
                 .ataHeadline()
                 .frame(maxWidth: .infinity)
             if licenceActive {
-                Button {
-                    Task { await licence.deactivate() }
-                } label: {
-                    Text("Deactivate").ataHeadline()
-                }
-                .buttonStyle(SecondaryButtonStyle())
+                DeactivateLicenceButton { Text("Deactivate").ataHeadline() }
+                    .buttonStyle(SecondaryButtonStyle())
             }
         }
     }
@@ -231,7 +227,7 @@ struct MacPaywall: View {
             Button {
                 WindowManager.shared.closePro()
             } label: {
-                Text("Not now").ataCaption()
+                Text(verbatim: Self.closeTitle(isActive: isActive)).ataCaption()
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -239,8 +235,36 @@ struct MacPaywall: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// There is nothing to put off once Pro is on.
+    static func closeTitle(isActive: Bool) -> String { isActive ? L("Done") : L("Not now") }
+
     private var resetText: String {
         MacProOffer.nextReset(now: Date()).formatted(.dateTime.day().month(.wide))
+    }
+}
+
+/// Turns the licence off on this Mac, after asking. The paywall and Settings share it.
+struct DeactivateLicenceButton<Title: View>: View {
+    @ViewBuilder var title: () -> Title
+    @State private var confirming = false
+
+    var body: some View {
+        Button { confirming = true } label: { title() }
+            .confirmationDialog(Text("Deactivate your licence on this Mac?"), isPresented: $confirming,
+                                titleVisibility: .visible) {
+                Button("Deactivate", role: .destructive) { Task { await LicenceStore.shared.deactivate() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This Mac goes back to the free minutes, unless an iPhone subscription covers it. You can use the key again, here or on another Mac.")
+            }
+    }
+}
+
+extension MacProOffer {
+    /// The price in Info.plist is written in English, "€44.99/year".
+    static func localised(_ price: String, format: String = L("%@/year")) -> String {
+        guard price.hasSuffix("/year") else { return price }
+        return String(format: format, String(price.dropLast("/year".count)))
     }
 }
 #endif

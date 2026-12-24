@@ -49,7 +49,7 @@
         "local",
         "remote"
       ],
-      "text" : "No meetings yet",
+      "text" : "No meetings match.",
       "tool" : "list_meetings"
     },
     {
@@ -62,7 +62,7 @@
         "local",
         "remote"
       ],
-      "text" : "No meetings yet",
+      "text" : "No meetings match.",
       "tool" : "list_meetings"
     },
     {
@@ -76,6 +76,19 @@
         "remote"
       ],
       "text" : "The limit has to be a whole number.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "limit" : "2"
+      },
+      "is_error" : false,
+      "name" : "a limit written as text",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30 — 91 min — Alex, Rita Almeida, álvaro, Voice 9 — Transcript — No summary\nc-mid — Budget review — 2025-06-01 13:00 — 10 min — Alex, Rita Almeida — Transcript — Summary",
       "tool" : "list_meetings"
     },
     {
@@ -224,6 +237,45 @@
     },
     {
       "arguments" : {
+        "after" : "2026-02-31"
+      },
+      "is_error" : true,
+      "name" : "a day its month does not have",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That date has to be ISO 8601.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "before" : "2025-06-31T10:00:00Z"
+      },
+      "is_error" : true,
+      "name" : "a time on a day its month does not have",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "That date has to be ISO 8601.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
+        "before" : "2024-02-29"
+      },
+      "is_error" : false,
+      "name" : "a leap day",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meetings match.",
+      "tool" : "list_meetings"
+    },
+    {
+      "arguments" : {
         "before" : "yesterday"
       },
       "is_error" : true,
@@ -297,7 +349,7 @@
         "local",
         "remote"
       ],
-      "text" : "No meetings yet",
+      "text" : "No meetings match.",
       "tool" : "list_meetings"
     },
     {
@@ -389,8 +441,80 @@
         "local",
         "remote"
       ],
-      "text_bytes" : 196906,
-      "text_sha256" : "0faf4ea81761b6603133038de939f6777f37b5f21930295364f1d28b9ab657e9",
+      "text_bytes" : 196961,
+      "text_sha256" : "04b620643cd742c712e8eac8ee5a2c508dfd12e503a5c4908efbf5ba488013b9",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-long",
+        "offset" : 149148
+      },
+      "is_error" : false,
+      "name" : "the rest of a transcript over the limit",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text_bytes" : 18335,
+      "text_sha256" : "61e96b331ba83af4a47cc1603e8e59686d0d46848bcb8ffe79263fb4b162e1a1",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-new Reunião às 10h",
+        "offset" : 20
+      },
+      "is_error" : false,
+      "name" : "a transcript from the middle of a line",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Planning — Q3\n\n2025-07-10 10:30\n\n## Transcript\na a todos. Começamos?\n[01:05] Rita Almeida: Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, que ainda não está fechado, disse a cliente ontem.\n[1:02:05] álvaro: Then we ship it on Friday.\n[1:02:20] Voice 9: Segunda vez: orçamento.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid",
+        "offset" : 100000
+      },
+      "is_error" : true,
+      "name" : "an offset past the end",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "There is nothing at that offset: the transcript is shorter.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid",
+        "offset" : "later"
+      },
+      "is_error" : true,
+      "name" : "an offset that is text",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "The offset has to be a whole number.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "c-mid",
+        "offset" : 5,
+        "transcript" : false
+      },
+      "is_error" : false,
+      "name" : "an offset without the transcript",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "# Budget review\n\n2025-06-01 13:00\nDuration: 10 min\nParticipants: Alex, Rita Almeida\n\n## Summary\n\nWe agreed the next steps.\n\n## Notes\n\nLembrar de enviar a ata.\n\n## Moments you marked\n\n- [00:10] Rita Almeida: O orçamento ficou aprovado — check the budget",
       "tool" : "get_meeting"
     },
     {
@@ -399,6 +523,19 @@
       },
       "is_error" : true,
       "name" : "an id that does not exist",
+      "surfaces" : [
+        "local",
+        "remote"
+      ],
+      "text" : "No meeting with that id.",
+      "tool" : "get_meeting"
+    },
+    {
+      "arguments" : {
+        "id" : "../c-mid"
+      },
+      "is_error" : true,
+      "name" : "an id outside the library",
       "surfaces" : [
         "local",
         "remote"
@@ -556,13 +693,13 @@
         "limit" : "1",
         "query" : "orçamento"
       },
-      "is_error" : true,
-      "name" : "a search limit that is text",
+      "is_error" : false,
+      "name" : "a search limit written as text",
       "surfaces" : [
         "local",
         "remote"
       ],
-      "text" : "The limit has to be a whole number.",
+      "text" : "c-new Reunião às 10h — Planning — Q3 — 2025-07-10 10:30\n- [01:05] Rita Almeida: Contar com o João para o orçamento do próximo trimestre, que ainda não está fechado, que ainda não está fechado, que ainda não está fe…\n- [1:02:20] Voice 9: Segunda vez: orçamento.",
       "tool" : "search_meetings"
     },
     {
@@ -1080,6 +1217,10 @@
         "properties" : {
           "id" : {
             "type" : "string"
+          },
+          "offset" : {
+            "description" : "Only to read on after an answer that was cut: the number it gave.",
+            "type" : "integer"
           },
           "transcript" : {
             "type" : "boolean"
