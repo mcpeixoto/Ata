@@ -431,6 +431,7 @@ enum Transcriber {
                                       stage: @escaping @Sendable (TranscribeStage) -> Void)
         async throws -> TranscriptionOutcome {
         let started = Date()
+        var meeting = meeting
         LiveTranscriber.removeScratch(in: meeting.dir)
         stage(.preparing)
         var options = options
@@ -617,6 +618,10 @@ enum Transcriber {
             let draft = render(stored, meeting: meeting, names: Speakers.names(for: meeting, myName: options.myName))
             if let summary = await Summarizer.summarize(markdown: draft, options: options) {
                 stored.summary = summary
+                // Before the transcript is drawn: its first line is the title. Read
+                // fresh, for a meeting renamed while it was being transcribed.
+                meeting.name = Library.load(meeting.id)?.name ?? meeting.name
+                meeting.name = await MeetingNaming.tag(for: meeting, summary: summary) ?? meeting.name
             }
         }
         let md = render(stored, meeting: meeting, names: Speakers.names(for: meeting, myName: options.myName))
@@ -633,6 +638,7 @@ enum Transcriber {
         // Never overwrite an earlier transcript: move it into versions/ first.
         let archived = try replaceTranscript(of: meeting, with: md)
         try stored.save(to: meeting.storedTranscriptURL)
+        if let name = meeting.name, !name.manual { MeetingNaming.adopt(name, for: meeting.id) }
         // Only now: a failed run leaves live.json, and the next attempt can still use it.
         try? FileManager.default.removeItem(at: meeting.liveURL)
 

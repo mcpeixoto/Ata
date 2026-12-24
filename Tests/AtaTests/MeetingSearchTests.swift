@@ -35,7 +35,7 @@ final class MeetingSearchTests: XCTestCase {
     func testAnEventTitleIsTheTitle() {
         let m = meeting(app: "Zoom", title: "Client standup")
         XCTAssertTrue(m.matches("client"))
-        XCTAssertFalse(m.matches("zoom"), "the calendar title replaces the app name, as the row does")
+        XCTAssertTrue(m.matches("zoom"), "the row shows the app under the title, so searching finds it")
     }
 
     func testTheSubtitleIsSearched() {

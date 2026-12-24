@@ -13,6 +13,7 @@ struct MeetingView: View {
     enum Tab: Hashable { case notes, transcript, people }
     @State private var tab: Tab
     @State private var confirmDelete = false
+    @State private var newName = ""
     #if os(iOS)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #endif
@@ -110,6 +111,22 @@ struct MeetingView: View {
         #endif
         .padding(.bottom, 12)
         .animation(.easeInOut(duration: 0.2), value: model.notice)
+        .onChange(of: model.renaming, initial: true) { _, on in
+            if on { newName = meeting.ownName ?? "" }
+        }
+        .alert(Text("Name this meeting"), isPresented: $model.renaming) {
+            TextField(L("Name"), text: $newName, prompt: Text(verbatim: meeting.defaultTitle))
+            Button("Save") {
+                model.rename(to: newName)
+                store.reload()
+                #if os(macOS)
+                if let title = model.meeting?.title { WindowManager.shared.retitle(meeting.id, title) }
+                #endif
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: L("Leave it empty to call it “%@”.", meeting.defaultTitle))
+        }
         .confirmationDialog(L("Delete this meeting?"), isPresented: $confirmDelete) {
             Button(Self.deleteButton, role: .destructive) {
                 if store.delete(meeting) {
@@ -173,7 +190,14 @@ struct MeetingView: View {
     private func header(_ meeting: Meeting) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(meeting.title).ataLargeTitle().lineLimit(titleLines)
+                Button { model.renaming = true } label: {
+                    Text(meeting.title).ataLargeTitle().lineLimit(titleLines).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+                .disabled(meeting.isPlaceholder)
+                .help(L("Rename…"))
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(Text("Rename…"))
                 Spacer(minLength: Theme.Space.s)
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
                 CategoryChip(category: meeting.categoryValue) { c in
@@ -199,7 +223,7 @@ struct MeetingView: View {
                     Image(systemName: "doc.on.doc")
                 }
                 .menuStyle(.button)
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help(L("Copy"))
@@ -228,6 +252,8 @@ struct MeetingView: View {
                     Button(Self.revealTitle, systemImage: "folder") { Platform.actions.reveal(meeting.dir) }
                     Divider()
                     #endif
+                    Button("Rename…") { model.renaming = true }
+                        .disabled(meeting.isPlaceholder)
                     Button(Self.transcriptTitle) {
                         if let url = meeting.existingTranscriptURL { Platform.actions.open(url) }
                     }
@@ -245,7 +271,7 @@ struct MeetingView: View {
                     Image(systemName: "ellipsis.circle")
                 }
                 .menuStyle(.button)
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help(L("More"))
@@ -275,7 +301,7 @@ struct MeetingView: View {
         }
     }
 
-    /// This one meeting in or out of the account, whatever the setting says.
+        /// This one meeting in or out of the account, whatever the setting says.
     @ViewBuilder
     private func cloudToggle(_ meeting: Meeting) -> some View {
         if AtaCloud.isConfigured, account.user != nil, cloudSync, CloudMeetingPayload.eligible(meeting) {
@@ -359,7 +385,7 @@ struct MeetingView: View {
             Image(systemName: "square.and.arrow.up")
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(L("Share"))
@@ -828,6 +854,8 @@ private struct NotesTab: View {
             }
         }
         .disabled(model.writingNotes)
+        .controlSize(.small)
+        .fixedSize()
     }
 }
 
@@ -928,9 +956,7 @@ private struct TranscriptTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !model.lines.isEmpty {
-                TextField(L("Search"), text: $query, prompt: Text("Search the transcript"))
-                    .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
+                SearchField(label: L("Search"), prompt: L("Search the transcript"), text: $query)
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 4) {

@@ -101,3 +101,38 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertFalse(Updater.canCheck(in: .installing))
     }
 }
+
+/// macOS puts a new icon at the far left of the menu bar, which on a full bar is
+/// behind the notch, where it hides it. Measured on macOS 26 with a notch: no
+/// saved place gave x=643 and not visible; a place by the clock gave x=1266 and visible.
+final class MenuBarPlaceTests: XCTestCase {
+    private func suite() -> UserDefaults {
+        let name = "ai.interactive.ata.tests.place"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+
+    func testAnIconNobodyMovedAsksForAPlaceByTheClock() {
+        let d = suite()
+        MenuBarPlace.askForTheClockSide(in: d)
+        XCTAssertEqual(d.object(forKey: "NSStatusItem Preferred Position Item-0") as? Double, 0)
+    }
+
+    func testAPlaceTheUserChoseIsLeftAlone() {
+        let d = suite()
+        d.set(412.0, forKey: MenuBarPlace.key)
+        MenuBarPlace.askForTheClockSide(in: d)
+        XCTAssertEqual(d.double(forKey: MenuBarPlace.key), 412)
+    }
+
+    /// AppKit reads the place when the icon is created, so asking later does nothing.
+    func testThePlaceIsAskedForBeforeTheAppStarts() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("Sources/Ata/App.swift"), encoding: .utf8)
+        let ask = try XCTUnwrap(source.range(of: "MenuBarPlace.askForTheClockSide()"))
+        let start = try XCTUnwrap(source.range(of: "AtaApp.main()"))
+        XCTAssertLessThan(ask.lowerBound, start.lowerBound)
+    }
+}

@@ -40,7 +40,7 @@ def record(engine, model, finished, minutes, cost, my_share):
 CATEGORIES = {"Zoom": "work", "Slack": "work", "Teams": "work", "FaceTime": "personal"}
 
 
-def meeting(folder, app, ago_minutes, minutes, status="done", records=None, audio_mb=0, category=None):
+def meeting(folder, app, ago_minutes, minutes, status="done", records=None, audio_mb=0, category=None, name=None):
     d = os.path.join(out, folder)
     os.makedirs(d, exist_ok=True)
     start = now - timedelta(minutes=ago_minutes)
@@ -54,6 +54,9 @@ def meeting(folder, app, ago_minutes, minutes, status="done", records=None, audi
     }
     if records:
         body["transcriptions"] = records
+    # Written from the summary, as Ata does once a meeting has one.
+    if name:
+        body["name"] = {"text": name, "manual": False, "at": iso(start)}
     # Work or personal: guessed from the app, as Ata does, unless given.
     value = category or CATEGORIES.get(app)
     if value:
@@ -70,14 +73,17 @@ LOCAL = ("local", "large-v3-q5_0")
 
 # The five most recent: these appear in the menu screenshots.
 meeting("fixture-slack", "Slack", 40, 32, status="transcribing")
-meeting("fixture-zoom", "Zoom", 190, 47, audio_mb=22,
+meeting("fixture-zoom", "Zoom", 190, 47, audio_mb=22, name="Launch date and onboarding copy",
         records=[record(*LOCAL, now - timedelta(minutes=120), 47, 0.0, 0.41)])
-meeting("fixture-meet", "Chrome", 1500, 28, audio_mb=13, category="personal",
+meeting("fixture-meet", "Chrome", 1500, 28, audio_mb=13, category="personal", name="Kitchen renovation quote",
         records=[record(*LOCAL, now - timedelta(minutes=1460), 28, 0.0, 0.52)])
-meeting("fixture-teams", "Teams", 2950, 61, audio_mb=28,
+meeting("fixture-teams", "Teams", 2950, 61, audio_mb=28, name="Q1 budget review",
         records=[record(*LOCAL, now - timedelta(minutes=2880), 61, 0.0, 0.33)])
 meeting("fixture-ft", "FaceTime", 4400, 12, audio_mb=6,
         records=[record(*LOCAL, now - timedelta(minutes=4380), 12, 0.0, 0.58)])
+
+NAMES = ["Website redesign", "Client onboarding", "Support backlog", "Backend interview",
+         "Pricing page", "Release checklist", "Roadmap for spring", "Supplier contract"]
 
 # Older history, spread over the last eight weeks, for the charts.
 apps = ["Zoom", "Zoom", "Slack", "Chrome", "Teams", "Slack", "Zoom", "Chrome"]
@@ -86,7 +92,8 @@ for i in range(22):
     minutes = random.choice([15, 25, 30, 45, 50, 60, 75])
     finished = now - timedelta(days=days) + timedelta(minutes=minutes + 5)
     rec = record(*LOCAL, finished, minutes, 0.0, random.uniform(0.3, 0.5))
-    meeting(f"fixture-old-{i:02d}", apps[i % len(apps)], int(days * 1440), minutes, records=[rec])
+    meeting(f"fixture-old-{i:02d}", apps[i % len(apps)], int(days * 1440), minutes, records=[rec],
+            name=NAMES[i % len(NAMES)] if i < len(NAMES) else None)
 
 # Voices for the People tab: two recurring voices to name, three named people.
 # Written to the support folder the snapshot run points ATA_SUPPORT_DIR at.
@@ -178,7 +185,7 @@ if support:
     with open(os.path.join(zoom, "waveform.bin"), "wb") as f:
         f.write(b"ATAW" + bytes([1]) + struct.pack("<HI", 50, buckets) + bytes(me_lane) + bytes(others_lane))
     with open(os.path.join(zoom, "transcript.md"), "w") as f:
-        f.write("# Zoom\n")
+        f.write("# Launch date and onboarding copy\n")
     with open(os.path.join(zoom, "notes.md"), "w") as f:
         f.write(notes)
     rita = next(v for v in voices if v["name"] == "Rita Almeida")

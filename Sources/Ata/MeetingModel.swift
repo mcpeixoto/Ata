@@ -282,6 +282,8 @@ final class MeetingModel: ObservableObject {
     /// A copy or a save that worked, said briefly and then gone. Kept apart from
     /// `message`, which is drawn as a warning.
     @Published var notice: String?
+    /// Asking for a new name: from this window's title and menu, or a row in the list.
+    @Published var renaming = false
     private var noticeClear: DispatchWorkItem?
 
     /// Ready-to-share copies; see `MeetingSharing`.
@@ -598,6 +600,18 @@ final class MeetingModel: ObservableObject {
             message = error.localizedDescription
         }
         AppStore.shared.reload()
+        reload()
+    }
+
+    /// Names this meeting, everywhere its title is read: the list, the transcript's
+    /// first line, exports and the Ata account. Empty takes the name away.
+    func rename(to raw: String) {
+        guard let renamed = MeetingNaming.rename(id, to: raw) else {
+            message = L("The name could not be saved. Try again.")
+            return
+        }
+        try? Transcriber.rerender(renamed, myName: Pref.myNameOrDefault)
+        CloudUpload.shared.touch([id])
         reload()
     }
 

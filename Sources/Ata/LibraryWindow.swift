@@ -364,20 +364,8 @@ struct LibraryWindow: View {
     private var meetingsDetail: some View {
         VStack(alignment: .leading, spacing: 0) { // flush detail; the search bar has its own padding
             HStack(spacing: Theme.Space.m) {
-                HStack(spacing: Theme.Space.s) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("Search meetings", text: $query, prompt: Text("Search meetings"))
-                        .textFieldStyle(.plain)
-                        .focused($searchFocused)
-                }
-                .padding(.horizontal, Theme.Space.s)
-                .padding(.vertical, Theme.Space.xs)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
-                )
+                SearchField(label: L("Search meetings"), prompt: L("Search meetings"), text: $query,
+                            focus: $searchFocused)
                 CategoryFilterPicker(selection: $categoryFilter)
                     .frame(maxWidth: 260)
             }

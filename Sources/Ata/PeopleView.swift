@@ -91,10 +91,7 @@ struct PeopleView: View {
             } else {
                 let empty = people.voices.isEmpty && people.me == nil
                 if PeopleList.showsSearch(voiceCount: people.voices.count) {
-                    TextField(L("Search voices"), text: $query, prompt: Text(L("Search voices…")))
-                        .textFieldStyle(.roundedBorder)
-                        .controlSize(.small)
-                        .ataFont(11)
+                    SearchField(label: L("Search voices"), prompt: L("Search voices…"), text: $query)
                 }
                 let sections = people.sections(query: query)
                 scrolling {
@@ -308,11 +305,7 @@ struct SamePersonPicker: View {
         let choices = people.mergeChoices(for: source, query: query)
         VStack(alignment: .leading, spacing: 8) {
             header
-            TextField(L("Search people"), text: $query, prompt: Text(L("Search people")))
-                .textFieldStyle(.roundedBorder)
-                .controlSize(.small)
-                .ataFont(11)
-                .focused($searching)
+            SearchField(label: L("Search people"), prompt: L("Search people"), text: $query, focus: $searching)
                 .onSubmit { submit(choices) }
             ListHeight(fills: fills) {
                 ScrollView {

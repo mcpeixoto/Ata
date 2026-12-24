@@ -2,6 +2,10 @@
 
 ## Next
 
+- **The menu bar icon no longer hides behind the notch.** On a full menu bar, macOS put Ata's icon at the far left and hid it there. It now starts next to the clock. Drag it with ⌘ to put it anywhere else, and it stays there.
+- **Meetings have names.** Click a meeting's title, or choose Rename in its menu, instead of living with a list of "Zoom, Zoom, Slack". With Apple Intelligence on, a new meeting gets a short name from its summary. A calendar meeting keeps its calendar title, and a name you type is never replaced.
+- **The app a meeting was in** shows under its name, and searching for it still finds the meeting.
+- **Tidier Mac windows.** Every search field looks the same and can be cleared, the buttons at the top of a meeting share one colour, and AI apps on this Mac says what agents can do instead of hiding it behind ⓘ.
 - **Send a recap.** A meeting's summary has a Send recap button: edit the text, then share it by email or message.
 - **A recording you start yourself is yours to stop.** Another app using the microphone and letting it go no longer ends it. When Ata does stop a recording by itself, because the call ended, it tells you.
 - **Problems during a recording reach you.** A full disk, a silent microphone or lost Mac audio now send a notification, once each, instead of waiting in the menu.

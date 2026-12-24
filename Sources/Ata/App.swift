@@ -10,6 +10,8 @@ enum AtaMain {
         if AgentServer.requested {
             AgentServer.run()
         }
+        // Not while drawing screenshots: that run promises to change no setting.
+        if !Snapshots.requested { MenuBarPlace.askForTheClockSide() }
         AtaApp.main()
     }
 }
@@ -383,9 +385,10 @@ final class WindowManager {
 
     /// A meeting's own window, one per meeting. `play` starts the audio.
     /// `atMs` seeks there and plays, including when the window is already open.
-    func showMeeting(_ id: String, play: Bool = false, atMs: Int? = nil) {
+    func showMeeting(_ id: String, play: Bool = false, atMs: Int? = nil, rename: Bool = false) {
         if let open = meetings[id] {
             comeForward(open.window)
+            if rename { open.model.renaming = true }
             if let atMs { open.model.play(fromMs: atMs) }
             else if play { open.model.player.play() }
             return
@@ -405,8 +408,15 @@ final class WindowManager {
             MainActor.assumeIsolated { WindowManager.shared.forgetMeeting(id) }
         }
         meetings[id] = (w, model, closing)
+        // After the window is up: an alert asked for earlier has nothing to attach to.
+        if rename { DispatchQueue.main.async { model.renaming = true } }
         if let atMs { model.play(fromMs: atMs) }
         else if play { model.player.play() }
+    }
+
+    /// The title isn't drawn, but Mission Control and VoiceOver read it.
+    func retitle(_ id: String, _ title: String) {
+        meetings[id]?.window.title = title
     }
 
     func closeMeeting(_ id: String) {
