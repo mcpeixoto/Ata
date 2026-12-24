@@ -64,6 +64,8 @@ final class AppStore: ObservableObject {
     /// library. The next recording waits for them before it opens the
     /// microphone; nothing else does.
     private let finishing = Finisher()
+    /// Stopped recordings the disk had no room to save.
+    private lazy var unsaved = UnsavedRecordings { [unowned self] in self.unsavedFiled($0) }
     private var reloading = false
     private var reloadAgain = false
     private var pumping = false
@@ -164,7 +166,9 @@ final class AppStore: ObservableObject {
     private func recoverInterrupted() {
         Library.recoverStaged()
         for m in Library.loadAll() {
-            if let fixed = m.recovered() { Library.save(fixed) }
+            guard let fixed = m.recovered(), !Library.save(fixed), m.status == .recording else { continue }
+            // The disk is as full as when Ata last quit.
+            keepUnsaved(fixed)
         }
         reload()
     }
@@ -536,18 +540,41 @@ final class AppStore: ObservableObject {
             }
             // Moving the folder into the library is a coordinated move, which
             // iCloud can hold up: not on the main thread.
-            let filed = m
-            m = await Task.detached(priority: .userInitiated) {
-                Library.save(filed)
-                return Library.publish(filed)
-            }.value
-            RecordingEnd.count(m)
-            store.updateQuota()
-            store.reload()
-            // Ready to listen to in seconds, long before the transcript is.
-            if m.hasAudio { store.saveMergedAudio(of: m) }
-            store.pump()
+            let closed = m
+            let filed = await Task.detached(priority: .userInitiated) { RecordingEnd.file(closed) }.value
+            guard let filed else {
+                store.keepUnsaved(closed)
+                return
+            }
+            store.recordingFiled(filed)
         }
+    }
+
+    /// A stopped recording is in the library: count it, list it and queue it.
+    private func recordingFiled(_ m: Meeting) {
+        RecordingEnd.count(m)
+        updateQuota()
+        reload()
+        // Ready to listen to in seconds, long before the transcript is.
+        if m.hasAudio { saveMergedAudio(of: m) }
+        pump()
+    }
+
+    /// Its meeting.json could not be written, so on disk it is still recording
+    /// and the queue passes over it. Said once, and tried again until it saves.
+    private func keepUnsaved(_ m: Meeting) {
+        unsaved.keep(m)
+        lastError = UnsavedRecordings.message
+        Notifier.shared.recordingAlert(UnsavedRecordings.message, id: UnsavedRecordings.noticeID)
+        reload()
+    }
+
+    private func unsavedFiled(_ m: Meeting) {
+        if unsaved.isEmpty {
+            if lastError == UnsavedRecordings.message { lastError = nil }
+            Notifier.shared.clear(UnsavedRecordings.noticeID)
+        }
+        recordingFiled(m)
     }
 
     /// Stops and deletes the current recording.
@@ -725,17 +752,17 @@ final class AppStore: ObservableObject {
 
     func canDelete(_ m: Meeting) -> Bool {
         MeetingCommands.canDelete(id: m.id, status: m.status, currentID: current?.id,
-                                  transcribingID: transcribingID, savingAudio: audioJobs.contains(m.id))
+                                  transcribingID: transcribingID, savingAudio: isSavingAudio(m.id))
     }
 
     func canRetry(_ m: Meeting) -> Bool {
         MeetingCommands.canRetry(hasAudio: m.hasAudio, isPlaceholder: m.isPlaceholder, id: m.id,
                                  currentID: current?.id, transcribingID: transcribingID,
-                                 summarizingID: summarizingID, savingAudio: audioJobs.contains(m.id),
+                                 summarizingID: summarizingID, savingAudio: isSavingAudio(m.id),
                                  canClaim: m.canClaim())
     }
 
-    func isSavingAudio(_ id: String) -> Bool { audioJobs.contains(id) }
+    func isSavingAudio(_ id: String) -> Bool { audioJobs.contains(id) || unsaved.holds(id) }
 
     /// A meeting stopped a moment ago is still closing its files.
     var isFinishing: Bool { finishing.pending > 0 }
@@ -1238,10 +1265,74 @@ enum RecordingEnd {
         return m
     }
 
+    /// Saves meeting.json, then moves the folder into the library. Nil when
+    /// meeting.json could not be written: the folder stays where it is, with its
+    /// audio, for `UnsavedRecordings` or the next launch.
+    static func file(_ m: Meeting) -> Meeting? {
+        guard Library.save(m) else { return nil }
+        return Library.publish(m)
+    }
+
     /// After the meeting is in the library, under the id it keeps.
     static func count(_ m: Meeting) {
         guard FreeQuota.countsWhenStopped(duration: m.duration, hasAudio: m.hasAudio) else { return }
         QuotaLedger.record(m.id, seconds: m.duration ?? 0)
+    }
+}
+
+/// Recordings that stopped with no room to write their meeting.json. On disk
+/// they still say "recording", which nothing transcribes until a launch repairs
+/// it, and Ata can run for weeks. Tried again here until they save. Nothing is
+/// ever deleted to make room.
+@MainActor
+final class UnsavedRecordings {
+    nonisolated static let noticeID = "unsaved"
+    nonisolated static var message: String {
+        L("Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself.")
+    }
+
+    private var waiting: [String: Meeting] = [:]
+    private var loop: Task<Void, Never>?
+    private let every: TimeInterval
+    private let onFiled: @MainActor (Meeting) -> Void
+
+    init(every: TimeInterval = 30, onFiled: @escaping @MainActor (Meeting) -> Void) {
+        self.every = every
+        self.onFiled = onFiled
+    }
+
+    var isEmpty: Bool { waiting.isEmpty }
+    func holds(_ id: String) -> Bool { waiting[id] != nil }
+
+    func keep(_ m: Meeting) {
+        waiting[m.id] = m
+        guard loop == nil else { return }
+        loop = Task {
+            while !waiting.isEmpty {
+                try? await Task.sleep(nanoseconds: UInt64(every * 1_000_000_000))
+                await retry()
+            }
+            loop = nil
+        }
+    }
+
+    private func retry() async {
+        for m in waiting.values.sorted(by: { $0.startedAt < $1.startedAt }) {
+            // Its folder is gone: saving would bring back a meeting with no audio.
+            guard FileManager.default.fileExists(atPath: m.dir.path) else {
+                waiting[m.id] = nil
+                continue
+            }
+            let filed = await Task.detached(priority: .utility) { () -> Meeting? in
+                // The last header may not have been written either.
+                WavWriter.repairHeader(m.micURL)
+                WavWriter.repairHeader(m.systemURL)
+                return RecordingEnd.file(m)
+            }.value
+            guard let filed else { continue }
+            waiting[m.id] = nil
+            onFiled(filed)
+        }
     }
 }
 

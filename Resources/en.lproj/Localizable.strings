@@ -1072,3 +1072,4 @@
 /* Recording problems, automatic stop and unsaved recordings */
 "Recording stopped" = "Recording stopped";
 "%@ stopped using the microphone, so Ata stopped recording." = "%@ stopped using the microphone, so Ata stopped recording.";
+"Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself." = "Ata couldn't save a recording yet: the disk may be full. What was recorded is still on it. Free up space and Ata saves the meeting by itself.";

@@ -197,3 +197,77 @@ final class RecordingAlertsTests: XCTestCase {
     }
 }
 
+/// No room for meeting.json at Stop. A folder nothing can be written into stands
+/// in for the full disk.
+final class UnsavedRecordingsTests: XCTestCase {
+    override class func setUp() {
+        super.setUp()
+        FilesTests.setUp()
+    }
+
+    private func writable(_ dir: URL, _ on: Bool) throws {
+        try FileManager.default.setAttributes([.posixPermissions: on ? 0o755 : 0o555], ofItemAtPath: dir.path)
+    }
+
+    /// Stopped, with 1 s of audio, and its meeting.json still saying "recording".
+    private func stopped() throws -> Meeting {
+        let m = try Meeting.new(app: "Zoom", staged: true)
+        try (WavWriter.header(dataBytes: 0) + Data(count: 32_000)).write(to: m.micURL)
+        XCTAssertTrue(Library.save(m))
+        let dir = m.dir
+        try writable(dir, false)
+        addTeardownBlock {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        return RecordingEnd.closed(m, duration: 1, endedAt: Date())
+    }
+
+    func testAMeetingThatCannotBeSavedIsReportedAndLeftWhereItIs() throws {
+        let m = try stopped()
+        XCTAssertNil(RecordingEnd.file(m))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: m.micURL.path), "audio is never deleted")
+        XCTAssertTrue(m.dir.path.hasPrefix(Device.stagingDir.path), "the next launch still finds it")
+        XCTAssertEqual(Library.load(m.id)?.status, .recording)
+    }
+
+    @MainActor
+    func testItIsSavedAndQueuedOnceThereIsRoom() async throws {
+        let m = try stopped()
+        XCTAssertNil(RecordingEnd.file(m))
+        var filed: [Meeting] = []
+        let unsaved = UnsavedRecordings(every: 0.05) { filed.append($0) }
+        unsaved.keep(m)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertTrue(filed.isEmpty)
+        XCTAssertTrue(unsaved.holds(m.id), "still trying")
+
+        try writable(m.dir, true)
+        let deadline = Date().addingTimeInterval(5)
+        while filed.isEmpty, Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+
+        XCTAssertTrue(unsaved.isEmpty)
+        let saved = try XCTUnwrap(filed.first.flatMap { Library.load($0.id) })
+        XCTAssertEqual(saved.status, .pending)
+        XCTAssertEqual(saved.duration, 1)
+        XCTAssertTrue(RunEnd.awaits(saved), "the queue takes it")
+        XCTAssertTrue(saved.dir.path.hasPrefix(Paths.meetingsDir.path))
+        XCTAssertFalse(saved.dir.path.hasPrefix(Device.stagingDir.path), "out of staging")
+        XCTAssertEqual(try Data(contentsOf: saved.micURL),
+                       WavWriter.header(dataBytes: 32_000) + Data(count: 32_000), "the header is put right too")
+        try? FileManager.default.removeItem(at: saved.dir)
+    }
+
+    @MainActor
+    func testAMeetingDeletedMeanwhileIsNotBroughtBack() async throws {
+        let m = try stopped()
+        try writable(m.dir, true)
+        try FileManager.default.removeItem(at: m.dir)
+        let unsaved = UnsavedRecordings(every: 0.02) { _ in XCTFail("nothing to file") }
+        unsaved.keep(m)
+        let deadline = Date().addingTimeInterval(5)
+        while !unsaved.isEmpty, Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertTrue(unsaved.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: m.dir.path))
+    }
+}

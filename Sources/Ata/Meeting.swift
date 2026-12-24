@@ -385,9 +385,11 @@ enum Library {
         return d
     }()
 
-    static func save(_ m: Meeting) {
+    /// False when meeting.json could not be written; what was there before stays.
+    @discardableResult
+    static func save(_ m: Meeting) -> Bool {
         // A stand-in for a meeting.json still in iCloud: writing it would replace the real one.
-        guard !m.isPlaceholder else { return }
+        guard !m.isPlaceholder else { return false }
         var m = m
         // A copy held since before the user changed the category (a recording
         // being stopped, a transcript being finished) must not put the old one back.
@@ -402,8 +404,10 @@ enum Library {
         do {
             try FileManager.default.createDirectory(at: m.dir, withIntermediateDirectories: true)
             try Coordinated.write(encoder.encode(m), to: m.metaURL)
+            return true
         } catch {
             NSLog("Ata: could not save \(m.id): \(error)")
+            return false
         }
     }
 
