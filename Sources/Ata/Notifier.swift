@@ -71,7 +71,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              title: notice.title, body: notice.body, info: ["app": app, "bundle": bundle])
     }
 
-    /// The same sentence the screen is showing, for when the phone is locked.
+    /// The same sentence the screen is showing, for when nobody is looking at it.
     func recordingAlert(_ message: String, id: String) {
         post(id: id, category: "", title: L("Recording"), body: message, info: [:])
     }

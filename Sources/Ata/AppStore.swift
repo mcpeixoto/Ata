@@ -45,6 +45,7 @@ final class AppStore: ObservableObject {
     private var autoStarted = false
     private var bootstrapped = false
     private var autoStop = AutoStop()
+    private var alerts = RecordingAlerts()
     private var lastSystemSoundAt = Date()
     private var mergeTasks: [String: Task<Void, Never>] = [:]
     /// The transcription running now, so it can stop if another device takes it over.
@@ -81,7 +82,7 @@ final class AppStore: ObservableObject {
         CloudSync.shared.start(isIdle: { AppStore.shared.canMoveLibrary },
                                changed: { AppStore.shared.libraryChanged() })
 
-        recorder.onWarning = { [weak self] w in self?.warning = w }
+        recorder.onWarning = { [weak self] w in self?.recorderWarned(w) }
         detector.onStart = { [weak self] app in self?.meetingStarted(app) }
         detector.onEnd = { [weak self] in self?.meetingEnded() }
         if Pref.d.bool(forKey: Pref.autoDetect) { detector.start() }
@@ -390,6 +391,7 @@ final class AppStore: ObservableObject {
         }
         // An auto-stop armed for an earlier meeting must never end this one.
         autoStop = AutoStop(app: app)
+        alerts = RecordingAlerts()
         setup.refresh()
         guard setup.mic || AVAuthorization.micUndetermined else {
             lastError = L("Grant microphone access to record.")
@@ -454,6 +456,15 @@ final class AppStore: ObservableObject {
                 started?(false)
             }
         }
+    }
+
+    /// The menu shows every warning. The ones that cost part of the recording
+    /// also go out as a notification: nobody opens the menu during a call.
+    private func recorderWarned(_ text: String?) {
+        warning = text
+        // Setup's try-out has no meeting, and its window is already in front.
+        guard current != nil, let problem = alerts.new(in: text) else { return }
+        Notifier.shared.recordingAlert(problem.message, id: problem.rawValue)
     }
 
     /// Mic and system, whichever writers the recorder opened. Read once, here:
@@ -1181,6 +1192,36 @@ struct AutoStop: Equatable {
     /// The app the recording should end for now, or nil to go on.
     func due(detected: String?, quiet: TimeInterval) -> String? {
         armed && detected == nil && quiet > Self.quietFor ? app : nil
+    }
+}
+
+/// What costs part of a recording and can still be put right while it runs. The
+/// other warnings are Ata trying again, or a silent Mac, which is every meeting
+/// held in a room.
+enum RecordingProblem: String, CaseIterable {
+    case storage
+    case microphone = "silent-microphone"
+    case systemAudio = "system-audio-lost"
+
+    var message: String {
+        switch self {
+        case .storage: return Recorder.diskFullWarning
+        case .microphone: return Recorder.silentMicrophoneWarning
+        case .systemAudio: return Recorder.systemLostWarning
+        }
+    }
+}
+
+/// Each problem is told once per recording. The recorder repeats its warnings
+/// every two seconds, so a lesser one can't replace them in the menu.
+struct RecordingAlerts {
+    private var told: Set<RecordingProblem> = []
+
+    /// The problem to notify about, or nil: nothing serious, or already told.
+    mutating func new(in warning: String?) -> RecordingProblem? {
+        guard let problem = RecordingProblem.allCases.first(where: { $0.message == warning }),
+              told.insert(problem).inserted else { return nil }
+        return problem
     }
 }
 

@@ -173,3 +173,27 @@ final class AutoStopTests: XCTestCase {
     }
 }
 
+/// Which warnings leave the menu as a notification, and how often.
+final class RecordingAlertsTests: XCTestCase {
+    func testEachProblemIsToldOncePerRecording() {
+        var alerts = RecordingAlerts()
+        XCTAssertEqual(alerts.new(in: Recorder.diskFullWarning), .storage)
+        XCTAssertNil(alerts.new(in: Recorder.diskFullWarning), "the recorder says it every two seconds")
+        XCTAssertEqual(alerts.new(in: Recorder.silentMicrophoneWarning), .microphone)
+        XCTAssertEqual(alerts.new(in: Recorder.systemLostWarning), .systemAudio)
+        XCTAssertNil(alerts.new(in: nil))
+        XCTAssertNil(alerts.new(in: Recorder.silentMicrophoneWarning), "cleared and back is still the same problem")
+
+        var next = RecordingAlerts()
+        XCTAssertEqual(next.new(in: Recorder.diskFullWarning), .storage, "a new recording tells it again")
+    }
+
+    func testARetryOrASilentMacStaysInTheMenu() {
+        var alerts = RecordingAlerts()
+        XCTAssertNil(alerts.new(in: L("No microphone — retrying…")))
+        XCTAssertNil(alerts.new(in: L("Reconnecting system audio…")))
+        XCTAssertNil(alerts.new(in: L("Ata can't hear the other side — check the call's output device")))
+        XCTAssertNil(alerts.new(in: RecordingStart.micOnlyWarning))
+    }
+}
+

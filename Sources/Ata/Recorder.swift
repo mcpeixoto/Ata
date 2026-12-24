@@ -280,6 +280,14 @@ final class Recorder: NSObject {
         text == L("No microphone — retrying…") || text == L("Reconnecting system audio…")
     }
 
+    nonisolated static var diskFullWarning: String {
+        L("Ata can't save this recording — the disk may be full. Free up space now.")
+    }
+
+    nonisolated static var silentMicrophoneWarning: String {
+        L("Ata can't hear your microphone — check it isn't muted")
+    }
+
     nonisolated static var systemLostWarning: String {
         L("Ata lost access to system audio. Your microphone is still being recorded. Allow it again in System Settings, then restart Ata.")
     }
@@ -304,13 +312,13 @@ final class Recorder: NSObject {
         guard Self.micIsSilent(micPeak: mic.peakLevel, systemPeak: sys.peakLevel,
                                elapsed: Date().timeIntervalSince(startedAt)) else { return }
         silentMicWarned = true
-        onWarning?(L("Ata can't hear your microphone — check it isn't muted"))
+        onWarning?(Self.silentMicrophoneWarning)
     }
 
     /// Said again on each pass, so a lesser warning can't replace it.
     private func checkForFailedWrites() {
         guard mic?.writeFailed == true || sys?.writeFailed == true else { return }
-        onWarning?(L("Ata can't save this recording — the disk may be full. Free up space now."))
+        onWarning?(Self.diskFullWarning)
     }
 
     // MARK: - Microphone
