@@ -722,7 +722,25 @@ enum Library {
         return url
     }
 
-    /// Moves the meeting's folder to the Trash. False when it is still there.
+    /// How long iOS says a deleted file stays in Recently Deleted.
+    static let deletedCopyLifetime: TimeInterval = 30 * 24 * 3600
+
+    /// Removes meetings an older Ata left hidden in `trash` on the iPhone more
+    /// than 30 days ago. Only folders that are a meeting: anything else there
+    /// was deleted by someone else, in Files. One whose date can't be read stays.
+    static func sweepDeletedCopies(in trash: URL, now: Date = Date()) {
+        let fm = FileManager.default
+        guard let kids = try? fm.contentsOfDirectory(at: trash,
+                                                     includingPropertiesForKeys: [.addedToDirectoryDateKey]) else { return }
+        for folder in kids where fm.fileExists(atPath: folder.appendingPathComponent("meeting.json").path) {
+            guard let deleted = try? folder.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate,
+                  now.timeIntervalSince(deleted) > deletedCopyLifetime else { continue }
+            try? fm.removeItem(at: folder)
+        }
+    }
+
+    /// Moves the meeting's folder to the Trash, or deletes it where there is no
+    /// Trash to open. False when it is still there.
     @discardableResult
     static func trash(_ m: Meeting) -> Bool {
         do {

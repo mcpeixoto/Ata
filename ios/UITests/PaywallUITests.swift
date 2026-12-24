@@ -61,7 +61,22 @@ final class PaywallUITests: XCTestCase {
         XCTAssertTrue(renewal.exists)
         let price = try XCTUnwrap(priceToken(in: monthly.buttons["plan-monthly"].label))
         XCTAssertTrue(renewal.label.contains(price))
+        XCTAssertTrue(renewal.label.hasPrefix("Renews at"), "monthly has no trial for a price to come after")
         monthly.terminate()
+    }
+
+    /// The last step of setup sells the same subscription, so it says the same things.
+    @MainActor
+    func testSetupsOfferSaysThePeriodTheRenewalAndTheLinks() throws {
+        let app = launch("onboarding-pro", appearance: "light")
+        let renewal = app.staticTexts["onboarding-renewal"]
+        XCTAssertTrue(renewal.waitForExistence(timeout: 30))
+        XCTAssertTrue(renewal.label.contains("/year"))
+        XCTAssertTrue(renewal.label.contains("Cancel anytime"))
+        XCTAssertTrue(app.buttons["restore"].exists)
+        XCTAssertTrue(app.links["Terms"].exists || app.buttons["Terms"].exists)
+        XCTAssertTrue(app.links["Privacy"].exists || app.buttons["Privacy"].exists)
+        app.terminate()
     }
 
     /// The first currency amount on the control, as the product formatted it.

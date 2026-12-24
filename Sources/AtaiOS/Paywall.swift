@@ -110,13 +110,9 @@ struct Paywall: View {
     @ObservedObject private var pro = ProStore.shared
     @ObservedObject private var prompts = ProPromptCenter.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Refused, so the paywall must not promise a reminder.
     @State private var notificationsDenied = false
     @State private var yearlySelected = ProPromptCenter.shared.preferYearly
-
-    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    static let privacyURL = URL(string: "https://mcpeixoto.github.io/Ata/privacy/")!
 
     /// Apple's minimum hit target. The glyph inside it is smaller.
     private static let closeTarget: CGFloat = 44
@@ -165,24 +161,7 @@ struct Paywall: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(spacing: Theme.Space.xs) {
-                            restoreButton
-                            termsLink
-                            privacyLink
-                        }
-                    } else {
-                        HStack(spacing: Theme.Space.s) {
-                            restoreButton
-                            Text(verbatim: "·").foregroundStyle(.secondary)
-                            termsLink
-                            Text(verbatim: "·").foregroundStyle(.secondary)
-                            privacyLink
-                        }
-                    }
-                }
-                .ataCaption()
+                StoreLinks()
             }
             .padding(Theme.Space.xl)
             .padding(.top, Self.closeTarget)
@@ -211,23 +190,6 @@ struct Paywall: View {
         .onChange(of: pro.isPro) { _, isPro in
             if isPro { dismiss() }
         }
-    }
-
-    private var restoreButton: some View {
-        Button("Restore") { Task { await pro.restore() } }
-            .buttonStyle(.plain)
-            .disabled(pro.purchasing)
-            .accessibilityIdentifier("restore")
-    }
-
-    private var termsLink: some View {
-        Link("Terms", destination: Self.termsURL)
-            .accessibilityIdentifier("terms")
-    }
-
-    private var privacyLink: some View {
-        Link("Privacy", destination: Self.privacyURL)
-            .accessibilityIdentifier("privacy")
     }
 
     private var quota: some View {
@@ -263,7 +225,10 @@ struct Paywall: View {
 
     private var benefits: [(id: String, title: String)] {
         var lines: [(id: String, title: String)] = []
-        let features = ProFeature.lines(highlighted: prompts.highlighted)
+        // `.unsupported` is a phone that will never have it. Turned off or still
+        // downloading is something the person can change, so those keep the lines.
+        let features = ProFeature.lines(highlighted: prompts.highlighted,
+                                        appleIntelligence: Snapshots.rendering || AppleModel.state != .unsupported)
         // A lock puts that feature first. Otherwise the minute line still leads,
         // which is what Settings and the limit open onto.
         if prompts.highlighted != nil {
@@ -374,7 +339,63 @@ struct Paywall: View {
     private var renewal: String? {
         let plan: Plan = yearlySelected ? .yearly : .monthly
         guard let amount = pro.amount(for: plan) else { return nil }
-        return L("Then %@/%@. Cancel anytime in Settings.", amount, pro.periodName(for: plan))
+        // Only the yearly plan has a trial for a price to come after.
+        let afterTrial = yearlySelected && pro.trialEligible && pro.introductoryDays > 0
+        return Self.renewalLine(amount: amount, period: pro.periodName(for: plan), afterTrial: afterTrial)
+    }
+
+    /// What is charged and how to stop it, wherever a plan is sold.
+    static func renewalLine(amount: String, period: String, afterTrial: Bool) -> String {
+        afterTrial ? L("Then %@/%@. Cancel anytime in Settings.", amount, period)
+                   : L("Renews at %@/%@. Cancel anytime in Settings.", amount, period)
+    }
+}
+
+/// Restore, Terms and Privacy: the App Store asks for them on every screen that
+/// sells a subscription, which is the paywall and the last step of setup.
+struct StoreLinks: View {
+    @ObservedObject private var pro = ProStore.shared
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let privacyURL = URL(string: "https://mcpeixoto.github.io/Ata/privacy/")!
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Space.xs) {
+                    restoreButton
+                    termsLink
+                    privacyLink
+                }
+            } else {
+                HStack(spacing: Theme.Space.s) {
+                    restoreButton
+                    Text(verbatim: "·").foregroundStyle(.secondary)
+                    termsLink
+                    Text(verbatim: "·").foregroundStyle(.secondary)
+                    privacyLink
+                }
+            }
+        }
+        .ataCaption()
+    }
+
+    private var restoreButton: some View {
+        Button("Restore") { Task { await pro.restore() } }
+            .buttonStyle(.plain)
+            .disabled(pro.purchasing)
+            .accessibilityIdentifier("restore")
+    }
+
+    private var termsLink: some View {
+        Link("Terms", destination: Self.termsURL)
+            .accessibilityIdentifier("terms")
+    }
+
+    private var privacyLink: some View {
+        Link("Privacy", destination: Self.privacyURL)
+            .accessibilityIdentifier("privacy")
     }
 }
 

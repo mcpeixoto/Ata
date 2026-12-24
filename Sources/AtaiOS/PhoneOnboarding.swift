@@ -304,6 +304,16 @@ struct PhoneOnboarding: View {
             if let plan = proPlan {
                 PlanCard(title: plan.title, price: plan.price, detail: plan.detail,
                          badge: plan.badge, selected: true) { buy() }
+                VStack(spacing: Theme.Space.s) {
+                    Text(verbatim: plan.renewal)
+                        .ataCaption()
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("onboarding-renewal")
+                    StoreLinks()
+                }
+                .frame(maxWidth: .infinity)
                 if let message = pro.message {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .ataCallout()
@@ -329,7 +339,7 @@ struct PhoneOnboarding: View {
                 }
                 .ataFont(15, weight: .semibold) // 15 pt semibold; ataTitle is bold rounded
                 .accessibilityIdentifier("onboarding-share-usage")
-                Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
+                Text("Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.")
                     .ataBody()
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -549,12 +559,7 @@ enum OnboardingYearly {
 
     static func plan(for product: Product) -> OnboardingProPlan {
         let trial = ProStore.shared.trialEligible && product.subscription?.introductoryOffer?.paymentMode == .freeTrial
-        return OnboardingProPlan(
-            title: product.displayName,
-            price: product.displayPrice,
-            detail: L("Unlimited meetings, including your Mac"),
-            badge: trial ? L("7 days free") : nil,
-            offersTrial: trial)
+        return OnboardingProPlan(title: product.displayName, amount: product.displayPrice, trial: trial)
     }
 
     /// Buys the yearly product only,
@@ -573,14 +578,20 @@ struct OnboardingProPlan: Equatable {
     var detail: String
     var badge: String?
     var offersTrial: Bool
+    var renewal: String
+
+    /// The one place that words it, so the screenshots show what a person sees.
+    init(title: String, amount: String, trial: Bool) {
+        self.title = title
+        price = L("%@ / %@", amount, L("year"))
+        detail = L("Unlimited meetings, including your Mac")
+        badge = trial ? L("7 days free") : nil
+        offersTrial = trial
+        renewal = Paywall.renewalLine(amount: amount, period: L("year"), afterTrial: trial)
+    }
 
     static var snapshot: OnboardingProPlan {
-        OnboardingProPlan(
-            title: L("Ata Pro"),
-            price: L("%@ / %@", "€44.99", L("year")),
-            detail: L("Unlimited meetings, including your Mac"),
-            badge: L("7 days free"),
-            offersTrial: true)
+        OnboardingProPlan(title: L("Ata Pro"), amount: "€44.99", trial: true)
     }
 }
 

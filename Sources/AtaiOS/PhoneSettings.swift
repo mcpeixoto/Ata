@@ -177,7 +177,7 @@ struct PhoneSettings: View {
                 Section {
                     Toggle("Share anonymous usage stats", isOn: sharesUsage)
                 } footer: {
-                    Text("Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.")
+                    Text("Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.")
                 }
 
                 Section {
@@ -188,7 +188,7 @@ struct PhoneSettings: View {
                     if let url = URL(string: "https://mcpeixoto.github.io/Ata/") {
                         Link("Help", destination: url)
                     }
-                    Link("Terms of Use", destination: Paywall.termsURL)
+                    Link("Terms of Use", destination: StoreLinks.termsURL)
                     if let url = URL(string: "https://mcpeixoto.github.io/Ata/privacy/") {
                         Link("Privacy Policy", destination: url)
                     }

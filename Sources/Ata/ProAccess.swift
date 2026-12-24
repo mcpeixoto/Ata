@@ -16,10 +16,19 @@ enum ProFeature: String, CaseIterable {
         }
     }
 
+    /// Runs on Apple Intelligence, which many iPhones that run Ata don't have.
+    var needsAppleIntelligence: Bool {
+        switch self {
+        case .askMeetings, .customTemplates: return true
+        case .documentExport: return false
+        }
+    }
+
     /// The feature that opened the paywall first, then the rest in `allCases` order.
     /// Nil keeps that order, so a paywall opened from Settings does not reshuffle.
-    static func lines(highlighted: ProFeature?) -> [ProFeature] {
-        let all = Array(allCases)
+    /// `appleIntelligence` false leaves out what this device could never run.
+    static func lines(highlighted: ProFeature?, appleIntelligence: Bool = true) -> [ProFeature] {
+        let all = allCases.filter { appleIntelligence || !$0.needsAppleIntelligence }
         guard let highlighted, all.contains(highlighted) else { return all }
         return [highlighted] + all.filter { $0 != highlighted }
     }

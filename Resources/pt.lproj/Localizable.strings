@@ -597,7 +597,7 @@
 "Key points" = "Pontos principais";
 "Part of this conversation could not be summarized." = "Não foi possível resumir parte desta conversa.";
 "Share anonymous usage stats" = "Partilhar estatísticas de uso anónimas";
-"Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names." = "Uma vez por dia: a versão da app, o teu país e quantos minutos gravaste. Nunca o teu áudio, as transcrições ou nomes.";
+"Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names." = "Uma vez por dia: a versão da app, o teu país, os minutos que gravaste e contagens de passos na app, como a configuração, o ecrã do Pro e uma compra. Também qual dos nossos anúncios te trouxe, se foi um deles. Nunca o teu áudio, as transcrições ou nomes.";
 /* iPhone onboarding */
 "Records with the screen locked" = "Grava com o ecrã bloqueado";
 "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down." = "Uma reunião, uma aula, uma consulta. Toca uma vez e pousa o iPhone.";
@@ -1068,3 +1068,9 @@
 "Only this text is sent. No audio." = "Só este texto é enviado. Sem áudio.";
 "Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Escrito com a Ata · https://ata.peixotolabs.com/pt/app/?c=recap";
 "Today: full access · Day %d: %@" = "Hoje: acesso total · Dia %d: %@";
+
+/* iPhone checks, December 2026 */
+"Renews at %@/%@. Cancel anytime in Settings." = "Renova a %@/%@. Cancela quando quiseres nas Definições.";
+"The file is damaged, or it isn't a kind of audio Ata can read." = "O ficheiro está danificado ou não é um tipo de áudio que a Ata consiga ler.";
+"This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here." = "Este iPhone não consegue usar o reconhecimento de voz da Apple no dispositivo. A Ata grava, mas aqui não escreve transcrições.";
+"Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly." = "O reconhecimento de voz da Apple ainda não suporta %@, por isso o que for dito nessa língua não fica bem escrito.";

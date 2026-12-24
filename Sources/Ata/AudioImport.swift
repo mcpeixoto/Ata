@@ -9,11 +9,20 @@ import UniformTypeIdentifiers
 enum AudioImport {
     enum Failure: LocalizedError {
         case noAudio
+        /// Core Audio could not open or decode it.
+        case unreadable
 
         var errorDescription: String? {
             switch self {
             case .noAudio: return L("There is no audio in this file.")
+            case .unreadable: return L("The file is damaged, or it isn't a kind of audio Ata can read.")
             }
+        }
+
+        /// Core Audio describes its own errors as a domain and a number. Any other
+        /// error, a full disk for one, already says what went wrong.
+        static func explaining(_ error: Error) -> Error {
+            (error as NSError).domain == "com.apple.coreaudio.avfaudio" ? Failure.unreadable : error
         }
     }
 
@@ -47,7 +56,7 @@ enum AudioImport {
             return try Library.finishImport(m)
         } catch {
             try? FileManager.default.removeItem(at: m.dir)
-            throw error
+            throw Failure.explaining(error)
         }
     }
 

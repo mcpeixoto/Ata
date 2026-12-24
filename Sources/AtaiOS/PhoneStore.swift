@@ -101,6 +101,9 @@ final class PhoneStore: ObservableObject {
         OnboardingMigration.migrate(steps: OnboardingMigration.iphone)
         mode = Pref.d.string(forKey: Pref.recordingMode).flatMap(RecordingMode.init(rawValue:)) ?? .inPerson
         try? CloudLibrary.createFolder(Paths.meetingsDir)
+        Task.detached(priority: .background) {
+            Library.sweepDeletedCopies(in: URL.documentsDirectory.appendingPathComponent(".Trash", isDirectory: true))
+        }
         // Meetings play through the speaker even with the silent switch on.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
 

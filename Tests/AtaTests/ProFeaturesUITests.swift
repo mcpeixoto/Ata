@@ -92,4 +92,9 @@ final class ProFeaturesUITests: XCTestCase {
                        [.documentExport, .askMeetings, .customTemplates])
         XCTAssertEqual(Set(ProFeature.lines(highlighted: .askMeetings)), Set(ProFeature.allCases))
     }
+
+    func testAnIPhoneWithoutAppleIntelligenceIsOnlySoldWhatItCanRun() {
+        XCTAssertEqual(ProFeature.lines(highlighted: nil, appleIntelligence: false), [.documentExport])
+        XCTAssertEqual(ProFeature.lines(highlighted: .askMeetings, appleIntelligence: false), [.documentExport])
+    }
 }

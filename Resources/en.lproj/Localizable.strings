@@ -597,7 +597,7 @@
 "Key points" = "Key points";
 "Part of this conversation could not be summarized." = "Part of this conversation could not be summarized.";
 "Share anonymous usage stats" = "Share anonymous usage stats";
-"Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names." = "Once a day: the app version, your country and how many minutes you recorded. Never your audio, transcripts or names.";
+"Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names." = "Once a day: the app version, your country, the minutes you recorded, and counts of steps in the app, such as setup, the Pro screen and a purchase. Also which of our ads brought you, if one did. Never your audio, transcripts or names.";
 /* iPhone onboarding */
 "Records with the screen locked" = "Records with the screen locked";
 "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down." = "A meeting, a lecture, a doctor's visit. Tap once and put the iPhone down.";
@@ -1068,3 +1068,9 @@
 "Only this text is sent. No audio." = "Only this text is sent. No audio.";
 "Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Written with Ata · https://ata.peixotolabs.com/app/?c=recap";
 "Today: full access · Day %d: %@" = "Today: full access · Day %d: %@";
+
+/* iPhone checks, December 2026 */
+"Renews at %@/%@. Cancel anytime in Settings." = "Renews at %@/%@. Cancel anytime in Settings.";
+"The file is damaged, or it isn't a kind of audio Ata can read." = "The file is damaged, or it isn't a kind of audio Ata can read.";
+"This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here." = "This iPhone can't run Apple's on-device speech recognition. Ata records, but can't write transcripts here.";
+"Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly." = "Apple's on-device speech doesn't support %@ yet, so what is said in it won't be written down correctly.";
