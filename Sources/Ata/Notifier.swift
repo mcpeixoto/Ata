@@ -81,6 +81,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate, @unchecked Sen
              body: L("Ata is recording your microphone and your Mac's audio."), info: [:], sound: false)
     }
 
+    /// Ata ended the recording, not the person: say so, in case the meeting went on.
+    func recordingAutoStopped(app: String) {
+        post(id: "auto-stopped", category: "", title: L("Recording stopped"),
+             body: L("%@ stopped using the microphone, so Ata stopped recording.", app), info: [:])
+    }
+
     func transcriptReady(_ m: Meeting) {
         clear("recording")
         post(id: "ready-\(m.id)", category: ID.ready, title: L("Transcript ready"),

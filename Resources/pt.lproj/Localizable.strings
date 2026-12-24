@@ -1068,3 +1068,7 @@
 "Only this text is sent. No audio." = "Só este texto é enviado. Sem áudio.";
 "Written with Ata · https://ata.peixotolabs.com/app/?c=recap" = "Escrito com a Ata · https://ata.peixotolabs.com/pt/app/?c=recap";
 "Today: full access · Day %d: %@" = "Hoje: acesso total · Dia %d: %@";
+
+/* Recording problems, automatic stop and unsaved recordings */
+"Recording stopped" = "Gravação terminada";
+"%@ stopped using the microphone, so Ata stopped recording." = "%@ deixou de usar o microfone, por isso a Ata parou de gravar.";

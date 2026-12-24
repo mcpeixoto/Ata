@@ -140,3 +140,36 @@ final class RecordingEndTests: XCTestCase {
         XCTAssertEqual(QuotaLedger.entries()[m.id]?.seconds ?? -1, 600, accuracy: 0.001)
     }
 }
+
+/// A recording ends by itself only when the app it began for lets the microphone go.
+final class AutoStopTests: XCTestCase {
+    func testARecordingStartedByHandIsNeverStoppedByAnotherApp() {
+        var stop = AutoStop(app: nil)
+        stop.appReturned() // Slack takes the microphone halfway through…
+        stop.appLeft(enabled: true) // …and lets it go
+        XCTAssertNil(stop.due(detected: nil, quiet: 3_600))
+    }
+
+    func testARecordingThatBeganForAnAppStopsWhenTheAppLeaves() {
+        var stop = AutoStop(app: "Zoom")
+        XCTAssertNil(stop.due(detected: "Zoom", quiet: 60), "still in the meeting")
+        XCTAssertNil(stop.due(detected: nil, quiet: 60), "not heard leaving yet")
+        stop.appLeft(enabled: true)
+        XCTAssertNil(stop.due(detected: nil, quiet: 9), "somebody was just talking")
+        XCTAssertEqual(stop.due(detected: nil, quiet: 11), "Zoom", "named in the notification")
+    }
+
+    func testAnAppThatComesBackCallsItOff() {
+        var stop = AutoStop(app: "Zoom")
+        stop.appLeft(enabled: true)
+        stop.appReturned()
+        XCTAssertNil(stop.due(detected: nil, quiet: 60))
+    }
+
+    func testTheSettingTurnsItOff() {
+        var stop = AutoStop(app: "Zoom")
+        stop.appLeft(enabled: false)
+        XCTAssertNil(stop.due(detected: nil, quiet: 60))
+    }
+}
+

@@ -44,7 +44,7 @@ final class AppStore: ObservableObject {
     private var maintenance: Timer?
     private var autoStarted = false
     private var bootstrapped = false
-    private var pendingAutoStop = false
+    private var autoStop = AutoStop()
     private var lastSystemSoundAt = Date()
     private var mergeTasks: [String: Task<Void, Never>] = [:]
     /// The transcription running now, so it can stop if another device takes it over.
@@ -300,7 +300,7 @@ final class AppStore: ObservableObject {
 
     private func meetingStarted(_ app: String) {
         detectedApp = app
-        pendingAutoStop = false
+        autoStop.appReturned()
         // Already recording because the calendar said so, and only now is Zoom
         // on the microphone: the meeting keeps the event's title and gains the
         // app, so Insights' "Where" chart still has something to group it under.
@@ -313,7 +313,10 @@ final class AppStore: ObservableObject {
         updateQuota()
         if Pref.d.bool(forKey: Pref.autoStart) && setup.readyForMicrophone {
             autoStarted = true
-            startRecording(app: app)
+            // Refused, it must not mark the next recording, started by hand, as Ata's.
+            startRecording(app: app) { running in
+                if !running { self.autoStarted = false }
+            }
         } else {
             Notifier.shared.meetingDetected(app: app, atLimit: atFreeLimit,
                                             bundle: detector.activeBundle ?? "")
@@ -340,9 +343,7 @@ final class AppStore: ObservableObject {
         detectedApp = nil
         Notifier.shared.clear("detected")
         // Only stop once the meeting audio has gone quiet too (a muted participant is not the end).
-        if phase == .recording && Pref.d.bool(forKey: Pref.autoStop) && (autoStarted || current?.app != nil) {
-            pendingAutoStop = true
-        }
+        if phase == .recording { autoStop.appLeft(enabled: Pref.d.bool(forKey: Pref.autoStop)) }
     }
 
     // MARK: - Recording
@@ -388,7 +389,7 @@ final class AppStore: ObservableObject {
             return
         }
         // An auto-stop armed for an earlier meeting must never end this one.
-        pendingAutoStop = false
+        autoStop = AutoStop(app: app)
         setup.refresh()
         guard setup.mic || AVAuthorization.micUndetermined else {
             lastError = L("Grant microphone access to record.")
@@ -478,7 +479,7 @@ final class AppStore: ObservableObject {
     /// away: closing the files and filing the meeting finish in the background.
     func stopRecording() {
         guard phase == .recording, let snapshot = current else { return }
-        pendingAutoStop = false
+        autoStop = AutoStop()
         let began = startedAt
         let stoppedAt = Date()
         stopTicker()
@@ -541,7 +542,7 @@ final class AppStore: ObservableObject {
     /// Stops and deletes the current recording.
     func discardRecording() {
         guard phase == .recording, let m = current else { return }
-        pendingAutoStop = false
+        autoStop = AutoStop()
         stopTicker()
         endSession()
         finishing.run { [unowned self] in
@@ -566,7 +567,7 @@ final class AppStore: ObservableObject {
     /// refused, so there is still something to try.
     func startTrial(micOnly: Bool, started: @escaping @MainActor (Bool) -> Void) {
         guard phase == .idle else { started(false); return }
-        pendingAutoStop = false
+        autoStop = AutoStop()
         phase = .starting
         Task {
             await finishing.wait()
@@ -658,10 +659,11 @@ final class AppStore: ObservableObject {
                 self.live.micLevel = self.recorder.micLevel
                 self.live.systemLevel = self.recorder.systemLevel
                 if self.systemLevel > 0.2 { self.lastSystemSoundAt = self.now }
-                if self.pendingAutoStop, self.phase == .recording, self.detectedApp == nil,
-                   self.now.timeIntervalSince(self.lastSystemSoundAt) > 10 {
-                    self.pendingAutoStop = false
+                if self.phase == .recording,
+                   let app = self.autoStop.due(detected: self.detectedApp,
+                                               quiet: self.now.timeIntervalSince(self.lastSystemSoundAt)) {
                     self.stopRecording()
+                    Notifier.shared.recordingAutoStopped(app: app)
                 }
             }
         }
@@ -1152,6 +1154,33 @@ enum RecordingStart {
 
     static var micOnlyWarning: String {
         L("Recording your microphone only. Allow Mac audio in Settings to record the other side.")
+    }
+}
+
+/// When a recording ends by itself. Only one that began for an app does: Ata
+/// started it for a meeting, or the meeting's app was already on the microphone.
+/// One started with no app around is the person's to stop, whatever borrows the
+/// microphone and lets it go meanwhile.
+struct AutoStop: Equatable {
+    /// How long the Mac's audio must have been quiet too: a muted participant is
+    /// not the end of a call.
+    static let quietFor: TimeInterval = 10
+
+    /// The app the recording began for.
+    private(set) var app: String?
+    private(set) var armed = false
+
+    init(app: String? = nil) { self.app = app }
+
+    mutating func appLeft(enabled: Bool) {
+        if enabled && app != nil { armed = true }
+    }
+
+    mutating func appReturned() { armed = false }
+
+    /// The app the recording should end for now, or nil to go on.
+    func due(detected: String?, quiet: TimeInterval) -> String? {
+        armed && detected == nil && quiet > Self.quietFor ? app : nil
     }
 }
 
