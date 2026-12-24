@@ -28,7 +28,7 @@ struct PhoneSettings: View {
         if let reason = AppleModel.unavailableReason {
             return reason
         }
-        return L("Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone. Nothing leaves it.")
+        return L("Ata writes a short summary of each meeting with Apple Intelligence, on this iPhone.")
     }
 
     private var version: String {

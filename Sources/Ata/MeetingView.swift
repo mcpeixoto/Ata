@@ -768,11 +768,11 @@ private struct NotesTab: View {
                 if AppleModel.isAvailable {
                     #if os(iOS)
                     Button("Write notes on this iPhone") { Task { await model.writeNotes() } }
-                    Text("Written on this iPhone. Nothing leaves it.")
+                    Text("Written on this iPhone by Apple Intelligence.")
                         .ataFont(10).foregroundStyle(.secondary)
                     #else
                     Button("Write notes on this Mac") { Task { await model.writeNotes() } }
-                    Text("Written on this Mac. Nothing leaves it.")
+                    Text("Written on this Mac by Apple Intelligence.")
                         .ataFont(10).foregroundStyle(.secondary)
                     #endif
                 } else {

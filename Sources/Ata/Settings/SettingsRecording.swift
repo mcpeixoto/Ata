@@ -26,7 +26,7 @@ struct SettingsRecordingPane: View {
     }
 
     private var recordingSection: some View {
-        Section("Recording") {
+        Section("Recording (settings)") {
             if FreeQuota.appliesOnMac {
                 LabeledContent("Free minutes", value: L("%d of %d free minutes left this month",
                                                          FreeQuota.remaining(used: store.freeUsed),
@@ -158,7 +158,7 @@ struct SettingsRecordingPane: View {
         if calendarPrompt {
             return L("A notification before the meeting, with a Record button. The recording is filed under the event's title, and the people invited are what Ata offers when it asks whose voice it heard.")
         }
-        return L("Ata reads the calendars already in Calendar.app, your Google account included. Nothing leaves your Mac, and Ata never writes to a calendar.")
+        return L("Ata reads the calendars already in Calendar.app, your Google account included. It never writes to a calendar.")
     }
 }
 #endif
