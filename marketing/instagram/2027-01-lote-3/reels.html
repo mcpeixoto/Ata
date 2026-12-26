@@ -1,0 +1,64 @@
+<!doctype html><html lang=en><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;font-family:ui-rounded,'SF Pro Rounded',system-ui;-webkit-font-smoothing:antialiased;color:#16141C;background:#F5F0FE}
+.s{position:absolute;inset:0;padding:230px 84px 430px;display:flex;flex-direction:column}
+.d{background:#16141C;color:#fff}
+h1{font-size:112px;line-height:1.03;letter-spacing:-3.4px;font-weight:800;text-wrap:balance}
+h1.x{font-size:148px}em{font-style:normal;color:#8338E0}.d em{color:#B98CFF}
+.l{font-size:50px;line-height:1.3;font-weight:600;color:#4A4555;text-wrap:pretty}.d .l{color:#C9C4D4}
+.c{background:#fff;border-radius:44px;padding:40px 46px;box-shadow:0 20px 60px #5a2ba01f}.d .c{background:#29262F;box-shadow:none}
+.r{display:grid;grid-template-columns:128px 1fr;font-size:43px;line-height:1.28;padding:21px 24px;margin:0 -24px;border-radius:26px;font-weight:500}
+.r time{font-family:ui-monospace,Menlo;font-size:31px;color:#8A8496;padding-top:7px}.r b{display:block;font-size:38px;font-weight:800;height:50px}
+.r>div{position:relative}.qq{position:absolute;top:0;left:0;color:#B5AFC2}
+.A{color:#4A6FE8}.B{color:#0F9A6C}.C{color:#8338E0}.d .A{color:#8FA8FF}.d .B{color:#40D19E}.d .C{color:#C39BFF}
+.b{max-width:800px;font-size:50px;line-height:1.22;font-weight:600;padding:30px 42px;border-radius:46px;margin-bottom:22px;background:#35313D;color:#fff;align-self:flex-start;transform-origin:0 100%}
+.b small{display:block;font-size:31px;color:#A8A2B5;margin-bottom:4px;font-weight:700}
+.b.me{align-self:flex-end;background:#8338E0;transform-origin:100% 100%}
+.end{align-items:center;justify-content:center;text-align:center;background:#8338E0;color:#fff}.end img{width:270px;margin-bottom:34px}.end h1{font-size:128px}.end .l{color:#EBDDFF;margin-top:26px}.end .u{font-size:50px;font-weight:800;background:#fff;color:#6A22C9;border-radius:99px;padding:28px 54px;margin-top:64px}
+.n{font-size:190px;font-weight:800;color:#B98CFF;line-height:.9;letter-spacing:-8px}
+.sw{width:250px;height:148px;border-radius:99px;position:relative}.sw i{position:absolute;top:12px;width:124px;height:124px;border-radius:50%;background:#fff;box-shadow:0 6px 18px #0005}
+.w{display:flex;align-items:center;gap:10px;height:190px}.w i{flex:1;border-radius:9px;background:#B98CFF}
+.note{font-size:36px;line-height:1.35;font-weight:600;color:#8A8496}
+.p{position:absolute;left:84px;right:84px}
+.tile{display:flex;align-items:center;gap:26px;font-size:46px;font-weight:700;padding:24px 34px;border-radius:32px;background:#fff;margin-bottom:18px;box-shadow:0 10px 34px #5a2ba014}
+.tile i{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:36px;color:#fff;font-weight:800}.tile small{margin-left:auto;font-size:31px;color:#8A8496;font-weight:600}
+.pp{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}.pp i{aspect-ratio:1;border-radius:50%;background:#3A3444;display:grid;place-items:center;font-style:normal;font-size:52px;font-weight:800;color:#fff}
+.ph{position:absolute;left:190px;width:700px;height:1521px;border-radius:104px;border:16px solid #16141C;overflow:hidden;background:#fff;box-shadow:0 40px 90px #3b1a7040}.ph img{width:100%;display:block;position:absolute;inset:0}
+</style><body><div id=o></div><script>
+const q=new URLSearchParams(location.search).get('r'),o=document.getElementById('o');
+const C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),E=x=>1-Math.pow(1-C(x),3),S=x=>{x=C(x);return x>=1?1:1-Math.exp(-7*x)*Math.cos(9*x)};
+// [data-i=start][data-x=end][data-k=pop|up|fade]
+function anim(t){document.querySelectorAll('[data-i],[data-x]').forEach(e=>{const i=+(e.dataset.i||-9),x=+(e.dataset.x||999),k=e.dataset.k||'up';
+ const a=E((t-i)/.28),z=1-E((t-x)/.2),p=S((t-i)/.6);e.style.opacity=t<i?0:a*z;
+ e.style.transform=k=='pop'?`scale(${t<i?.6:.6+.4*p})`:k=='up'?`translateY(${(1-E((t-i)/.42))*56}px)`:'none'})}
+const row=(t,c,n,s,at={})=>`<div class=r ${at.a||''}><time>${t}</time><div><b class=${c} ${at.b||''}>${n}</b>${at.b?'<b class=qq>?</b>':''}${s}</div></div>`;
+const end=(i,h,l)=>`<div class="s end" data-i=${i} data-k=fade><img src=icon.png data-i=${i+.05} data-k=pop><h1 data-i=${i+.15}>${h}</h1><p class=l data-i=${i+.3}>${l}</p><div class=u data-i=${i+.55} data-k=pop>ata.peixotolabs.com</div></div>`;
+const P=(i,x,h,k='up',st='')=>`<div class=p style="top:300px;${st}" data-i=${i} data-x=${x} data-k=${k}>${h}</div>`;
+const R={
+stories:{d:14.6,h:`<div class="s d">${P(-9,3.1,`<h1 style="font-size:122px">Someone at your table tonight has a story <em>you've never heard.</em></h1>`)}
+ ${["How did you two meet?","What was Christmas like when you were ten?","What did you want to be?"].map((x,i)=>P(3.3+i*2.3,5.4+i*2.3,`<p class=l style="margin-bottom:44px">Ask them:</p><h1 class=x>${x}</h1>`,'up','top:380px;')).join('')}
+ ${P(10.2,12.5,`<h1 class=x>Ask if you can record. <em>Then just listen.</em></h1>`,'up','top:380px;')}
+ <div class=p style="top:1180px" data-i=3.5 data-x=12.4><div style="display:flex;align-items:center;gap:22px;font-size:40px;font-weight:700;margin-bottom:34px;color:#C9C4D4"><b id=dot style="width:28px;height:28px;border-radius:50%;background:#FF4D5E"></b><span id=tm style="font-family:ui-monospace,Menlo"></span></div><div class=w id=w></div></div></div>`+end(12.6,'Ata','It writes down the conversation.<br>On your iPhone.'),
+ f(t){const w=document.getElementById('w');if(!w.children.length)w.innerHTML='<i></i>'.repeat(34);[...w.children].forEach((e,i)=>e.style.height=10+88*Math.abs(Math.sin(i*1.7+t*2.3)*Math.sin(i*.53-t*1.6))+'%');
+ document.getElementById('dot').style.opacity=.5+.5*Math.sin(t*5);document.getElementById('tm').textContent='0:'+String(Math.max(0,Math.floor(t-3.5))).padStart(2,'0')}},
+recipe:{d:14.2,h:`<div class=s><h1 class=p style="top:230px" data-x=8.9>Getting the recipe <em>from Grandma</em></h1>
+ <div class="c p" style="top:560px" data-x=8.9>${[['00:04','A','You','How much flour?',1],['00:07','B','Grandma','Until it looks right.',1.9],['00:15','A','You','And sugar?',3.3],['00:17','B','Grandma','Enough.',4.2],['00:24','A','You','How long in the oven?',5.5],['00:27','B','Grandma','Until it’s done.',6.5]].map(r=>row(r[0],r[1],r[2],r[3],{a:`data-i=${r[4]}`})).join('')}</div>
+ ${P(9.1,12.1,`<h1 class=x>At least now it's <em>in writing.</em></h1>`,'up','top:480px;')}</div>`+end(12.2,'Ata','It writes down who said what.<br>iPhone and Mac.'),f(){}},
+cost:{d:14.6,h:`<div class="s d"><div class=p style="top:260px" data-x=5.9><h1 class=x id=ct></h1><div class=pp style="margin-top:90px" id=pp>${[...'ARSJMTLK'].map((c,i)=>`<i data-i=${.9+i*.28} data-k=pop style="background:${['#4A6FE8','#0F9A6C','#8338E0','#C2417C'][i%4]}">${c}</i>`).join('')}</div>
+ <p class=l style="margin-top:70px;font-size:58px" data-i=3.6>That isn't a 1-hour meeting.</p></div>
+ ${P(6.1,8.9,`<h1 class=x>It's a full <em>8-hour</em> workday.</h1>`,'up','top:480px;')}
+ ${P(9.1,12.4,`<h1 class=x>Invite the three who decide.</h1><p class=l style="margin-top:52px;font-size:60px" data-i=10.2>Send the other five the notes.</p>`,'up','top:420px;')}</div>`+end(12.6,'Ata','It writes the notes down for them.<br>iPhone and Mac.'),
+ f(t){const n=Math.max(1,Math.min(8,Math.floor((t-.9)/.28)+1));document.getElementById('ct').innerHTML=`1 hour.<br><em>${n} ${n==1?'person':'people'}.</em>`}},
+translate:{d:15.2,h:`<div class="s d"><h1 class=p style="top:230px;font-size:92px" data-x=11.3>Meeting English, <em>translated</em></h1>
+ ${[["Quick question.","Cancel your lunch."],["Let's circle back.","Never."],["As per my last message…","You didn't read it."],["Let's take this offline.","Please stop talking."]].map((x,i)=>`<div class=p style="top:640px" data-i=${.3+i*2.7} data-x=${2.8+i*2.7}><p class=l style="font-size:40px">They say</p><h1 style="font-size:104px;margin-top:14px">“${x[0]}”</h1><div data-i=${1.4+i*2.7} data-k=pop style="margin-top:76px;transform-origin:0 0"><p class=l style="font-size:40px">They mean</p><h1 style="font-size:104px;margin-top:14px"><em>${x[1]}</em></h1></div></div>`).join('')}
+ ${P(11.5,13.5,`<h1 style="font-size:120px">Ata writes down what they said.</h1><h1 style="font-size:120px;margin-top:44px" data-i=12.2><em>What they meant is on you.</em></h1>`,'up','top:400px;')}</div>`+end(13.6,'Ata','Meeting transcripts with names.<br>iPhone and Mac.'),f(){}},
+bots:{d:13.8,h:`<div class=s><div class=p style="top:230px" data-x=6.9><h1 id=bc style="font-size:116px"></h1><div style="margin-top:56px">${[['A','#4A6FE8','Alex','',0],['R','#0F9A6C','Rita','',0],['S','#8338E0','Sam','',0],['●','#8A8496','Notetaker for Alex','joined',1.6],['●','#8A8496','Meeting assistant','joined',2.5],['●','#8A8496','Notetaker for Rita','joined',3.3],['●','#8A8496','Notetaker for Rita (2)','joined',4]].map(r=>`<div class=tile ${r[4]?`data-i=${r[4]} data-k=pop`:''}><i style="background:${r[1]}">${r[0]}</i>${r[2]}<small>${r[3]}</small></div>`).join('')}</div></div>
+ ${P(7.1,11.4,`<h1 class=x>Ata doesn't <em>join the call.</em></h1><p class=l style="margin-top:56px;font-size:56px" data-i=8.3>It records your microphone and your computer's audio, on your Mac.</p><p class=l style="margin-top:44px;font-size:56px;color:#8338E0;font-weight:800" data-i=9.6>So tell people you're recording.</p>`,'up','top:360px;')}</div>`+end(11.6,'Ata','Meeting transcripts, no bot.<br>Zoom, Teams, Meet and more.'),
+ f(t){const n=[1.6,2.5,3.3,4].filter(x=>t>=x).length;document.getElementById('bc').innerHTML='3 people.'+(n?`<br><em>${n} ${n==1?'bot':'bots'}.</em>`:'<br>&nbsp;')}},
+lock:{d:13.2,h:`<div class=s style="padding-top:200px"><h1 class=p style="top:200px" data-x=2.5>Tap <em>record.</em></h1><h1 class=p style="top:200px" data-i=2.7 data-x=5.4>Lock it. <em>It keeps going.</em></h1><h1 class=p style="top:200px" data-i=5.6 data-x=10.5>Read <em>who said what.</em></h1>
+ <div class=ph style="top:470px" data-x=10.5><img src=app-record.png id=a1><div id=a2 style="position:absolute;inset:0;background:#000;color:#fff;text-align:center;padding-top:200px"><p style="font-size:40px;font-weight:600;color:#C9C4D4">Thursday 14 January</p><p style="font-size:170px;font-weight:700;line-height:1.1" id=ck></p><div style="margin:150px 40px 0;background:#29262F;border-radius:44px;padding:34px 38px;display:flex;align-items:center;gap:24px;font-size:38px;font-weight:700"><b style="width:26px;height:26px;border-radius:50%;background:#FF4D5E" id=dot></b>Recording<span style="margin-left:auto;font-family:ui-monospace,Menlo" id=tm></span></div></div><img src=app-transcript.png id=a3 style='clip-path:inset(17% 0 12% 0)'><i id=tap style="position:absolute;left:334px;top:347px;width:130px;height:130px;margin:-65px;border-radius:50%;background:#fff8;border:6px solid #fff"></i></div></div>`+end(10.6,'Ata','Transcribed on your iPhone.<br>Needs iOS 26.'),
+ f(t){const g=i=>document.getElementById(i);g('a2').style.opacity=E((t-2.6)/.35)*(1-E((t-5.5)/.4));g('a3').style.opacity=E((t-5.5)/.4);g('a3').style.transform=`translateY(${-300-C((t-7.4)/2.4)*60}px)`;g('a1').style.visibility=t>4?'hidden':'visible';g('tap').style.opacity=t>1.2&&t<2.2?1-C((t-1.7)/.5):0;g('tap').style.transform=`scale(${1.5-.6*E((t-1.2)/.35)})`;
+  const m=Math.floor(C((t-2.9)/2.3)*47);g('a1').parentNode.style.transform=`scale(${1+.44*E((t-6.6)/.9)})`;g('a1').parentNode.style.transformOrigin='50% 0';g('ck').textContent='10:'+String(Math.min(59,2+m)).padStart(2,'0');g('tm').textContent=String(m).padStart(2,'0')+':'+String(Math.floor((t*37)%60)).padStart(2,'0');g('dot').style.opacity=.5+.5*Math.sin(t*6)}},
+};
+o.innerHTML=R[q].h;window.D=R[q].d;window.go=t=>{anim(t);R[q].f(t)};go(0);
+</script></body></html>

@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;font-family:ui-rounded,'SF Pro Rounded',system-ui;-webkit-font-smoothing:antialiased;color:#16141C;background:#F5F0FE}
+.s{position:absolute;inset:0;padding:230px 84px 430px;display:flex;flex-direction:column}
+.d{background:#16141C;color:#fff}
+h1{font-size:112px;line-height:1.03;letter-spacing:-3.4px;font-weight:800;text-wrap:balance}
+h1.x{font-size:148px}em{font-style:normal;color:#8338E0}.d em{color:#B98CFF}
+.l{font-size:50px;line-height:1.3;font-weight:600;color:#4A4555;text-wrap:pretty}.d .l{color:#C9C4D4}
+.c{background:#fff;border-radius:44px;padding:40px 46px;box-shadow:0 20px 60px #5a2ba01f}.d .c{background:#29262F;box-shadow:none}
+.r{display:grid;grid-template-columns:128px 1fr;font-size:43px;line-height:1.28;padding:21px 24px;margin:0 -24px;border-radius:26px;font-weight:500}
+.r time{font-family:ui-monospace,Menlo;font-size:31px;color:#8A8496;padding-top:7px}.r b{display:block;font-size:38px;font-weight:800;height:50px}
+.r>div{position:relative}.qq{position:absolute;top:0;left:0;color:#B5AFC2}
+.A{color:#4A6FE8}.B{color:#0F9A6C}.C{color:#8338E0}.d .A{color:#8FA8FF}.d .B{color:#40D19E}.d .C{color:#C39BFF}
+.b{max-width:800px;font-size:50px;line-height:1.22;font-weight:600;padding:30px 42px;border-radius:46px;margin-bottom:22px;background:#35313D;color:#fff;align-self:flex-start;transform-origin:0 100%}
+.b small{display:block;font-size:31px;color:#A8A2B5;margin-bottom:4px;font-weight:700}
+.b.me{align-self:flex-end;background:#8338E0;transform-origin:100% 100%}
+.end{align-items:center;justify-content:center;text-align:center;background:#8338E0;color:#fff}.end img{width:270px;margin-bottom:34px}.end h1{font-size:128px}.end .l{color:#EBDDFF;margin-top:26px}.end .u{font-size:50px;font-weight:800;background:#fff;color:#6A22C9;border-radius:99px;padding:28px 54px;margin-top:64px}
+.n{font-size:190px;font-weight:800;color:#B98CFF;line-height:.9;letter-spacing:-8px}
+.sw{width:250px;height:148px;border-radius:99px;position:relative}.sw i{position:absolute;top:12px;width:124px;height:124px;border-radius:50%;background:#fff;box-shadow:0 6px 18px #0005}
+.w{display:flex;align-items:center;gap:10px;height:190px}.w i{flex:1;border-radius:9px;background:#B98CFF}
+.note{font-size:36px;line-height:1.35;font-weight:600;color:#8A8496}
+</style><body><div id=o></div><script>
+const q=new URLSearchParams(location.search).get('r'),o=document.getElementById('o');
+const C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),E=x=>1-Math.pow(1-C(x),3),S=x=>{x=C(x);return x>=1?1:1-Math.exp(-7*x)*Math.cos(9*x)};
+// [data-i=start][data-x=end][data-k=pop|up|fade]
+function anim(t){document.querySelectorAll('[data-i],[data-x]').forEach(e=>{const i=+(e.dataset.i||-9),x=+(e.dataset.x||999),k=e.dataset.k||'up';
+ const a=E((t-i)/.28),z=1-E((t-x)/.2),p=S((t-i)/.6);e.style.opacity=t<i?0:a*z;
+ e.style.transform=k=='pop'?`scale(${t<i?.6:.6+.4*p})`:k=='up'?`translateY(${(1-E((t-i)/.42))*56}px)`:'none'})}
+const row=(t,c,n,s,at={})=>`<div class=r ${at.a||''}><time>${t}</time><div><b class=${c} ${at.b||''}>${n}</b>${at.b?'<b class=qq>?</b>':''}${s}</div></div>`;
+const end=(i,h,l)=>`<div class="s end" data-i=${i} data-k=fade><img src=icon.png data-i=${i+.05} data-k=pop><h1 data-i=${i+.15}>${h}</h1><p class=l data-i=${i+.3}>${l}</p><div class=u data-i=${i+.55} data-k=pop>ata.peixotolabs.com</div></div>`;
+const R={
+voices:{d:12.6,h:`<div class=s><h1 data-x=2.7 style="position:absolute;right:84px;left:84px">Three people. <em>Who said what?</em></h1>
+ <h1 data-i=2.9 data-x=6.5 style="position:absolute;right:84px;left:84px">Ata tells the voices apart.</h1>
+ <h1 data-i=6.7 data-x=9.5 style="position:absolute;right:84px;left:84px">Name a voice <em>once.</em></h1>
+ <div class=c style="margin-top:300px" id=v>${[['00:00','A','Alex','Shall we start with the launch date?'],['00:07','B','Rita','Design is done. I can finish the copy by Wednesday.'],['00:16','C','','QA needs two days after that.'],['00:23','A','Alex','Friday it is.'],['00:35','C','','Do we keep the old pricing page live?']].map((r,i)=>row(r[0],r[1],r[2]||'<span class=nm></span>',r[3],{a:`data-q=${3.1+i*.42}`,b:`data-i=${3.1+i*.42} data-k=pop style="transform-origin:0 50%"`})).join('')}</div></div>`+end(9.7,'Ata','Meeting transcripts with names.<br>iPhone and Mac.'),
+ f(t){document.querySelectorAll('[data-q]').forEach(e=>e.querySelector('.qq').style.opacity=t<+e.dataset.q?1:0);const n='Sam',k=t<7.3?'Voice 3':n.slice(0,Math.floor((t-7.3)/.16))+(t<8?'|':'');document.querySelectorAll('.nm').forEach(e=>e.textContent=k);
+  document.querySelectorAll('#v .r').forEach((e,i)=>{e.style.background=(i==2||i==4)&&t>7&&t<9.6?'#EFE5FD':'transparent'})}},
+friday:{d:12.8,h:`<div class="s d"><h1 style="font-size:84px;letter-spacing:-2px;margin-bottom:62px" data-x=6.9>Ten minutes after every meeting:</h1>
+ <div style="display:flex;flex-direction:column" data-x=6.9>
+ <div class=b><small>Rita</small>Wait, did we say Friday or Monday?</div><div class=b data-i=1.1 data-k=pop><small>Sam</small>Monday, I think</div><div class=b data-i=2 data-k=pop><small>Alex</small>I heard Friday</div>
+ <div class="b me" data-i=3.1 data-k=pop>Who took notes?</div><div class=b data-i=4.2 data-k=pop><small>Sam</small>not me</div><div class=b data-i=4.7 data-k=pop><small>Rita</small>not me</div><div class=b data-i=5.2 data-k=pop><small>Alex</small>I thought you did</div></div>
+ <div style="position:absolute;left:84px;right:84px;top:430px"><h1 class=x data-i=7.1 data-k=pop style="transform-origin:0 50%"><em>Ata</em> did.</h1>
+ <div class=c data-i=8 style="margin-top:70px">${row('00:16','C','Sam','QA needs two days after that.')}${row('00:23','A','Alex','Friday it is.',{a:'id=hl'})}</div></div></div>`+end(10.2,'Ata','It writes down who said what.<br>iPhone and Mac.'),
+ f(t){document.getElementById('hl').style.background=t>8.7?'#4A3470':'transparent'}},
+three:{d:14.4,h:`<div class="s d"><h1 class=x data-x=2.6 style="font-size:140px;margin-top:170px">Don't end the meeting before asking <em>these 3 things.</em></h1>
+ ${[["Who's doing it?","One name. “The team” is nobody."],["By when?","A day. “Soon” is not a day."],["What did we not decide?","Say it out loud, or it comes back next week."]].map((x,i)=>`<div data-i=${2.9+i*2.9} data-x=${5.6+i*2.9} style="position:absolute;left:84px;right:84px;top:440px"><div class=n>${i+1}</div><h1 class=x style="margin-top:56px">${x[0]}</h1><p class=l style="margin-top:44px;font-size:58px" data-i=${3.8+i*2.9}>${x[1]}</p></div>`).join('')}
+ <div data-i=11.6 style="position:absolute;left:84px;right:84px;top:470px"><h1 class=x>Save this for your <em>next meeting.</em></h1><div style="display:flex;align-items:center;gap:24px;margin-top:90px;font-size:48px;font-weight:700" data-i=12.1><img src=icon.png width=104>Ata, meeting transcripts</div></div></div>`,f(){}},
+plane:{d:12.4,h:`<div class=s id=bg><h1 class=x data-x=5>Airplane mode.</h1><div data-x=5 style="margin:120px 0 0;display:flex;align-items:center;gap:52px"><div class=sw id=sw><i></i></div><p class=l style="font-size:62px;font-weight:800;color:inherit" id=st></p></div>
+ <h1 data-i=2.1 data-x=5 style="margin-top:130px">Will it still write down the meeting?</h1>
+ <div data-i=5.2 style="position:absolute;left:84px;right:84px;top:300px"><h1 class=x data-i=5.2 data-k=pop style="transform-origin:0 50%"><em>Yes.</em></h1><div class=c style="margin-top:60px"><div class=w id=w></div>${row('00:00','A','Alex','Did we lose the wifi?',{a:'data-i=6.1'})}${row('00:04','B','Rita','Yes. Keep going, it runs on the phone.',{a:'data-i=6.9'})}</div>
+ <p class=note style="margin-top:44px" data-i=7.6>Works offline after the speech model has downloaded. Example with a made-up meeting.</p></div></div>`+end(9.7,'Ata','Transcribed on your iPhone or Mac.<br>No internet needed for that part.'),
+ f(t){const p=S((t-1)/.5)*(t>1);const s=document.getElementById('sw');s.style.background=t>1.08?'#FF9500':'#CFC8DB';s.firstChild.style.left=12+C(p,0,1.05)*102+'px';document.getElementById('st').textContent=t>1.08?'On':'Off';
+ const w=document.getElementById('w');if(!w.children.length)w.innerHTML='<i></i>'.repeat(30);[...w.children].forEach((e,i)=>e.style.height=14+80*Math.abs(Math.sin(i*1.7+t*3.1)*Math.sin(i*.61-t*2.2))+'%')}},
+};
+o.innerHTML=R[q].h;window.D=R[q].d;window.go=t=>{anim(t);R[q].f(t)};go(0);
+</script></body></html>
